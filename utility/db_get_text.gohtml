@@ -5,13 +5,14 @@
   Dependencies: `embed_exec`
 */ -}}
 
-{{ $globalCategoryID := toInt (dbGet 0 "Global").Value }}
-{{ $commandsCategoryID := toInt (dbGet 0 "Commands").Value }}
-{{ $channelsCategoryID := toInt (dbGet 0 "Channels").Value }}
+{{ $globalDict := (dbGet 0 "Global").Value }}
+{{ $deleteTriggerDelay := $globalDict.Get "Delete Trigger Delay" }}
 
-{{ $deleteTriggerDelay := or (toInt (dbGet $globalCategoryID "Delete Trigger Delay").Value) 5 }}
-{{ $embed_exec := toInt (dbGet $commandsCategoryID "embed_exec").Value }}
-{{ $yagpdbChannelID := toInt (dbGet $channelsCategoryID "YAGPDB Channel ID").Value }}
+{{ $commandsDict := (dbGet 0 "Commands").Value }}
+{{ $embed_exec := $commandsDict.Get "embed_exec" }}
+
+{{ $channelsDict := (dbGet 0 "Channels").Value }}
+{{ $yagpdbChannelID := $channelsDict.Get "YAGPDB Channel ID" }}
 
 {{ $key := "" }}
 {{ $userID := .User.ID }}
@@ -32,11 +33,30 @@
 {{ $title := "" }}
 {{ $result := "" }}
 {{ if $key }}
-    {{ $title = $key }}
-    {{ $result = or (dbGet $userID $key).Value "(no result found)" }}
+    {{ $noResult := "(no result found)" }}
+    {{ $type := "" }}
+    {{ $keyArray := split $key ":" }}
+    {{ if eq 2 (len $keyArray) }}
+        {{ $outerKey := index $keyArray 0 }}
+        {{ $innerKey := index $keyArray 1 }}
+        {{ $title = $innerKey }}
+        {{ $value := (dbGet $userID $outerKey).Value }}
+        {{ $type = printf "%T" $value }}
+        {{ if eq "*templates.SDict" $type }}
+            {{ $value = $value.Get $innerKey }}
+            {{ $result = or $value $noResult }}
+        {{ else }}
+            {{ $result = $noResult }}
+        {{ end }}
+    {{ else }}
+        {{ $title = $key }}
+        {{ $result = or (dbGet $userID $key).Value $noResult }}
+    {{ end }}
+    {{ $type = printf "%T" $result }}
+
     {{- /* format the value for user-friendly viewing */ -}}
-    {{ if ne "string" (printf "%T" $result) }}
-        {{ $result = joinStr "" "```\n" (json $result) "\n```" }}
+    {{ if ne "string" $type }}
+        {{ $result = joinStr "" "```\n" (json $result true) "\n```" }}
     {{ end }}
 {{ else }}
     {{ $title = "Missing Argument" }}
