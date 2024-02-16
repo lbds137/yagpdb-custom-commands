@@ -5,15 +5,20 @@
   Dependencies: `embed_exec`
 */ -}}
 
-{{ $globalCategoryID := toInt (dbGet 0 "Global").Value }}
-{{ $commandsCategoryID := toInt (dbGet 0 "Commands").Value }}
-{{ $rolesCategoryID := toInt (dbGet 0 "Roles").Value }}
-{{ $channelsCategoryID := toInt (dbGet 0 "Channels").Value }}
+{{ $globalDict := (dbGet 0 "Global").Value }}
+{{ $deleteTriggerDelay := or ($globalDict.Get "Delete Trigger Delay") 5 }}
 
-{{ $deleteTriggerDelay := or (toInt (dbGet $globalCategoryID "Delete Trigger Delay").Value) 5 }}
-{{ $embed_exec := toInt (dbGet $commandsCategoryID "embed_exec").Value }}
-{{ $staffRoleID := toInt (dbGet $rolesCategoryID "Staff Role ID").Value }}
-{{ $yagpdbChannelID := toInt (dbGet $channelsCategoryID "YAGPDB Channel ID").Value }}
+{{ $commandsDict := (dbGet 0 "Commands").Value }}
+{{ $embed_exec := $commandsDict.Get "embed_exec" }}
+
+{{ $rolesDict := (dbGet 0 "Roles").Value }}
+{{ $staffRoleID := $rolesDict.Get "Staff Role ID" }}
+
+{{ $channelsDict := (dbGet 0 "Channels").Value }}
+{{ $yagpdbChannelID := $channelsDict.Get "YAGPDB Channel ID" }}
+
+{{ $sDictType := "*templates.SDict" }}
+{{ $stringType := "string" }}
 
 {{ $userID := .Member.User.ID }}
 {{ $operation := "" }}
@@ -55,59 +60,133 @@
     {{ end }}
 {{ end }}
 
-{{ $isDel := eq "del" $operation }}
+{{ $isKeys := eq "keys" $operation }}
+{{ $isDelete := eq "delete" $operation }}
 {{ $isGet := eq "get" $operation }}
 {{ $isSet := eq "set" $operation }}
-{{ $operationCheck := or $isDel $isGet $isSet }}
-{{ $valueCheck := or $value $isDel $isGet }}
+{{ $isAdd := eq "add" $operation }}
+{{ $isRemove := eq "remove" $operation }}
+{{ $operationCheck := or $isKeys $isDelete $isGet $isSet $isAdd $isRemove }}
+{{ $valueCheck := or $value $isKeys $isDelete $isGet }}
 
 {{ $nil := "(nil)" }}
 {{ $resultText := "" }}
 {{ $resultEmoji := "✅" }}
 {{ if and $operationCheck $key $valueCheck }}
+    {{ $existingValue := (dbGet $userID $key).Value }}
+    {{ $existingType := printf "%T" $existingValue }}
     {{ $ptAction := "" }}
-    {{ if or $isDel $isGet }}
+    {{ if $isKeys }}
+        {{ if and $existingValue (eq $sDictType $existingType) }}
+            {{ $value = cslice }}
+            {{- range $k, $v := $existingValue -}}
+                {{- $value = $value.Append $k -}}
+            {{- end -}}
+        {{ end }}
+    {{ else if or $isDelete $isGet }}
         {{ $value = (dbGet $userID $key).Value }}
-        {{ if $isDel }}
+        {{ if $isDelete }}
             {{ $ptAction = "deleted" }}
             {{ dbDel $userID $key }}
         {{ else if $isGet }}
             {{ $ptAction = "retrieved" }}
+            {{ $keyArray := split $key ":" }}
+            {{ if eq 2 (len $keyArray) }}
+                {{ $outerKey := index $keyArray 0 }}
+                {{ $innerKey := index $keyArray 1 }}
+                {{ $key = joinStr " > " $outerKey $innerKey }}
+                {{ $value = (dbGet $userID $outerKey).Value }}
+                {{ if eq "*templates.SDict" (printf "%T" $value) }}
+                    {{ $value = $value.Get $innerKey }}
+                {{ end }}
+            {{ end }}
         {{ end }}
-    {{ else if $isSet }}
-        {{ $ptAction = "set" }}
-        {{ if reFind "\\A\\[[^,]+(,{1}[^,]+)*\\]\\z" $value }}
-            {{ $valueSlice := split (slice $value 1 (sub (len $value) 1)) "," }}
-            {{ $value = cslice }}
-            {{- range $i, $sliceEntry := $valueSlice -}}
-                {{- $sliceEntryTrim := reReplace "\\A[[:space:]]+" $sliceEntry "" -}}
-                {{- $sliceEntryTrim = reReplace "[[:space:]]+\\z" $sliceEntryTrim "" -}}
-                {{- $value = $value.Append $sliceEntryTrim -}}
+    {{ else if or $isAdd $isRemove }}
+        {{ try }}
+            {{ $value = jsonToSdict $value }}
+            {{ if $isAdd }}
+                {{ $ptAction = "added" }}
+            {{ else }}
+                {{ $ptAction = "removed" }}
+            {{ end }}
+            {{ if and $existingValue (eq $sDictType $existingType) }}
+                {{- range $k, $v := $value -}}
+                    {{- if $isAdd -}}
+                        {{- $existingValue.Set $k $v -}}
+                    {{- else -}}
+                        {{- $value.Set $k ($existingValue.Get $k) -}}
+                        {{- $existingValue.Del $k -}}
+                    {{- end -}}
+                {{- end -}}
+                {{- dbSet $userID $key $existingValue -}}
+            {{ else }}
+                {{ if $isAdd }}
+                    {{ $ptAction = "set" }}
+                    {{ dbSet $userID $key $value }}
+                {{ else }}
+                    {{ $ptAction = "deleted" }}
+                    {{ dbDel $key }}
+                {{- end -}}
+            {{ end }}
+        {{ catch }}
+            {{ if $isAdd }}
+                {{ $ptAction = "set" }}
+                {{ if or (not $existingValue) (ne $sDictType $existingType) }}
+                    {{ dbSet $userID $key $value }}
+                {{ else }}
+                    {{ $value = $existingValue }}
+                {{ end }}
+            {{ else }}
+                {{ $ptAction = "deleted" }}
+                {{ if or (not $existingValue) (ne $sDictType $existingType) }}
+                    {{ dbDel $key }}
+                {{ else }}
+                    {{ $value = $existingValue }}
+                {{ end }}
             {{- end -}}
         {{ end }}
+    {{ else }}
+        {{ try }}
+            {{ $value = jsonToSdict $value }}
+        {{ catch }}
+            {{- /* noop here since we can just leave it as a string */ -}}
+        {{ end }}
+        {{ $ptAction = "set" }}
         {{ dbSet $userID $key $value }}
     {{ end }}
 
-    {{ if $value }}
+    {{ $valueType := printf "%T" $value }}
+    {{ $sameValue := eq $valueType $existingType }}
+    {{ if $sameValue }}
+        {{ $sameValue = and $sameValue (eq (json $value true) (json $existingValue true)) }}
+    {{ end }}
+
+    {{ if and $isKeys (not $value) }}
+        {{ $resultEmoji = "⚠️" }}
+        {{ $resultText = "No dictionary found for the given key, or else the dictionary is empty!" }}
+    {{ else if and (or $isDelete $isGet) (not $value) }}
+        {{ $resultEmoji = "⚠️" }}
+        {{ $resultText = "No value found!" }}
+    {{ else if and (or $isSet $isAdd $isRemove) $sameValue }}
+        {{ $resultEmoji = "⚠️" }}
+        {{ $resultText = "Existing value was not changed! Please double check your input and try again." }}
+    {{ else }}
         {{- /* format the value for user-friendly viewing */ -}}
         {{ $valueType := printf "%T" $value }}
-        {{ if ne "string" $valueType }}
+        {{ if ne $stringType $valueType }}
             {{ try }}
-                {{ $value = json $value }}
-                {{ $value = reReplace "\\\"" $value "" }}
+                {{ $value = json $value true }}
             {{ catch }}
                 {{ $value = joinStr "" "(unable to render type " $valueType ")" }}
             {{ end }}
         {{ end }}
         {{ $resultText = joinStr "" "Value successfully " $ptAction "!" }}
-    {{ else }}
-        {{ $resultEmoji = "⚠️" }}
-        {{ $resultText = "No value found!" }}
+        {{ deleteTrigger $deleteTriggerDelay }}
     {{ end }}
 {{ else }}
     {{ $resultEmoji = "⚠️" }}
     {{ if not $operationCheck }}
-        {{ $resultText = joinStr "" "Invalid operation provided: `" (or $operation $nil) "`" }}
+        {{ $resultText = joinStr "" "Invalid operation provided: " (or $operation $nil) "" }}
     {{ else if not $key }}
         {{ $resultText = "You must provide a key!" }}
     {{ else if not $valueCheck }}
@@ -137,5 +216,3 @@
         (sdict "name" "Result" "value" (joinStr "" "```\n" $resultText "```") "inline" false)
     )
 ) }}
-
-{{ deleteTrigger $deleteTriggerDelay }}
