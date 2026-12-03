@@ -1,10 +1,10 @@
 ---
 id: TASK-1
 title: Live-check one-batch pass (Lila)
-status: In Progress
+status: To Do
 assignee: []
 created_date: '2026-11-19T21:54:00Z'
-updated_date: '2026-11-20T02:23:00Z'
+updated_date: '2026-12-03T18:24:00Z'
 labels:
   - live-checks
   - needs-lila
@@ -22,3 +22,9 @@ Merged tick state 11-12 10:45: 16/41 (prompt 1/7, setup 6/9, unit-5 9/19, cipher
 
 Sources: role file Charter + Next 1; docs/FUTURE_IMPROVEMENTS.md cipher + /setup entries (step 6 decides whether a slash option keeps pasted newlines — if flattened, oldcipher's input path needs a rethink; when /cipher passes, tell the Night House session to list it on thenighthouse.org/commands/).
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Role parked: set back to To Do by Deck 2026-12-03 (Lila AUQ 12-03, Fable fleet review: parked roles' In Progress items go back to To Do). Resume when the role is unparked.
+<!-- SECTION:NOTES:END -->
