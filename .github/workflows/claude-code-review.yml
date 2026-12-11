@@ -1,5 +1,5 @@
 name: Claude Code Review
-# Template from ~/Documents/dev-docs/templates/claude-review (adapted from Tzurot's).
+# Template from ~/Projects/deck-platform/templates/claude-review (adapted from Tzurot's).
 
 # Needs the CLAUDE_CODE_OAUTH_TOKEN repo secret and the Claude GitHub App on the repo.
 # The action skips itself on the PR that adds or changes this file (it validates
@@ -7,6 +7,12 @@ name: Claude Code Review
 # it is merged by hand. The automerge job below merges the owner's non-draft PRs
 # once the review passes and every other check is green, and Dependabot's PRs
 # (which get no review) once every other check is green.
+#
+# The review lane comes from the CLAUDE_REVIEW_LANE Actions variable: auto (the
+# default) reviews on Anthropic and falls back to z.ai (glm-5.4) only when the
+# Anthropic run failed with a quota-shaped error and ZAI_AUTH_TOKEN is set;
+# anthropic never falls back; zai never touches Anthropic. The variable is
+# repo-admin-writable, so PR authors cannot flip it.
 
 on:
   pull_request:
@@ -42,9 +48,39 @@ jobs:
         id: review-start
         run: echo "ts=$(date -u -d '-2 minutes' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
+      - name: Resolve the review lane
+        id: lane
+        env:
+          LANE: ${{ vars.CLAUDE_REVIEW_LANE }}
+          ZAI_TOKEN: ${{ secrets.ZAI_AUTH_TOKEN }}
+        run: |
+          case "$LANE" in
+            ''|auto) lane=auto ;;
+            anthropic) lane=anthropic ;;
+            zai)
+              # The z.ai attempt builds its Bearer header from this secret; without it the
+              # action would burn a full run to fail opaquely at the endpoint. Fail here,
+              # loudly, instead.
+              if [ -z "$ZAI_TOKEN" ]; then
+                echo "::error::lane zai needs the ZAI_AUTH_TOKEN repo secret, which is not set on this repo; set it (bin/claude-review-enable zai-secret) or use lane auto or anthropic."
+                exit 1
+              fi
+              lane=zai ;;
+            *)
+              # A silent default could disable reviews unnoticed: fail loudly instead.
+              echo "::error::vars.CLAUDE_REVIEW_LANE is '$LANE'; valid values are auto (the default), anthropic and zai."
+              exit 1
+              ;;
+          esac
+          echo "lane=$lane" >> "$GITHUB_OUTPUT"
+
+      # The Anthropic lane. continue-on-error so the gate below can decide the z.ai
+      # fallback; the outcome step, not this step, ends the job.
       - name: Run Claude Code Review
         id: claude-review
-        uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df # v1.0.294
+        if: steps.lane.outputs.lane == 'anthropic' || steps.lane.outputs.lane == 'auto'
+        continue-on-error: true
+        uses: anthropics/claude-code-action@6d5ae526d25ce88daa2200be073e1a373167f064 # v1.0.265
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
@@ -74,7 +110,7 @@ jobs:
       # With show_full_output off, a failed run logs only is_error:true. The result text says
       # why (a usage limit, an auth error), so a failure prints it, capped at 500 characters.
       - name: Show why the review failed
-        if: always() && steps.claude-review.outcome == 'failure'
+        if: ${{ !cancelled() && steps.claude-review.outcome == 'failure' }}
         env:
           EXEC_FILE: ${{ steps.claude-review.outputs.execution_file }}
         run: |
@@ -82,6 +118,174 @@ jobs:
           if [ ! -s "$f" ]; then echo "No execution file at $f."; exit 0; fi
           jq -r '[.[]? | select(.type == "result")] | last | .result // "no result text" | tostring | .[0:500]' "$f" \
             || echo "The execution file is not the expected JSON."
+
+      # Decides the z.ai fallback, which fires only in the auto lane, only on a quota-shaped
+      # failure (auth/config errors and an unreadable execution file never fall back — the
+      # original error is surfaced by the step above), and only when the repo actually has
+      # the ZAI_AUTH_TOKEN secret. The signature lists live in one variable each; extend them
+      # in place. The token reaches this step only as a masked env passthrough and is never
+      # echoed. The step runs on !cancelled() (always() is true under cancel-in-progress
+      # cancellation) and only when the lane step itself succeeded.
+      - name: Decide the z.ai fallback
+        id: zai-fallback-gate
+        if: ${{ !cancelled() && steps.lane.outcome == 'success' && steps.lane.outputs.lane == 'auto' && steps.claude-review.outcome == 'failure' }}
+        env:
+          ZAI_TOKEN: ${{ secrets.ZAI_AUTH_TOKEN }}
+          EXEC_FILE: ${{ steps.claude-review.outputs.execution_file }}
+        run: |
+          QUOTA_SIGNS='usage limit
+          limit reached
+          rate limit
+          ratelimit
+          429
+          credit'
+          AUTH_SIGNS='authentication
+          invalid api key
+          401
+          403
+          forbidden
+          oauth
+          not allowed
+          unauthorized'
+          # Prints the first signature from $1 that matches $2, if any. Numeric signatures
+          # match with a whitespace start and a non-alphanumeric end, so a request id that
+          # merely contains the digits (req_429abc, req_01429abc) never counts as its error
+          # class while "HTTP 429" and "error 429." do.
+          sig_matched() {
+            local sig
+            while IFS= read -r sig; do
+              [ -n "$sig" ] || continue
+              case "$sig" in
+                *[!0-9]*) grep -qiF -- "$sig" <<< "$2" && { printf '%s\n' "$sig"; return 0; } ;;
+                *)        grep -qEi -- "(^|[[:space:]])$sig([^0-9A-Za-z]|\$)" <<< "$2" && { printf '%s\n' "$sig"; return 0; } ;;
+              esac
+            done <<< "$1"
+            return 1
+          }
+          if [ -z "$ZAI_TOKEN" ]; then
+            echo "ZAI_AUTH_TOKEN is not set on this repo; not falling back to z.ai."
+            exit 0
+          fi
+          f=${EXEC_FILE:-$RUNNER_TEMP/claude-execution-output.json}
+          if [ ! -s "$f" ]; then
+            echo "No readable execution file at $f; not falling back to z.ai."
+            exit 0
+          fi
+          if ! text=$(jq -r '[.[]? | select(.type == "result")] | last | .result // "no result text" | tostring' "$f" 2>/dev/null); then
+            echo "The execution file is not the expected JSON; not falling back to z.ai."
+            exit 0
+          fi
+          # Auth/config-shaped failures are decided FIRST and never fall back, whatever else
+          # the text contains (an auth error whose request id holds "429" is still auth).
+          if auth=$(sig_matched "$AUTH_SIGNS" "$text"); then
+            echo "Auth/config-shaped failure (matched: $auth); not falling back to z.ai. Fix the lane setup instead."
+            exit 0
+          fi
+          if quota=$(sig_matched "$QUOTA_SIGNS" "$text"); then
+            echo "Quota-shaped failure (matched: $quota); falling back to the z.ai lane."
+            echo "fallback=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Failure is not quota-shaped; not falling back to z.ai."
+
+      # The z.ai attempt rebuilds the shared $RUNNER_TEMP execution file; the Anthropic
+      # attempt's file (its diagnostic already ran) is cleared first so the z.ai diagnostic
+      # below shows z.ai's own file or honestly says none exists. Guarded exactly like the
+      # attempt itself.
+      - name: Clear the shared execution file before the z.ai attempt
+        if: ${{ !cancelled() && steps.lane.outcome == 'success' && (steps.lane.outputs.lane == 'zai' || steps.zai-fallback-gate.outputs.fallback == 'true') }}
+        run: rm -f "$RUNNER_TEMP/claude-execution-output.json"
+
+      # The z.ai lane. The action refuses to start unless ANTHROPIC_API_KEY or
+      # CLAUDE_CODE_OAUTH_TOKEN is set, and this lane passes neither as real auth: the oauth
+      # token would go out as the CLI's own Bearer (which z.ai 401s) and the endpoint keys on
+      # the Authorization header below, not on x-api-key — so ANTHROPIC_API_KEY is a fixed
+      # placeholder with no secret in it, there only to pass that check. Real auth rides
+      # ANTHROPIC_CUSTOM_HEADERS; the token never appears anywhere else and is masked in logs.
+      # The --model pin resolves through ANTHROPIC_DEFAULT_OPUS_MODEL to glm-5.4. The prompt
+      # is the Anthropic lane's verbatim, plus the lane note the posted comment must carry.
+      # The step runs on !cancelled() (always() is true under cancel-in-progress cancellation,
+      # which would launch a full review of a superseded SHA) and only when the lane step
+      # itself succeeded.
+      - name: Run Claude Code Review (z.ai fallback lane)
+        id: claude-review-zai
+        if: ${{ !cancelled() && steps.lane.outcome == 'success' && (steps.lane.outputs.lane == 'zai' || steps.zai-fallback-gate.outputs.fallback == 'true') }}
+        continue-on-error: true
+        uses: anthropics/claude-code-action@6d5ae526d25ce88daa2200be073e1a373167f064 # v1.0.265
+        env:
+          ANTHROPIC_API_KEY: zai-fallback-lane-placeholder
+          ANTHROPIC_BASE_URL: https://api.z.ai/api/anthropic
+          ANTHROPIC_CUSTOM_HEADERS: "Authorization: Bearer ${{ secrets.ZAI_AUTH_TOKEN }}"
+          ANTHROPIC_DEFAULT_OPUS_MODEL: glm-5.4
+          ANTHROPIC_DEFAULT_SONNET_MODEL: glm-5.4
+          ANTHROPIC_DEFAULT_HAIKU_MODEL: glm-5.4
+        with:
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+            HEAD SHA: ${{ github.event.pull_request.head.sha }}
+
+            Please review this pull request and provide feedback on:
+            - Code quality and best practices
+            - Potential bugs or issues
+            - Performance considerations
+            - Security concerns
+            - Test coverage
+
+            Use the repository's CLAUDE.md, if it has one, for guidance on style and conventions. Be constructive and helpful in your feedback.
+
+            Report every issue you find; do not pre-filter by severity. Label severity instead and let the reader triage. Keep the review proportional to its findings (no padding), and if you write a summary or actionable-items section, it must list EVERY actionable item from the body.
+
+            Do NOT run the project's test, lint or build commands: they are outside your tool allowlist, and CI verifies them. Assess test coverage by reading the tests.
+
+            Use `gh pr comment` with your Bash tool to leave your review as a comment on the PR. Post a comment even if everything looks fine; silence is indistinguishable from a failed review.
+
+            Label every finding's severity as critical, high, medium or low. The LAST line of your comment must be exactly `VERDICT: BLOCK <HEAD SHA>` if any finding is critical, high or medium, otherwise exactly `VERDICT: PASS <HEAD SHA>`, with the full 40-character HEAD SHA given above and no other formatting. This line gates auto-merge: BLOCK stops the merge until a new push gets a passing review; low findings don't block.
+
+            LANE NOTE: This review is running on the z.ai fallback lane (model glm-5.4), the lane this repo keeps so a review still lands when the Anthropic lane is out of quota. The FIRST line of the comment you post must be exactly:
+            _This review ran on the z.ai fallback lane (glm-5.4)._
+
+          claude_args: '--model claude-opus-5-5 --allowed-tools "Bash(gh issue view:*),Bash(gh search:*),Bash(gh issue list:*),Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr list:*)"'
+
+      - name: Show why the z.ai attempt failed
+        if: ${{ !cancelled() && steps.claude-review-zai.outcome == 'failure' }}
+        env:
+          EXEC_FILE: ${{ steps.claude-review-zai.outputs.execution_file }}
+        run: |
+          f=${EXEC_FILE:-$RUNNER_TEMP/claude-execution-output.json}
+          if [ ! -s "$f" ]; then echo "No execution file at $f."; exit 0; fi
+          jq -r '[.[]? | select(.type == "result")] | last | .result // "no result text" | tostring | .[0:500]' "$f" \
+            || echo "The execution file is not the expected JSON."
+
+      # The job's verdict: it passes when the attempt that ran succeeded — including a
+      # successful z.ai fallback — and fails loudly otherwise, so a failed review still
+      # holds the merge. A bad lane value already failed the job in the lane step.
+      - name: Decide the review outcome
+        id: review-outcome
+        if: ${{ !cancelled() }}
+        env:
+          LANE: ${{ steps.lane.outputs.lane }}
+          ANTHROPIC_OUTCOME: ${{ steps.claude-review.outcome }}
+          ZAI_OUTCOME: ${{ steps.claude-review-zai.outcome }}
+          FALLBACK: ${{ steps.zai-fallback-gate.outputs.fallback }}
+        run: |
+          fail=0
+          case "$LANE" in
+            anthropic) [ "$ANTHROPIC_OUTCOME" = success ] || fail=1 ;;
+            zai) [ "$ZAI_OUTCOME" = success ] || fail=1 ;;
+            auto)
+              if [ "$ANTHROPIC_OUTCOME" != success ]; then
+                if [ "$FALLBACK" != true ]; then fail=1
+                elif [ "$ZAI_OUTCOME" != success ]; then fail=1
+                fi
+              fi
+              ;;
+            *) fail=1 ;;
+          esac
+          if [ "$fail" != 0 ]; then
+            echo "::error::The review failed (lane ${LANE:-unset}, anthropic attempt: ${ANTHROPIC_OUTCOME:-none}, z.ai attempt: ${ZAI_OUTCOME:-none}, fallback decided: ${FALLBACK:-false}); see the steps above for why."
+            exit 1
+          fi
 
       # This job is the check auto-merge waits on, so it passes only on a posted review
       # whose verdict names this run's head commit: VERDICT: PASS <sha>. The action can
