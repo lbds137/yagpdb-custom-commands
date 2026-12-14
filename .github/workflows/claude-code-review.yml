@@ -80,7 +80,7 @@ jobs:
         id: claude-review
         if: steps.lane.outputs.lane == 'anthropic' || steps.lane.outputs.lane == 'auto'
         continue-on-error: true
-        uses: anthropics/claude-code-action@6d5ae526d25ce88daa2200be073e1a373167f064 # v1.0.265
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
@@ -211,7 +211,7 @@ jobs:
         id: claude-review-zai
         if: ${{ !cancelled() && steps.lane.outcome == 'success' && (steps.lane.outputs.lane == 'zai' || steps.zai-fallback-gate.outputs.fallback == 'true') }}
         continue-on-error: true
-        uses: anthropics/claude-code-action@6d5ae526d25ce88daa2200be073e1a373167f064 # v1.0.265
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         env:
           ANTHROPIC_API_KEY: zai-fallback-lane-placeholder
           ANTHROPIC_BASE_URL: https://api.z.ai/api/anthropic
