@@ -1,5 +1,5 @@
 name: Claude Code Review
-# Template from ~/Projects/deck-platform/templates/claude-review (adapted from Tzurot's).
+# Shared claude-review template (adapted from Tzurot's).
 
 # Needs the CLAUDE_CODE_OAUTH_TOKEN repo secret and the Claude GitHub App on the repo.
 # The action skips itself on the PR that adds or changes this file (it validates
@@ -10,7 +10,8 @@ name: Claude Code Review
 #
 # The review lane comes from the CLAUDE_REVIEW_LANE Actions variable: auto (the
 # default) reviews on Anthropic and falls back to z.ai (glm-5.4) only when the
-# Anthropic run failed with a quota-shaped error and ZAI_AUTH_TOKEN is set;
+# Anthropic run failed with a quota-shaped error and ZAI_AUTH_TOKEN is set (a Claude-authored
+# PR's z.ai review is labelled same-family-risk; Lila 12-15, TASK-900);
 # anthropic never falls back; zai never touches Anthropic. The variable is
 # repo-admin-writable, so PR authors cannot flip it.
 
@@ -135,6 +136,7 @@ jobs:
         run: |
           QUOTA_SIGNS='usage limit
           limit reached
+          weekly limit
           rate limit
           ratelimit
           429
@@ -196,6 +198,30 @@ jobs:
         if: ${{ !cancelled() && steps.lane.outcome == 'success' && (steps.lane.outputs.lane == 'zai' || steps.zai-fallback-gate.outputs.fallback == 'true') }}
         run: rm -f "$RUNNER_TEMP/claude-execution-output.json"
 
+      # Lila 12-15 (TASK-900, option C; reverses TASK-199 for CI reviews only): the z.ai fallback
+      # stays on a Claude-authored PR, but its review comment is labelled same-family-risk so a
+      # cross-family pass can be queued. The commits' Co-Authored-By trailers are the author
+      # signal; if they cannot be read the label is applied anyway (the safe side).
+      - name: Check the PR author family for the z.ai review label
+        id: author-family
+        if: ${{ !cancelled() && steps.lane.outcome == 'success' && (steps.lane.outputs.lane == 'zai' || steps.zai-fallback-gate.outputs.fallback == 'true') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if msgs=$(gh api --paginate "repos/$REPO/pulls/$PR/commits" --jq '.[].commit.message' 2>/dev/null); then
+            if grep -qiE '^co-authored-by:.*(claude|anthropic)' <<< "$msgs"; then
+              same=true
+            else
+              same=false
+            fi
+          else
+            echo "The PR's commits could not be read; labelling the z.ai review same-family-risk to be safe."
+            same=true
+          fi
+          echo "same_family=$same" >> "$GITHUB_OUTPUT"
+
       # The z.ai lane. The action refuses to start unless ANTHROPIC_API_KEY or
       # CLAUDE_CODE_OAUTH_TOKEN is set, and this lane passes neither as real auth: the oauth
       # token would go out as the CLI's own Bearer (which z.ai 401s) and the endpoint keys on
@@ -244,6 +270,7 @@ jobs:
 
             LANE NOTE: This review is running on the z.ai fallback lane (model glm-5.4), the lane this repo keeps so a review still lands when the Anthropic lane is out of quota. The FIRST line of the comment you post must be exactly:
             _This review ran on the z.ai fallback lane (glm-5.4)._
+            ${{ steps.author-family.outputs.same_family == 'true' && 'SAME-FAMILY NOTE: this PR is Claude-authored, and glm-5.4 may share its blind spots. The SECOND line of the comment must be exactly: _Same-family risk: this PR is Claude-authored, so this z.ai review is not cross-family; queue a cross-family review._' || '' }}
 
           claude_args: '--model claude-opus-5-5 --allowed-tools "Bash(gh issue view:*),Bash(gh search:*),Bash(gh issue list:*),Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr list:*)"'
 
