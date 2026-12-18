@@ -16,7 +16,7 @@ ordinal: 10
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-**Disposition: in progress (hers, batched — not mine to drive).** Lila's ONE-batch live pass, running since 2026-10-18.
+**Deferred (hers — she drives it; trigger in the notes).** Lila's ONE-batch live pass, begun 2026-10-18.
 
 Merged tick state 11-12 10:45: 16/41 (prompt 1/7, setup 6/9, unit-5 9/19, cipher 0/6). Ticks live on the live-checks page (tailnet https://deck.tail00338f.ts.net:8445/yagpdb-live-checks/, claude.ai copy synced by Deck at :17/:57); she says "done" in chat and the session records each section, retires passed ones.
 
