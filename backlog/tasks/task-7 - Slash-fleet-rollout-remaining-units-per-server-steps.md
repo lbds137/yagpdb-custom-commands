@@ -1,10 +1,10 @@
 ---
 id: TASK-7
 title: 'Slash-fleet rollout: remaining units + per-server steps'
-status: To Do
+status: Deferred
 assignee: []
 created_date: '2026-11-19T21:55:00Z'
-updated_date: '2026-12-03T18:24:00Z'
+updated_date: '2026-12-18T17:14:00Z'
 labels:
   - slash-fleet
 dependencies: []
@@ -22,4 +22,6 @@ ordinal: 20
 
 <!-- SECTION:NOTES:BEGIN -->
 Role parked: set back to To Do by Deck 2026-12-03 (Lila AUQ 12-03, Fable fleet review: parked roles' In Progress items go back to To Do). Resume when the role is unparked.
+
+Deferred 2026-12-18 (drain, per Lila via Deck). In-repo parts shipped: every unit root from "Unit order" is built and registered on main/rose/lotv — deploy/panel.json checked 2026-12-18 (color_slash 25/27/103, hebrew_slash 104, gematria_slash 105, rule_slash 106, timestamp_slash 107, define_slash 108, hiatus 109, unhiatus 110, staff_slash 111, pointer_slash 112, setup_slash 113, cipher_slash 114). The free-tier picks question was superseded by the minify-manifest approach (dist/free + make ci gates); the open over-cap piece lives in TASK-40 (deferred there). Remaining, owner-side: panel-delete contrast#18 + rand_color#16 on lotv (the description's "retire there fully" step; both still hold lotv rows per panel.json), and free-server picks when a free server exists.
 <!-- SECTION:NOTES:END -->
