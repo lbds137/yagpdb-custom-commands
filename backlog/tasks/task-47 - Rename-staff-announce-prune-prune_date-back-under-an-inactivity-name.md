@@ -2,9 +2,10 @@
 id: TASK-47
 title: Rename /staff announce/prune/prune_date back under an inactivity name
 status: In Progress
-assignee: []
+assignee:
+  - yagpdb
 created_date: '2026-11-24T12:54:00Z'
-updated_date: '2026-12-18T17:22:00Z'
+updated_date: '2026-12-18T17:52:00Z'
 labels:
   - ux
 dependencies: []
@@ -24,5 +25,5 @@ Lila 11-23: "this is not a generic announcement... before the command renames th
 Lila 2026-11-24 AUQ "inactivity_ prefix": /staff inactivity_announce (which: start/end/remind menu, TASK-46), /staff inactivity_prune [user], /staff inactivity_date date.
 Priority medium (11-24): a user-visible fix Lila asked for, unblocked by TASK-46, but the current names still work, so nothing is broken meanwhile.
 
-2026-12-18: briefly Deferred awaiting her word on the final names (the 11-24 AUQ picked the prefix; the full names are hers to confirm), then Lila approved them via Deck ("Approve as listed") the same day — status In Progress, claimed by this session. Implementation: rename the router $handlers keys and the header's subcommand rows in staff_slash.gohtml (announce → inactivity_announce, prune → inactivity_prune, prune_date → inactivity_date) and update the affected tests; starts after TASK-50's PR (same file — the pinned CLI can't set a dependencies field post-create, so the block lives in prose). Deploying the changed panel rows is Lila's.
+2026-12-18: briefly Deferred awaiting her word on the final names (the 11-24 AUQ picked the prefix; the full names are hers to confirm), then Lila approved them via Deck ("Approve as listed") the same day — status In Progress, claimed by this session (assignee `yagpdb`, set through the CLI). Implementation: rename the router $handlers keys and the header's subcommand rows in staff_slash.gohtml (announce → inactivity_announce, prune → inactivity_prune, prune_date → inactivity_date) and update the affected tests; starts after TASK-50's PR (same file — the pinned CLI can't set a dependencies field post-create, so the block lives in prose). Kept In Progress while blocked rather than Deferred on purpose: the claim keeps another worker off the same file while TASK-50's PR is in flight (choice recorded per PR #53's review round). Deploying the changed panel rows is Lila's.
 <!-- SECTION:NOTES:END -->
