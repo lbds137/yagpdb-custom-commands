@@ -4,7 +4,7 @@
 # go, node, python3), reports versions, and smoke-builds the emulator + yagmin CLIs.
 # No venv and no installs: every check is stdlib (Go, Node, Python) against a checkout.
 # CI pins go 1.27 / node 24; a mismatch warns, a tool missing fails.
-# Exit 0 = toolchain ready; 1 = a required tool is missing or the smoke build failed;
+# Exit 0 = toolchain ready; 1 = a required tool is missing, a version is below its floor, or the smoke build failed;
 # 2 = refused (the dev machine's hostname, or a path under the owner's home there).
 set -u
 local_host=${CLOUD_SETUP_LOCAL_HOST:-steamdeck}
@@ -16,7 +16,7 @@ case "$(pwd -P)" in "$deck_home"|"$deck_home"/*) echo "cloud setup: refusing a p
 
 echo "== host"
 uname -n; nproc
-. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME"
+. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-unknown}"
 for t in git make go node python3; do
   echo "$t: $(command -v "$t" || echo MISSING)"
 done
@@ -34,7 +34,7 @@ go_version=$(go version | awk '{print $3}')   # goX.Y.Z
 node_version=$(node --version)                # vX.Y.Z
 python3 --version
 case "$go_version" in
-  go1.2[6-9].*|go1.[3-9][0-9].*) : ;;
+  go1.2[6-9]*|go1.[3-9][0-9]*) : ;;
   *) echo "go version: FAILED (need go1.26+, per tools/emulator/go.mod, got $go_version)"; exit 1 ;;
 esac
 case "$go_version" in
@@ -45,6 +45,11 @@ node_major=${node_version#v}; node_major=${node_major%%.*}
 case "$node_major" in ''|*[!0-9]*) echo "node version: FAILED (could not parse '$node_version')"; exit 1 ;; esac
 [ "$node_major" -ge 18 ] || { echo "node version: FAILED (need >=18, got $node_version)"; exit 1; }
 [ "$node_major" = 24 ] || echo "warning: node $node_version, CI pins 24"
+# 3.7 = dataclasses floor; lint + deploy checks are stdlib-only
+python3_version=$(python3 --version 2>&1 | awk '{print $2}')
+py_minor=${python3_version#3.}; py_minor=${py_minor%%.*}
+case "$py_minor" in ''|*[!0-9]*) echo "python3 version: FAILED (could not parse '$python3_version')"; exit 1 ;; esac
+[ "$py_minor" -ge 7 ] || { echo "python3 version: FAILED (need >=3.7, got $python3_version)"; exit 1; }
 
 echo "== smoke build"
 make build-emulator build-yagmin >/dev/null || { echo "smoke build: FAILED"; exit 1; }
