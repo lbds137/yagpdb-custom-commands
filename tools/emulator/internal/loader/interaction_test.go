@@ -144,8 +144,79 @@ func TestInteractionNeedsAComponentTrigger(t *testing.T) {
 		t.Errorf("failures=%q", res.Failures)
 	}
 	tc.Assertions.InteractionResponses = &[]InteractionResponseCheck{{Kind: "reply"}}
-	if res := r.RunTest(tc); len(res.Failures) != 1 || !strings.Contains(res.Failures[0], "it takes message, followup, deferred_edit or update") {
+	if res := r.RunTest(tc); len(res.Failures) != 1 || !strings.Contains(res.Failures[0], "it takes message, followup, deferred_edit, edit, followup_edit or update") {
 		t.Errorf("failures=%q", res.Failures)
+	}
+}
+
+// TestEditResponseIsAssertableAsKindEdit pins a YAML test's view of editResponse: a
+// sendResponse (kind message) then editResponse of the original is kind edit, matched
+// on the message as the edit leaves it, with the original's visibility.
+func TestEditResponseIsAssertableAsKindEdit(t *testing.T) {
+	r := NewRunner(RunnerConfig{BaseDir: t.TempDir()})
+	const header = "{{/* Trigger type: `Slash Command`\nTrigger: `probe` */}}"
+	const ackThenEdit = `{{ sendResponse nil (complexMessage "content" "Working…" "ephemeral" true) }}
+{{ editResponse nil 0 (complexMessage "content" "Posted the Opening Announcement.") }}`
+
+	tc := &TestCase{Name: "ack, then the edit that replaces it", TemplateSource: header + ackThenEdit,
+		Context:  ContextDef{Interaction: &InteractionDef{Type: "slash"}},
+		Expected: ExpectedResult{OutputEquals: str("")}}
+	tc.applyDefaults()
+	res := r.RunTest(tc)
+	if res.Error != nil {
+		t.Fatalf("err=%v", res.Error)
+	}
+	good := []InteractionResponseCheck{
+		{Kind: "message", Ephemeral: boolPtr(true), ContentContains: "Working…"},
+		{Kind: "edit", Ephemeral: boolPtr(true), ContentContains: "Posted the Opening Announcement."},
+	}
+	tc.Assertions.InteractionResponses = &good
+	if res := r.RunTest(tc); !res.Passed {
+		t.Errorf("err=%v failures=%q warnings=%q", res.Error, res.Failures, res.Warnings)
+	}
+	// The old behaviour (a second response, a followup) and a stacked followup don't pass
+	stacked := []InteractionResponseCheck{
+		{Kind: "message", Ephemeral: boolPtr(true)},
+		{Kind: "followup", Ephemeral: boolPtr(true), ContentContains: "Posted the Opening Announcement."},
+	}
+	tc.Assertions.InteractionResponses = &stacked
+	if res := r.RunTest(tc); len(res.Failures) != 1 || !strings.Contains(res.Failures[0], `doesn't match (kind "followup"`) {
+		t.Errorf("a followup where the edit is: failures=%q", res.Failures)
+	}
+	old := []InteractionResponseCheck{{Kind: "message", ContentContains: "Working…"},
+		{Kind: "followup", ContentContains: "Posted"}}
+	tc.Assertions.InteractionResponses = &old
+	if res := r.RunTest(tc); len(res.Failures) != 1 || !strings.Contains(res.Failures[0], `doesn't match (kind "followup"`) {
+		t.Errorf("HEAD's shape: failures=%q", res.Failures)
+	}
+	tc.Assertions.InteractionResponses = &[]InteractionResponseCheck{{Kind: "edit"}}
+	if res := r.RunTest(tc); len(res.Failures) != 1 || !strings.Contains(res.Failures[0], "expected 1 interaction responses, got 2") {
+		t.Errorf("failures=%q", res.Failures)
+	}
+	// edited_messages sees it too, with its visibility
+	tc.Assertions.InteractionResponses = &good
+	tc.Assertions.EditedMessages = &[]MessageCheck{{ContentEquals: str("Posted the Opening Announcement.")}}
+	if res := r.RunTest(tc); !res.Passed {
+		t.Errorf("err=%v failures=%q", res.Error, res.Failures)
+	}
+
+	// The delayed shape (a handler run that starts with the interaction responded to):
+	// the edit is still kind edit; the ack it replaces isn't this run's, so there is
+	// nothing to match its visibility by and a followup is what a sendResponse stays.
+	delayed := &TestCase{Name: "a handler that starts responded", TemplateSource: header +
+		`{{ editResponse nil 0 (complexMessage "content" "Posted the Opening Announcement.") }}`,
+		Context: ContextDef{ExecData: map[string]interface{}{"Staff": true},
+			Interaction: &InteractionDef{Type: "slash", Delayed: true, RespondedTo: true}},
+		Expected: ExpectedResult{OutputEquals: str("")}}
+	delayed.applyDefaults()
+	delayed.Assertions.InteractionResponses = &[]InteractionResponseCheck{
+		{Kind: "edit", ContentContains: "Posted the Opening Announcement."}}
+	if res := r.RunTest(delayed); !res.Passed {
+		t.Errorf("delayed: err=%v failures=%q", res.Error, res.Failures)
+	}
+	delayed.Assertions.InteractionResponses = &[]InteractionResponseCheck{{Kind: "edit", Ephemeral: boolPtr(true)}}
+	if res := r.RunTest(delayed); len(res.Failures) != 1 || !strings.Contains(res.Failures[0], "ephemeral true") {
+		t.Errorf("an unknown visibility can't pass as ephemeral: failures=%q", res.Failures)
 	}
 }
 

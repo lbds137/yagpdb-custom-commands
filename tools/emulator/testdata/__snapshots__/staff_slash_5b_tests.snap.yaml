@@ -239,6 +239,9 @@
 'staff_slash inactivity date: the dict is written directly (Previous Date = the old Next Date), result public':
     output: ""
     messages:
+        - channel_id: 123456789012345678
+          content: ⏳ Working…
+          ephemeral: true
         - channel_id: 999999999
           embeds:
             - |-
@@ -256,7 +259,11 @@
               }
     interaction_responses:
         - kind: message
+          ephemeral: true
           message_id: 1100000000000000001
+          content: ⏳ Working…
+        - kind: followup
+          message_id: 1100000000000000002
           embeds:
             - |-
               {
@@ -296,6 +303,9 @@
 'staff_slash inactivity prune (no user): the picker panel is the public response':
     output: ""
     messages:
+        - channel_id: 123456789012345678
+          content: ⏳ Working…
+          ephemeral: true
         - channel_id: 999999999
           embeds:
             - |-
@@ -327,7 +337,11 @@
               }
     interaction_responses:
         - kind: message
+          ephemeral: true
           message_id: 1100000000000000001
+          content: ⏳ Working…
+        - kind: followup
+          message_id: 1100000000000000002
           embeds:
             - |-
               {
@@ -382,6 +396,9 @@
     output: ""
     messages:
         - channel_id: 123456789012345678
+          content: ⏳ Working…
+          ephemeral: true
+        - channel_id: 123456789012345678
           embeds:
             - "{\n  \"color\": 3447003,\n  \"description\": \"\U0001F97E Kick <@700000000000000001> from the server? Press Kick to confirm, or Cancel.\",\n  \"thumbnail\": {\n    \"url\": \"https://cdn.discordapp.com/embed/avatars/1.png?size=128\"\n  },\n  \"title\": \"Inactivity Prune\"\n}"
           components:
@@ -407,7 +424,11 @@
               }
     interaction_responses:
         - kind: message
+          ephemeral: true
           message_id: 1100000000000000001
+          content: ⏳ Working…
+        - kind: followup
+          message_id: 1100000000000000002
           embeds:
             - "{\n  \"color\": 3447003,\n  \"description\": \"\U0001F97E Kick <@700000000000000001> from the server? Press Kick to confirm, or Cancel.\",\n  \"thumbnail\": {\n    \"url\": \"https://cdn.discordapp.com/embed/avatars/1.png?size=128\"\n  },\n  \"title\": \"Inactivity Prune\"\n}"
           components:
@@ -457,10 +478,18 @@
     output: ""
     messages:
         - channel_id: 123456789012345678
+          content: ⏳ Working…
+          ephemeral: true
+    edits:
+        - channel_id: 123456789012345678
           content: ⚠️ Part of this command isn't installed on this server yet. Please tell an admin.
           ephemeral: true
     interaction_responses:
         - kind: message
+          ephemeral: true
+          message_id: 1100000000000000001
+          content: ⏳ Working…
+        - kind: edit
           ephemeral: true
           message_id: 1100000000000000001
           content: ⚠️ Part of this command isn't installed on this server yet. Please tell an admin.
@@ -490,10 +519,18 @@
     output: ""
     messages:
         - channel_id: 123456789012345678
+          content: ⏳ Working…
+          ephemeral: true
+    edits:
+        - channel_id: 123456789012345678
           content: ⚠️ Part of this command isn't installed on this server yet. Please tell an admin.
           ephemeral: true
     interaction_responses:
         - kind: message
+          ephemeral: true
+          message_id: 1100000000000000001
+          content: ⏳ Working…
+        - kind: edit
           ephemeral: true
           message_id: 1100000000000000001
           content: ⚠️ Part of this command isn't installed on this server yet. Please tell an admin.
@@ -522,6 +559,9 @@
 'staff_slash prune_date: a blank date is an ephemeral refusal, nothing written':
     output: ""
     messages:
+        - channel_id: 123456789012345678
+          content: ⏳ Working…
+          ephemeral: true
         - channel_id: 999999999
           embeds:
             - |-
@@ -542,6 +582,10 @@
         - kind: message
           ephemeral: true
           message_id: 1100000000000000001
+          content: ⏳ Working…
+        - kind: followup
+          ephemeral: true
+          message_id: 1100000000000000002
           embeds:
             - |-
               {
@@ -582,6 +626,9 @@
     output: ""
     messages:
         - channel_id: 123456789012345678
+          content: ⏳ Working…
+          ephemeral: true
+        - channel_id: 123456789012345678
           embeds:
             - |-
               {
@@ -622,13 +669,18 @@
                 "thumbnail": {},
                 "title": "Rule #3"
               }
+    edits:
         - channel_id: 123456789012345678
           content: Posted rules 1-3.
           ephemeral: true
     interaction_responses:
         - kind: message
           ephemeral: true
-          message_id: 1100000000000000002
+          message_id: 1100000000000000001
+          content: ⏳ Working…
+        - kind: edit
+          ephemeral: true
+          message_id: 1100000000000000001
           content: Posted rules 1-3.
     db:
         - user_id: 0
@@ -656,10 +708,18 @@
     output: ""
     messages:
         - channel_id: 123456789012345678
+          content: ⏳ Working…
+          ephemeral: true
+    edits:
+        - channel_id: 123456789012345678
           content: ⚠️ No rules configured in the server!
           ephemeral: true
     interaction_responses:
         - kind: message
+          ephemeral: true
+          message_id: 1100000000000000001
+          content: ⏳ Working…
+        - kind: edit
           ephemeral: true
           message_id: 1100000000000000001
           content: ⚠️ No rules configured in the server!
@@ -689,6 +749,9 @@
     output: ""
     messages:
         - channel_id: 123456789012345678
+          content: ⏳ Working…
+          ephemeral: true
+        - channel_id: 123456789012345678
           embeds:
             - |-
               {
@@ -729,13 +792,18 @@
                 "thumbnail": {},
                 "title": "Rule #3"
               }
+    edits:
         - channel_id: 123456789012345678
           content: Posted rules 1-3.
           ephemeral: true
     interaction_responses:
         - kind: message
           ephemeral: true
-          message_id: 1100000000000000002
+          message_id: 1100000000000000001
+          content: ⏳ Working…
+        - kind: edit
+          ephemeral: true
+          message_id: 1100000000000000001
           content: Posted rules 1-3.
     db:
         - user_id: 0

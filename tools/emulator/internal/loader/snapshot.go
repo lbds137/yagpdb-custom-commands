@@ -49,7 +49,8 @@ type SnapshotMessage struct {
 }
 
 // SnapshotResponse is an interaction response: its kind (message, followup,
-// deferred_edit, update, modal) and the message it sent or edited, or the modal opened.
+// deferred_edit, update, edit, followup_edit, modal) and the message it sent or edited,
+// or the modal opened.
 type SnapshotResponse struct {
 	Kind      string `yaml:"kind"`
 	Ephemeral bool   `yaml:"ephemeral,omitempty"`

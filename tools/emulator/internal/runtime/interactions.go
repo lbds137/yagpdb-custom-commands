@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/funcs"
 	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
 )
 
@@ -24,6 +25,10 @@ var errTooManyInteractionResponses = errors.New(
 // (context_interactions.go:377).
 var errNoInteractionUpdate = errors.New(
 	"no interaction data in context; consider editMessage or editResponse")
+
+// errNoInteractionEdit is editResponse's error without an interaction
+// (context_interactions.go:174-176).
+var errNoInteractionEdit = errors.New("no interaction data in context")
 
 // errInvalidToken is tokenArg's failure (context_interactions.go:315, :422-426).
 var errInvalidToken = errors.New("invalid interaction token")
@@ -56,6 +61,8 @@ const (
 	ResponseFollowup     = "followup"      // a followup, the interaction already answered
 	ResponseDeferredEdit = "deferred_edit" // an edit of the deferred response
 	ResponseUpdate       = "update"        // an update of the component's message in place
+	ResponseEdit         = "edit"          // editResponse of the original response, in place
+	ResponseFollowupEdit = "followup_edit" // editResponse of a followup message, in place
 )
 
 // InteractionResponse is one answer to the run's interaction. A message, followup or
@@ -324,6 +331,14 @@ func (e *Engine) sendResponseFunc(fn string, filterSpecialMentions,
 	}
 }
 
+// editResponseFunc is an editResponse variant for the function map.
+func (e *Engine) editResponseFunc(fn string,
+	filterSpecialMentions bool) func(interactionToken, msgID, msg interface{}) (interface{}, error) {
+	return func(interactionToken, msgID, msg interface{}) (interface{}, error) {
+		return e.editResponse(fn, filterSpecialMentions, interactionToken, msgID, msg)
+	}
+}
+
 // updateMessageFunc is an updateMessage variant for the function map.
 func (e *Engine) updateMessageFunc(fn string,
 	filterSpecialMentions bool) func(msg interface{}) (interface{}, error) {
@@ -413,6 +428,10 @@ func (ctx *ExecutionContext) recordInteractionMessage(kind string, ephemeral boo
 		Kind: kind, Ephemeral: ephemeral, ChannelID: ctx.ChannelID, MessageID: id,
 		Content: content, Embeds: embeds, Components: components,
 	})
+	if ctx.Interaction != nil {
+		rememberInteractionMessage(ctx.Interaction, kind != ResponseFollowup, types.InteractionMessageState{
+			MessageID: id, Ephemeral: ephemeral, Content: content, Embeds: embeds, Components: components})
+	}
 	return id
 }
 
@@ -460,6 +479,158 @@ func (e *Engine) updateMessage(fn string, filterSpecialMentions bool,
 	e.ctx.recordInteractionEdit(ResponseUpdate, false, target)
 	e.ctx.Interaction.RespondedTo = true
 	return "", nil
+}
+
+// editResponse is YAGPDB's tmplEditInteractionResponse (context_interactions.go:172-222):
+// a nil token is the run's interaction; msgID 0 edits the ORIGINAL response (the message
+// of its response or deferral) and, when that succeeds, the interaction counts as
+// responded to and no longer deferred (:210-213); any other ID edits that followup
+// (:214-215). It is the template layer's only way to replace an ack in place: nothing
+// there defers. The check order is the vendor's: no interaction, the api_call counter,
+// the token.
+//
+// The payload is a WebhookParams (MessageSend.ToWebhookParams, lib/discordgo/message.go:
+// 707-720), whose empty fields are left out on the wire (structs.go:1490-1504): an empty
+// content keeps the message's text, nil embeds and components keep theirs, empty ones
+// clear them (INF: Discord's PATCH leaves what a request omits). So a content-only edit
+// of an ack with an embed changes the text alone. The edit records the message as it
+// ends up, with the original's visibility: Discord fixes ephemeral at creation, and the
+// flag an edit sends is not what decides it. For an original this run never saw (the
+// delayed shape, responded_to: true at the start) there is nothing to keep: the result
+// is the payload, and its visibility is unknown (false). A followup this run didn't send,
+// or an original nobody responded with, is Discord's 10008 (INF, the reactions
+// precedent). The records of what was sent stay as sent; the edit is its own record, in
+// edited_messages too.
+func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
+	interactionToken, msgID, msg interface{}) (interface{}, error) {
+	if e.ctx.Interaction == nil {
+		return "", errNoInteractionEdit
+	}
+	if err := e.ctx.countAPICall(fn); err != nil {
+		return "", err
+	}
+	_, token := e.ctx.tokenArg(interactionToken)
+	if token == "" {
+		return "", errInvalidToken
+	}
+	if token != e.ctx.Interaction.Token {
+		// design (e): as sendResponse's, there is no other interaction to reach
+		e.ctx.Warn(KindResponse, "%s: the token isn't this run's interaction's; an edit in another "+
+			"interaction isn't modelled, so nothing was edited", fn)
+		return "", nil
+	}
+
+	change := parseMessageInput(msg)
+	in := e.ctx.Interaction
+	original := funcs.ToInt64(msgID) == 0
+	kind, ephemeral, id := ResponseEdit, false, funcs.ToInt64(msgID)
+	if !original {
+		kind = ResponseFollowupEdit
+	}
+	content, embeds, components := change.Content, change.Embeds, change.Components
+	var unknown string
+	var target *types.CtxMessage
+	if prev := interactionState(in, id); prev != nil {
+		// the message as the latest edit left it, whichever run sent it
+		id, ephemeral = prev.MessageID, prev.Ephemeral
+		content, embeds, components = overlayEdit(change, prev.Content, prev.Embeds, prev.Components)
+	} else if !original {
+		unknown = fmt.Sprintf("followup %d", id)
+	} else if in.Deferred && e.ctx.deferMode == DeferModeUpdate && in.Message != nil {
+		// under Update Message Response the original IS the clicked message
+		in.Deferred = false
+		content, embeds, components = overlayEdit(change, in.Message.Content,
+			types.EmbedMaps(in.Message.Embeds), in.Message.Components)
+		target = e.ctx.editComponentMessage(content, embeds, components)
+	} else if !in.RespondedTo {
+		unknown = "response"
+	} else if in.Deferred {
+		// the "thinking..." message: ephemeral only under the Ephemeral deferral, as
+		// respondWithOutput's deferred edit reads it
+		in.Deferred = false
+		ephemeral = e.ctx.deferMode == DeferModeEphemeral
+	}
+	// else: an original no run recorded (a deferral, or the delayed shape): the payload
+	// alone, and a visibility nothing here knows
+	if unknown != "" {
+		if err := e.ctx.discordRefuses(fn, errUnknownMessage, fmt.Sprintf(
+			"the interaction has no %s to edit", unknown)); err != nil {
+			return "", err
+		}
+		return "", nil
+	}
+	notEmpty := change.HasOther || len(components) > 0
+	if ok, err := e.ctx.checkSend(fn, content, embeds, notEmpty, false); !ok {
+		return "", err
+	}
+	if refused, err := e.ctx.checkComponents(fn, components); refused {
+		return "", err
+	}
+	if target == nil {
+		if known := e.ctx.knownMessage(e.ctx.ChannelID, id); known != nil {
+			// a public one is in the channel, where getMessage reads it
+			known.Content, known.Embeds, known.Components = content, types.EmbedStructs(embeds), components
+			known.EditedTimestamp = types.NewTimestamp(e.ctx.Now())
+		}
+		target = &types.CtxMessage{ID: id, ChannelID: e.ctx.ChannelID, Content: content,
+			Embeds: types.EmbedStructs(embeds), Components: components}
+	}
+	e.ctx.recordInteractionEdit(kind, ephemeral, target)
+	rememberInteractionMessage(in, original, types.InteractionMessageState{MessageID: target.ID,
+		Ephemeral: ephemeral, Content: content, Embeds: embeds, Components: components})
+	if original {
+		in.RespondedTo = true
+	}
+	return "", nil
+}
+
+// interactionState is the interaction's message an editResponse with msgID changes: 0 is
+// its original response, any other ID that followup. Nil when no run of this interaction
+// recorded one.
+func interactionState(in *types.CustomCommandInteraction, msgID int64) *types.InteractionMessageState {
+	for i := range in.Responses {
+		s := &in.Responses[i]
+		if (msgID == 0 && s.Original) || (msgID != 0 && !s.Original && s.MessageID == msgID) {
+			return s
+		}
+	}
+	return nil
+}
+
+// rememberInteractionMessage records a message of the interaction's answers as it currently
+// stands: the original response replaces the original's earlier state, a followup the
+// state of the followup with its ID. It rides the interaction pointer, so the run that
+// sent a message and a run that edits it need not be the same.
+func rememberInteractionMessage(in *types.CustomCommandInteraction, original bool,
+	state types.InteractionMessageState) {
+	state.Original = original
+	var prev *types.InteractionMessageState
+	if original {
+		prev = interactionState(in, 0)
+	} else {
+		prev = interactionState(in, state.MessageID)
+	}
+	if prev != nil {
+		*prev = state
+		return
+	}
+	in.Responses = append(in.Responses, state)
+}
+
+// overlayEdit is the message after a WebhookParams edit (editResponse): an empty content
+// and nil embeds or components leave the message's, as the wire leaves them out.
+func overlayEdit(change *types.MessageSend, content string,
+	embeds []interface{}, components []types.TopLevelComponent) (string, []interface{}, []types.TopLevelComponent) {
+	if change.Content != "" {
+		content = change.Content
+	}
+	if change.Embeds != nil {
+		embeds = change.Embeds
+	}
+	if change.Components != nil {
+		components = change.Components
+	}
+	return content, embeds, components
 }
 
 // editComponentMessage edits the interaction's message in place, as editMessage edits
@@ -530,6 +701,8 @@ func (ctx *ExecutionContext) respondWithOutput(out string) {
 		target := ctx.editComponentMessage(out, types.EmbedMaps(in.Message.Embeds),
 			in.Message.Components)
 		ctx.recordInteractionEdit(ResponseDeferredEdit, false, target)
+		rememberInteractionMessage(in, true, types.InteractionMessageState{MessageID: target.ID,
+			Content: out, Embeds: types.EmbedMaps(target.Embeds), Components: target.Components})
 		ctx.recordResponseSentEphemeral(target.ID, false)
 	case in.Deferred:
 		// The deferral fixed the message's visibility: an Ephemeral deferral stays
