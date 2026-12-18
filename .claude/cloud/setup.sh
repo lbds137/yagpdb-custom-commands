@@ -4,8 +4,8 @@
 # go, node, python3), reports versions, and smoke-builds the emulator + yagmin CLIs.
 # No venv and no installs: every check is stdlib (Go, Node, Python) against a checkout.
 # CI pins go 1.27 / node 24; a mismatch warns, a tool missing fails.
-# Exit 0 = toolchain ready; 1 = a required tool is missing, a version is below its floor, or the smoke build failed;
-# 2 = refused (the dev machine's hostname, or a path under the owner's home there).
+# Exit 0 = toolchain ready; 1 = a required tool is missing, a version is below its floor,
+# or the smoke build failed; 2 = refused (dev machine hostname, or a path under the owner's home).
 set -u
 local_host=${CLOUD_SETUP_LOCAL_HOST:-steamdeck}
 owner_user=${CLOUD_SETUP_OWNER_USER:-deck}   # the dev machine's username; its home must never be a repo path here
@@ -45,11 +45,12 @@ node_major=${node_version#v}; node_major=${node_major%%.*}
 case "$node_major" in ''|*[!0-9]*) echo "node version: FAILED (could not parse '$node_version')"; exit 1 ;; esac
 [ "$node_major" -ge 18 ] || { echo "node version: FAILED (need >=18, got $node_version)"; exit 1; }
 [ "$node_major" = 24 ] || echo "warning: node $node_version, CI pins 24"
-# 3.7 = dataclasses floor; lint + deploy checks are stdlib-only
+# 3.9 = str.removeprefix (scripts/deploy-manifest.py); all ci python is stdlib
 python3_version=$(python3 --version 2>&1 | awk '{print $2}')
+case "$python3_version" in 3.*) : ;; *) echo "python3 version: FAILED (need 3.9+, got $python3_version)"; exit 1 ;; esac
 py_minor=${python3_version#3.}; py_minor=${py_minor%%.*}
 case "$py_minor" in ''|*[!0-9]*) echo "python3 version: FAILED (could not parse '$python3_version')"; exit 1 ;; esac
-[ "$py_minor" -ge 7 ] || { echo "python3 version: FAILED (need >=3.7, got $python3_version)"; exit 1; }
+[ "$py_minor" -ge 9 ] || { echo "python3 version: FAILED (need >=3.9, got $python3_version)"; exit 1; }
 
 echo "== smoke build"
 make build-emulator build-yagmin >/dev/null || { echo "smoke build: FAILED"; exit 1; }
