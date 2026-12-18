@@ -166,7 +166,8 @@ the component's message in place. Snapshots gain `interaction_responses:` and
 ## (e) Left out (promote trigger)
 
 Foreign tokens for editResponse/getResponse/deleteInteractionResponse (a command stores a
-token); Components V2 (components.go:863-977; a command uses is_components_v2); modal
+token; editResponse itself is modelled since TASK-50 — own token only, a foreign token
+warns and edits nothing); Components V2 (components.go:863-977; a command uses is_components_v2); modal
 checkbox/radio/select fields (handle_component.go:384-420; a modal needs more than text
 inputs; unit 4 models clabel around a ctextInput only, and a clabel around a cmenu is
 an emulator error, never a silent pass); resolving menu `Values` beyond strings; the
