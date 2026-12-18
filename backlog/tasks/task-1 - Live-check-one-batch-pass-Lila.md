@@ -28,5 +28,5 @@ Sources: role file Charter + Next 1; docs/FUTURE_IMPROVEMENTS.md cipher + /setup
 <!-- SECTION:NOTES:BEGIN -->
 Role parked: set back to To Do by Deck 2026-12-03 (Lila AUQ 12-03, Fable fleet review: parked roles' In Progress items go back to To Do). Resume when the role is unparked.
 
-Deferred 2026-12-18 (drain, per Lila via Deck): resumes when Lila resumes her live pass — she says "done" on a section in chat and the session records it (trigger in the description). Priority high → medium (a deferred task never carries high).
+Deferred 2026-12-18 (drain, per Lila via Deck): resumes when Lila resumes her live pass — she says "done" on a section in chat and the session records it (trigger in the description). Priority high → medium (seyag backlog-md skill: "a deferred task never carries priority high — high means scheduled for work now"; backlog-lint refuses Deferred + high).
 <!-- SECTION:NOTES:END -->
