@@ -217,4 +217,22 @@ type CustomCommandInteraction struct {
 	*Interaction
 	RespondedTo bool
 	Deferred    bool
+
+	// Responses is the emulator's own bookkeeping (YAGPDB has no such field): each
+	// message the interaction's answers created, its original response and every
+	// followup, as the latest edit left it. It rides the one pointer shared with execCC
+	// children, so an editResponse in a child run finds the ack its parent sent.
+	Responses []InteractionMessageState
+}
+
+// InteractionMessageState is one of an interaction's messages as it currently stands.
+type InteractionMessageState struct {
+	MessageID int64
+	// Original marks the response or deferral itself; the rest are followups. The
+	// MessageID of an original no run of this interaction recorded is 0.
+	Original   bool
+	Ephemeral  bool
+	Content    string
+	Embeds     []interface{}
+	Components []TopLevelComponent
 }

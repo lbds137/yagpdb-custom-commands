@@ -21,8 +21,8 @@
 
 {{/* the /staff path (staff_slash execCCs this with ExecData.Staff, From and To; 0 = absent):
   the range comes from ExecData instead of parseArgs, the rules are posted as real channel
-  messages exactly as the text path does, the interaction gets an ephemeral ack (or an
-  ephemeral refusal when no rules exist), and there is no trigger message to delete */}}
+  messages exactly as the text path does, and the reply (an ack, or a refusal) replaces the
+  router's ack on the inherited interaction; there is no trigger message to delete */}}
 {{ $staff := false }}
 {{ $fromArg := 0 }}
 {{ $toArg := 0 }}
@@ -161,13 +161,12 @@
         {{ if eq $startingRule $endingRule }}
             {{ $posted = print "Posted rule " $startingRule "." }}
         {{ end }}
-        {{ sendResponse nil (complexMessage "content" $posted "ephemeral" true) }}
+        {{ editResponse nil 0 (complexMessage "content" $posted) }}
     {{ end }}
 {{ else }}
     {{ if $staff }}
-        {{ sendResponse nil (complexMessage
-            "content" "⚠️ No rules configured in the server!"
-            "ephemeral" true) }}
+        {{ editResponse nil 0 (complexMessage
+            "content" "⚠️ No rules configured in the server!") }}
     {{ else }}
         {{ execCC $embed_exec $yagpdbChannelID 0 (sdict
             "ChannelID" $channelID

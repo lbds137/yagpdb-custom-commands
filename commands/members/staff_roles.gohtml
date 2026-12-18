@@ -36,11 +36,10 @@
     {{ $trigger = .Message.Content }}
 {{ end }}
 {{/* the /staff path answers through execCCs, and an id that isn't in the Commands dict
-  would leave the interaction unanswered: refuse before any side effect */}}
+  could only refuse: refuse before any side effect, replacing the router's ack */}}
 {{ if and $staff (le $embed_exec 0) }}
-    {{ sendResponse nil (complexMessage
-        "content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin."
-        "ephemeral" true) }}
+    {{ editResponse nil 0 (complexMessage
+        "content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin.") }}
     {{ return }}
 {{ end }}
 {{ $roleIDs := reFindAll "\\d{16,}" $trigger }}

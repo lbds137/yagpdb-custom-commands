@@ -10,10 +10,13 @@
   (announce, prune and prune_date all go to `inactivity`), too big to inline in one
   root, so this reads `.SubCommand` and `.Options` and makes ONE execCC to the existing
   handler (its Commands dict key), passing the options as primitives in ExecData with
-  `Staff` true. It prints nothing: the handler answers the interaction it inherits
-  (depth: this root, then the handler, then its own embed_exec or pager, within YAGPDB's
-  limit of 2). A handler missing from the Commands dict is an ephemeral refusal of this
-  run, with no execCC.
+  `Staff` true. It answers the interaction at once with an ephemeral ack ("⏳ Working…"),
+  then prints nothing more: the handler answers the interaction it inherits (depth: this
+  root, then the handler, then its own embed_exec or pager, within YAGPDB's limit of 2).
+  The handler's replies are followups of that ack, or edits that replace it (editResponse
+  nil 0: an ack of its own, a refusal); a public panel stays a public followup. A handler
+  missing from the Commands dict is an ephemeral refusal of this run, with no execCC;
+  an execCC that fails replaces the ack with that refusal.
 
   Slash subcommand: `roles choose which roles count as staff`
   Slash option: `roles.roles string leave empty to pick the roles from a menu (recommended)`
@@ -108,14 +111,19 @@
 			"content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin."
 			"ephemeral" true) }}
 	{{ else }}
-		{{/* an execCC error (a stale id, a disabled handler) would otherwise leave the
-			interaction unanswered: YAGPDB sends no response for a run that errors */}}
+		{{/* Ack at once, inside Discord's 3-second window: the handler answers one execCC
+			hop later, after its own posts, which is too late for the initial response (10062
+			Unknown interaction, and the failed ack's template error posts publicly). The ack
+			is silent in a try: a failed one must not post an error either. The handler's
+			text replies then edit this ack or follow it */}}
+		{{ try }}{{ sendResponse nil (complexMessage "content" "⏳ Working…" "ephemeral" true) }}{{ catch }}{{ end }}
+		{{/* an execCC error (a stale id, a disabled handler) leaves the ack standing: replace
+			it with the refusal, silently (a failed edit must not post an error either) */}}
 		{{ try }}
 			{{ execCC $handlerID .Channel.ID 0 $execData }}
 		{{ catch }}
-			{{ sendResponse nil (complexMessage
-				"content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin."
-				"ephemeral" true) }}
+			{{ try }}{{ editResponse nil 0 (complexMessage
+				"content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin.") }}{{ catch }}{{ end }}
 		{{ end }}
 	{{ end }}
 {{ else }}

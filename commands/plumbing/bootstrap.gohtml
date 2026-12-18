@@ -25,8 +25,8 @@
     Administrator is bit 8; the owner gets every bit */ -}}
 {{ if not (bitwiseAnd (getTargetPermissionsIn .User.ID .Channel.ID) 8) }}
     {{ if $staff }}
-        {{ sendResponse nil (complexMessage
-            "content" "⚠️ Only an Administrator can run bootstrap." "ephemeral" true) }}
+        {{ editResponse nil 0 (complexMessage
+            "content" "⚠️ Only an Administrator can run bootstrap.") }}
     {{ else }}
         {{ sendMessage nil "⚠️ Only an Administrator can run bootstrap." }}
     {{ end }}
