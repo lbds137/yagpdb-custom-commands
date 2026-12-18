@@ -13,9 +13,9 @@
 {{ $globalDict.Del "Last Bump" }}
 {{ dbSet 0 "Global" $globalDict }}
 
-{{/* the /staff path (staff_slash execCCs this with ExecData.Staff): the reply answers the
-  inherited interaction, ephemeral (the text path deletes its reply after a delay), and
-  there is no trigger message to delete */}}
+{{/* the /staff path (staff_slash execCCs this with ExecData.Staff): the reply replaces the
+  router's ephemeral ack on the inherited interaction (the text path deletes its reply
+  after a delay), and there is no trigger message to delete */}}
 {{ $staff := false }}
 {{- if .ExecData -}}
     {{- if .ExecData.Staff -}}
@@ -23,7 +23,7 @@
     {{- end -}}
 {{- end -}}
 {{ if $staff }}
-    {{ sendResponse nil (complexMessage "content" "✅ Bump timer reset." "ephemeral" true) }}
+    {{ editResponse nil 0 (complexMessage "content" "✅ Bump timer reset.") }}
 {{ else }}
     {{ $messageID := sendMessageRetID .Channel.ID "✅ Bump timer reset." }}
 

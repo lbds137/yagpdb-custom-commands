@@ -25,12 +25,11 @@
   {{- end -}}
 {{- end -}}
 
-{{/* on that path an id that isn't in the Commands dict would leave the interaction
-  unanswered: refuse before the cleanup below deletes anything */}}
+{{/* on that path an id that isn't in the Commands dict could only refuse: refuse before
+  the cleanup below deletes anything, replacing the router's ack */}}
 {{ if and $staff (le $pager 0) }}
-  {{ sendResponse nil (complexMessage
-    "content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin."
-    "ephemeral" true) }}
+  {{ editResponse nil 0 (complexMessage
+    "content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin.") }}
   {{ return }}
 {{ end }}
 

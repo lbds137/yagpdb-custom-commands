@@ -31,11 +31,10 @@
     {{ $input = .Message.Content }}
 {{ end }}
 {{/* the /staff path answers through an execCC, and an id that isn't in the Commands dict
-  would leave the interaction unanswered: refuse before the delreps run */}}
+  could only refuse: refuse before the delreps run, replacing the router's ack */}}
 {{ if and $staff (le $embed_exec 0) }}
-    {{ sendResponse nil (complexMessage
-        "content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin."
-        "ephemeral" true) }}
+    {{ editResponse nil 0 (complexMessage
+        "content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin.") }}
     {{ return }}
 {{ end }}
 {{ $userIDs := reFindAll "\\d{16,}" $input }}

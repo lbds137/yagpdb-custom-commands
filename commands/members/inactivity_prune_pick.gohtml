@@ -133,7 +133,12 @@
 }}
 
 {{ if not (hasRoleID $staffRoleID) }}
-    {{ if .Interaction }}
+    {{/* the /staff entry (ExecData, the router's ack already on the inherited interaction)
+      replaces that ack; a click's refusal is its own response, private */}}
+    {{ if and $isExec .Interaction }}
+        {{ editResponse nil 0 (complexMessage
+            "content" "⚠️ Only staff can prune members.") }}
+    {{ else if .Interaction }}
         {{ sendResponse nil (complexMessage
             "content" "⚠️ Only staff can prune members."
             "ephemeral" true) }}

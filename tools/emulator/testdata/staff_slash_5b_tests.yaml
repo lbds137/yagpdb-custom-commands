@@ -1,9 +1,12 @@
 name: "staff_slash (/staff announce, prune, prune_date, activity, rules)"
 
 # Unit 5b: the router's announce, prune, prune_date, activity and rules subcommands and those handlers'
-# /staff paths. Announcements and rules are POSTS (real channel messages, as the text
-# path sends them) with an ephemeral ack; tools (the prune picker, the activity pager,
-# the date result) are the interaction response, public; refusals are ephemeral.
+# /staff paths. The router answers the interaction at once with an ephemeral "⏳ Working…" ack
+# (TASK-50), so every router test's first interaction response is that message; a handler's
+# text reply then REPLACES it (kind edit, ephemeral), and a panel or result the handler sends
+# afterwards is a public followup. Announcements and rules are POSTS (real channel messages, as
+# the text path sends them); tools (the prune picker, the activity pager, the date result) are
+# those public followups; refusals are edits of the ack.
 # 600000000000000001 is the staffer (Staff role 111111111111111111), 700000000000000001
 # the prune target (Active 333..., Inactive 444...). Message 7 is the panel a click
 # lands on: the /staff path's own response message has the same shape as the text
@@ -78,7 +81,8 @@ tests:
     assertions:
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "Part of this command isn't installed on this server yet. Please tell an admin." }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "Part of this command isn't installed on this server yet. Please tell an admin." }
 
   - name: "staff_slash inactivity date: still works with inactivity_prune_pick missing from Commands"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -93,7 +97,8 @@ tests:
         - { user_id: 0, key: "Inactivity Prune", value_contains: "\"Next Date\":\"2026-12-01\"" }
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: false, embed_title: "Next prune date updated", embed_contains: "**Next:** 2026-12-01" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: followup, ephemeral: false, embed_title: "Next prune date updated", embed_contains: "**Next:** 2026-12-01" }
 
   - name: "staff_slash inactivity: every execCC id missing from Commands refuses up front, no announcement"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -107,14 +112,15 @@ tests:
     assertions:
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "Part of this command isn't installed on this server yet. Please tell an admin." }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "Part of this command isn't installed on this server yet. Please tell an admin." }
 
   # channel_activity runs as the root here because the refusal is reached before the
   # router's answer matters; the whole chain behind the router is the "staff_slash
-  # activity" test below. A root run has no interaction,
-  # so the refusal's sendResponse is YAGPDB's "invalid interaction token" error: it is the
-  # refusal's own call, reached before the cleanup, and the seeded entry for a channel
-  # that doesn't exist is the proof nothing was deleted (the old order deleted it first).
+  # activity" test below. A root run has no interaction, so the refusal's editResponse is
+  # YAGPDB's "no interaction data in context" error: it is the refusal's own call, reached
+  # before the cleanup, and the seeded entry for a channel that doesn't exist is the proof
+  # nothing was deleted (the old order deleted it first).
   - name: "channel_activity: the /staff entry without channel_activity_pager in Commands refuses before the cleanup deletes anything"
     template: "../../../commands/channels/channel_activity.gohtml"
     context:
@@ -125,17 +131,17 @@ tests:
         value: { channel_activity: "21" }
       - { user_id: 99, key: "Last Active", value: 2000 }
     expected:
-      error_contains: "invalid interaction token"
+      error_contains: "no interaction data in context"
     assertions:
       db_checks:
         - { user_id: 99, key: "Last Active", value_equals: 2000 }
       deletions: []
       execs: []
       sent_messages:
-        - { content_contains: "invalid interaction token" }
+        - { content_contains: "no interaction data in context" }
 
   # the whole /staff activity chain: router -> channel_activity -> channel_activity_pager
-  # The pager's browse view is the public interaction response, as for a slash root's
+  # The pager's browse view is a public followup of the router's ack, as for a slash root's
   # execCC of it (the test below). The loop-db warning on channel_activity's cleanup loop
   # reaches the report through the execCC child, named by its command_map path.
   - name: "staff_slash activity: the browse view is the interaction response (router -> channel_activity -> pager)"
@@ -148,13 +154,14 @@ tests:
     assertions:
       deletions: []
       interaction_responses:
-        - kind: message
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - kind: followup
           ephemeral: false
           embed_title: "Channel activity"
           embed_contains: '**Stale**, oldest first — page 1 of 1\n<#999999999> — <t:1000:R>'
           components_contains: '"custom_id": "templates-ca:quiet:1:b"'
 
-  # on the /staff path rules posts with sendMessage and answers with sendResponse: its only
+  # on the /staff path rules posts with sendMessage and answers with editResponse: its only
   # execCC to embed_exec is the text path's, so a missing embed_exec must not refuse
   - name: "staff_slash rules: works without embed_exec in Commands (the /staff path never execCCs it)"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -168,11 +175,56 @@ tests:
     assertions:
       deletions: []
       sent_messages:
-        - { channel_id: 123456789012345678, embed_contains: "Be kind." }
+        - { nth: 2, channel_id: 123456789012345678, embed_contains: "Be kind." }
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "Posted rules 1-3." }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "Posted rules 1-3." }
 
   # ---- inactivity: the announcements
+  # TASK-50: the router answers the interaction at once (an ephemeral ack, inside Discord's
+  # 3-second window), and the handler's ack then REPLACES it. On the old commands the
+  # handler's ack was the initial response, sent after the execCC hop, the embed and the
+  # ping: too late (10062 Unknown interaction, "The application did not respond") and its
+  # template error posted publicly in the channel. interaction_responses is an exact list,
+  # so a followup stacked beside the ack fails here too.
+  - name: "staff_slash announce: the router's ephemeral ack is replaced by the handler's ack, no late initial response"
+    template: "../../../commands/members/staff_slash.gohtml"
+    context:
+      interaction: { type: slash, subcommand: announce, options: { which: "start" } }
+    expected:
+      output_equals: ""
+    assertions:
+      deletions: []
+      sent_messages:
+        - { nth: 1, channel_id: 123456789012345678, ephemeral: true, content_equals: "⏳ Working…" }
+        - { nth: 2, channel_id: 123456789012345678, embed_title: "Inactivity Prune Opening Announcement", embed_contains: "Prune opens 2026-10-01 (last 2026-09-01)." }
+        - { nth: 3, channel_id: 123456789012345678, content_equals: "<@&555555555555555555>", pings: { roles: [555555555555555555] } }
+      edited_messages:
+        - { channel_id: 123456789012345678, ephemeral: true, content_equals: "Posted the Opening Announcement." }
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "Posted the Opening Announcement." }
+
+  # the handler half alone, in the delayed shape: the run starts with the interaction
+  # already answered (the router's ack), so its ack is an edit, never a followup
+  - name: "inactivity: a /staff handler run that starts with the interaction answered replaces the ack (delayed shape)"
+    template: "../../../commands/members/inactivity.gohtml"
+    context:
+      exec_data: { Staff: true, Action: "start" }
+      interaction: { type: slash, delayed: true, responded_to: true }
+    expected:
+      output_equals: ""
+    assertions:
+      deletions: []
+      sent_messages:
+        - { nth: 1, channel_id: 123456789012345678, embed_title: "Inactivity Prune Opening Announcement", embed_contains: "Prune opens 2026-10-01 (last 2026-09-01)." }
+        - { nth: 2, channel_id: 123456789012345678, content_equals: "<@&555555555555555555>", pings: { roles: [555555555555555555] } }
+      edited_messages:
+        # the ack this run replaced isn't its own, so its visibility is unknown here
+        - { channel_id: 123456789012345678, content_equals: "Posted the Opening Announcement." }
+      interaction_responses:
+        - { kind: edit, content_contains: "Posted the Opening Announcement." }
+
   - name: "staff_slash inactivity start: the announcement and the Member ping are channel posts, ack is ephemeral"
     template: "../../../commands/members/staff_slash.gohtml"
     context:
@@ -182,10 +234,11 @@ tests:
     assertions:
       deletions: []
       sent_messages:
-        - { nth: 1, channel_id: 123456789012345678, embed_title: "Inactivity Prune Opening Announcement", embed_contains: "Prune opens 2026-10-01 (last 2026-09-01)." }
-        - { nth: 2, channel_id: 123456789012345678, content_equals: "<@&555555555555555555>", pings: { roles: [555555555555555555] } }
+        - { nth: 2, channel_id: 123456789012345678, embed_title: "Inactivity Prune Opening Announcement", embed_contains: "Prune opens 2026-10-01 (last 2026-09-01)." }
+        - { nth: 3, channel_id: 123456789012345678, content_equals: "<@&555555555555555555>", pings: { roles: [555555555555555555] } }
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "Posted the Opening Announcement." }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "Posted the Opening Announcement." }
 
   - name: "staff_slash inactivity end: the Closing Announcement pings the Member role"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -194,10 +247,11 @@ tests:
     assertions:
       deletions: []
       sent_messages:
-        - { nth: 1, embed_title: "Inactivity Prune Closing Announcement", embed_contains: "Prune closed." }
-        - { nth: 2, pings: { roles: [555555555555555555] } }
+        - { nth: 2, embed_title: "Inactivity Prune Closing Announcement", embed_contains: "Prune closed." }
+        - { nth: 3, pings: { roles: [555555555555555555] } }
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "Posted the Closing Announcement." }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "Posted the Closing Announcement." }
 
   - name: "staff_slash inactivity remind: the Reminder pings the Inactive role"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -206,10 +260,11 @@ tests:
     assertions:
       deletions: []
       sent_messages:
-        - { nth: 1, embed_title: "Inactivity Prune Reminder", embed_contains: "Stay active: 100 minutes." }
-        - { nth: 2, content_equals: "<@&444444444444444444>", pings: { roles: [444444444444444444] } }
+        - { nth: 2, embed_title: "Inactivity Prune Reminder", embed_contains: "Stay active: 100 minutes." }
+        - { nth: 3, content_equals: "<@&444444444444444444>", pings: { roles: [444444444444444444] } }
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "Posted the Reminder." }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "Posted the Reminder." }
 
   # ---- inactivity: date
   - name: "staff_slash inactivity date: the dict is written directly (Previous Date = the old Next Date), result public"
@@ -227,7 +282,8 @@ tests:
         - { user_id: 0, key: "Inactivity Prune", value_contains: '"Minute Threshold":"100"' }
         - { user_id: 0, key: "Inactivity Prune", value_contains: '"Closing Announcement":"Prune closed."' }
       interaction_responses:
-        - { kind: message, ephemeral: false, embed_title: "Next prune date updated", embed_contains: "**Next:** 2026-11-01" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: followup, ephemeral: false, embed_title: "Next prune date updated", embed_contains: "**Next:** 2026-11-01" }
 
   - name: "staff_slash prune_date: a blank date is an ephemeral refusal, nothing written"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -239,7 +295,8 @@ tests:
       db_checks:
         - { user_id: 0, key: "Inactivity Prune", value_contains: '"Next Date":"2026-10-01"' }
       interaction_responses:
-        - { kind: message, ephemeral: true, embed_title: "Date needed" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: followup, ephemeral: true, embed_title: "Date needed" }
 
   # ---- inactivity: prune
   - name: "staff_slash inactivity prune <inactive user>: the confirm panel is the public interaction response"
@@ -253,7 +310,8 @@ tests:
     assertions:
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: false, embed_contains: "Kick <@700000000000000001> from the server?", components_contains: "templates-ip:600000000000000001:kick" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: followup, ephemeral: false, embed_contains: "Kick <@700000000000000001> from the server?", components_contains: "templates-ip:600000000000000001:kick" }
 
   - name: "staff_slash inactivity prune <active user>: the verdict has Kick disabled"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -262,7 +320,8 @@ tests:
       interaction: { type: slash, subcommand: prune, options: { user: 700000000000000001 } }
     assertions:
       interaction_responses:
-        - { kind: message, ephemeral: false, embed_contains: "isn't marked inactive (no Inactive role, or they also have the Active role), so they can't be pruned.", components_contains: '"disabled": true' }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: followup, ephemeral: false, embed_contains: "isn't marked inactive (no Inactive role, or they also have the Active role), so they can't be pruned.", components_contains: '"disabled": true' }
 
   - name: "staff_slash inactivity prune <unknown user>: ephemeral refusal"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -271,7 +330,8 @@ tests:
     assertions:
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, embed_title: "Member not found" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: followup, ephemeral: true, embed_title: "Member not found" }
 
   - name: "staff_slash inactivity prune (no user): the picker panel is the public response"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -281,7 +341,8 @@ tests:
     assertions:
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: false, embed_title: "Inactivity Prune", embed_contains: "Next prune: 2026-10-01", components_contains: "templates-ip:600000000000000001" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: followup, ephemeral: false, embed_title: "Inactivity Prune", embed_contains: "Next prune: 2026-10-01", components_contains: "templates-ip:600000000000000001" }
 
   - name: "staff_slash announce: an unknown announcement is the router's ephemeral refusal, no execCC"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -311,9 +372,10 @@ tests:
     assertions:
       deletions: []
       sent_messages:
-        - { nth: 1, channel_id: 123456789012345678, embed_title: "Inactivity Prune Opening Announcement", embed_contains: "Prune opens 2026-10-01 (last 2026-09-01)." }
+        - { nth: 2, channel_id: 123456789012345678, embed_title: "Inactivity Prune Opening Announcement", embed_contains: "Prune opens 2026-10-01 (last 2026-09-01)." }
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "Posted the Opening Announcement." }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "Posted the Opening Announcement." }
 
   - name: "staff_slash prune_date: 'March 1' is stored as the next date"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -325,7 +387,8 @@ tests:
         - { user_id: 0, key: "Inactivity Prune", value_contains: '"Next Date":"March 1"' }
         - { user_id: 0, key: "Inactivity Prune", value_contains: '"Previous Date":"2026-10-01"' }
       interaction_responses:
-        - { kind: message, ephemeral: false, embed_title: "Next prune date updated", embed_contains: "**Next:** March 1" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: followup, ephemeral: false, embed_title: "Next prune date updated", embed_contains: "**Next:** March 1" }
 
   # the picker after a /staff entry: the click handlers read the response message's confirm
   # embed and custom IDs, exactly as on the text path
@@ -478,9 +541,10 @@ tests:
     assertions:
       deletions: []
       sent_messages:
-        - { channel_id: 123456789012345678, embed_contains: "Be kind." }
+        - { nth: 2, channel_id: 123456789012345678, embed_contains: "Be kind." }
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "Posted rules 1-3." }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "Posted rules 1-3." }
 
   - name: "staff_slash rules: from/to select a range"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -489,9 +553,10 @@ tests:
     assertions:
       deletions: []
       sent_messages:
-        - { channel_id: 123456789012345678, embed_contains: "No spam." }
+        - { nth: 2, channel_id: 123456789012345678, embed_contains: "No spam." }
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "Posted rules 2-3." }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "Posted rules 2-3." }
 
   - name: "staff_slash rules: from only posts from that rule to the last"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -499,7 +564,8 @@ tests:
       interaction: { type: slash, subcommand: rules, options: { from: 3 } }
     assertions:
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "Posted rule 3." }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "Posted rule 3." }
 
   - name: "staff_slash rules: out-of-range values clamp silently (from and to past the max)"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -507,7 +573,8 @@ tests:
       interaction: { type: slash, subcommand: rules, options: { from: 99, to: 99 } }
     assertions:
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "Posted rules 1-3." }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "Posted rules 1-3." }
 
   - name: "staff_slash rules: to below from is ignored (to the last rule)"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -515,7 +582,8 @@ tests:
       interaction: { type: slash, subcommand: rules, options: { from: 3, to: 2 } }
     assertions:
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "Posted rule 3." }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "Posted rule 3." }
 
   - name: "staff_slash rules: no rules configured is an ephemeral refusal, nothing posted"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -527,4 +595,5 @@ tests:
     assertions:
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "No rules configured" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: edit, ephemeral: true, content_contains: "No rules configured" }

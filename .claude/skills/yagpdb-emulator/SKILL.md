@@ -177,9 +177,10 @@ Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
     # later); unset = any. The delayed half: see Delayed runs of a slash command
     interaction_responses: [{ kind: update, embed_contains: "Page 2" }, { kind: followup, ephemeral: true }]
     # exactly the run's answers to its interaction, in order ([] for none): kind =
-    # message|followup|deferred_edit|update|modal, ephemeral, and content_contains/embed_title/
-    # embed_contains/components_contains as sent_messages has them (see Button and menu clicks);
-    # a modal's title, custom_id (exact, no templates- prefix) and fields: [ids in order]
+    # message|followup|deferred_edit|update|edit|followup_edit|modal, ephemeral, and
+    # content_contains/embed_title/embed_contains/components_contains as sent_messages has
+    # them (see Button and menu clicks); an edit is matched on the message as the edit
+    # leaves it; a modal's title, custom_id (exact, no templates- prefix) and fields: [ids in order]
 ```
 
 ## Project Structure
@@ -306,8 +307,34 @@ keys): its `sendResponse` takes the response and the caller's output becomes a
 followup, always, where YAGPDB's concurrent child would race (docs/FUTURE_IMPROVEMENTS.md).
 Responses land in `sent_messages` (`ephemeral: true` to assert it) or, for an update,
 `edited_messages`; snapshots list `interaction_responses:` and mark ephemeral messages.
-Not modelled yet: editResponse/getResponse/deleteInteractionResponse:
+Not modelled yet: getResponse/deleteInteractionResponse:
 docs/design/emulator-interactions.md. Modals: see Modals.
+
+## editResponse
+
+`editResponse nil 0 msg` (vendor context_interactions.go:172-222) replaces the run's
+ORIGINAL response in place: the message of its `sendResponse`, of its deferral, or (in the
+delayed shape, a run that starts `responded_to: true`) of the ack an earlier run sent. A
+nonzero message ID edits that followup (`sendResponseRetID` returns the ID). Nothing in
+the template layer defers, so this is how a command replaces an ack ("⏳ Working…") with
+its result instead of stacking a followup beside it. Record and assert it as kind `edit`
+(or `followup_edit`), in order with the rest:
+
+```yaml
+  assertions:
+    interaction_responses:
+      - { kind: message, ephemeral: true, content_contains: "Working" }
+      - { kind: edit, ephemeral: true, content_contains: "Posted the Opening Announcement." }
+```
+
+The check matches the message as the edit leaves it: an empty content and nil embeds or
+components keep what the message had (the wire leaves them out), so a content-only edit
+of an ack with an embed changes the text alone. The edit keeps the original's visibility
+and also lands in `edited_messages`; the record of what was sent stays as sent. Limits:
+a run that never responded has no original to edit (Discord's 10008: a warning, or an
+error with `-strict`/inside `{{try}}`), and in the delayed shape the ack isn't this
+run's, so its visibility is unknown there (`ephemeral:` unset matches; `true` fails) —
+assert visibility in the router's own run instead.
 
 ## Slash commands
 

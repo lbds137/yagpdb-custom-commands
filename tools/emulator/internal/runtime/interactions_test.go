@@ -262,3 +262,231 @@ func TestRespondWithOutput(t *testing.T) {
 		t.Errorf("deferred ephemeral: %+v", eph.InteractionResponses)
 	}
 }
+
+// slashCtxNoOptions is a slash run of a command without options or subcommands: an
+// interaction nobody has responded to.
+func slashCtxNoOptions(t *testing.T, mode DeferMode) *ExecutionContext {
+	t.Helper()
+	ctx, err := slashCtx(t, "{{/* Trigger type: `Slash Command`\nTrigger: `probe` */}}", SlashInvocation{}, mode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ctx
+}
+
+// ackWithEmbed is a first response carrying an embed, as a slash command's ack might.
+const ackWithEmbed = `{{ sendResponse nil (complexMessage "content" "Working…" "ephemeral" true
+	"embed" (cembed "title" "Hold on")) }}`
+
+// TestEditResponseEditsTheOriginalInPlace pins the original path
+// (context_interactions.go:207-213): msgID 0 edits the response the run sent, keeping
+// what the payload leaves out (a content-only edit keeps the embed), with the original's
+// visibility; the message sent stays on record as sent, and the edit is its own record.
+func TestEditResponseEditsTheOriginalInPlace(t *testing.T) {
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	if out, err := run(t, ctx, ackWithEmbed); err != nil || out != "" {
+		t.Fatalf("ack: out %q err %v", out, err)
+	}
+	e := NewEngine(ctx)
+	ackID := ctx.InteractionResponses[0].MessageID
+	if _, err := e.editResponse("editResponse", true, nil, 0, "Posted the Opening Announcement."); err != nil {
+		t.Fatalf("edit: %v", err)
+	}
+	if len(ctx.InteractionResponses) != 2 {
+		t.Fatalf("responses: %+v", ctx.InteractionResponses)
+	}
+	ack, edit := ctx.InteractionResponses[0], ctx.InteractionResponses[1]
+	if ack.Kind != ResponseMessage || ack.Content != "Working…" {
+		t.Errorf("the record of what was sent stays as sent: %+v", ack)
+	}
+	if edit.Kind != ResponseEdit || edit.MessageID != ackID || !edit.Ephemeral ||
+		edit.Content != "Posted the Opening Announcement." || len(edit.Embeds) != 1 {
+		t.Errorf("the edit: %+v", edit)
+	}
+	if len(ctx.EditedMessages) != 1 || ctx.EditedMessages[0].Content != "Posted the Opening Announcement." ||
+		!ctx.EditedMessages[0].Ephemeral {
+		t.Errorf("edited_messages: %+v", ctx.EditedMessages)
+	}
+	if !ctx.Interaction.RespondedTo || ctx.Interaction.Deferred {
+		t.Error("the interaction counts as responded to")
+	}
+	// A later response is a followup, not a second edit of the original
+	if _, err := e.sendResponse("sendResponse", true, false, nil, "more"); err != nil ||
+		ctx.InteractionResponses[2].Kind != ResponseFollowup {
+		t.Errorf("after the edit: %v %+v", err, ctx.InteractionResponses[2])
+	}
+
+	// An empty content keeps the message's text (WebhookParams leaves it out)
+	if _, err := e.editResponse("editResponse", true, nil, 0, ""); err != nil {
+		t.Fatal(err)
+	} else if last := ctx.InteractionResponses[len(ctx.InteractionResponses)-1]; last.Content != "Posted the Opening Announcement." {
+		t.Errorf("an empty content keeps the text: %+v", last)
+	}
+}
+
+// TestEditResponseEditsAFollowupById pins the followup path (context_interactions.go:
+// 214-215): a nonzero msgID edits that followup, with its visibility.
+func TestEditResponseEditsAFollowupById(t *testing.T) {
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	e := NewEngine(ctx)
+	if _, err := e.sendResponse("sendResponse", true, false, nil, "ack"); err != nil {
+		t.Fatal(err)
+	}
+	job := &types.MessageSend{Content: "Queued", Ephemeral: true,
+		Embeds: []interface{}{types.Embed{"title": "Job"}}}
+	followupID, err := e.sendResponse("sendResponseRetID", true, true, nil, job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.editResponse("editResponse", true, nil, followupID, "Done."); err != nil {
+		t.Fatalf("edit: %v", err)
+	}
+	last := ctx.InteractionResponses[len(ctx.InteractionResponses)-1]
+	if last.Kind != ResponseFollowupEdit || last.MessageID != ctx.InteractionResponses[1].MessageID ||
+		!last.Ephemeral || last.Content != "Done." || len(last.Embeds) != 1 {
+		t.Errorf("the followup edit: %+v (id %v)", last, followupID)
+	}
+	if ctx.InteractionResponses[1].Content != "Queued" {
+		t.Error("the followup's own record stays as sent")
+	}
+}
+
+// TestEditResponseRefusals pins the errors (context_interactions.go:174-185 for the two
+// vendor ones; 10008 is the emulator's stand-in for an original nobody responded with or
+// a followup the run didn't send): an error with -strict or inside {{try}}, else a warning
+// and nothing edited.
+func TestEditResponseRefusals(t *testing.T) {
+	plain := newCtx(false, true)
+	if _, err := NewEngine(plain).editResponse("editResponse", true, nil, 0, "x"); err == nil ||
+		err.Error() != "no interaction data in context" {
+		t.Errorf("without an interaction: %v", err)
+	}
+
+	strict := slashCtxNoOptions(t, DeferModeNone)
+	strict.Strict = true
+	if _, err := NewEngine(strict).editResponse("editResponse", true, nil, 0, "x"); err == nil ||
+		err.Error() != errUnknownMessage.Error() ||
+		explain(err) != "editResponse: Discord refuses this ("+errUnknownMessage.Error()+"): the interaction has no response to edit" {
+		t.Errorf("before any response: %v / %s", err, explain(err))
+	}
+	if _, err := NewEngine(strict).sendResponse("sendResponse", true, false, nil, "ack"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewEngine(strict).editResponse("editResponse", true, nil, 987, "x"); err == nil ||
+		!strings.Contains(explain(err), "the interaction has no followup 987 to edit") {
+		t.Errorf("an unknown followup: %v / %s", err, explain(err))
+	}
+	if _, err := NewEngine(strict).editResponse("editResponse", true, "not base64", 0, "x"); err == nil ||
+		err.Error() != "invalid interaction token" {
+		t.Errorf("a bad token: %v", err)
+	}
+	if len(strict.InteractionResponses) != 1 || len(strict.EditedMessages) != 0 {
+		t.Errorf("nothing recorded for a refused edit: %+v", strict.InteractionResponses)
+	}
+
+	// lenient: a warning, and the call succeeds
+	lenient := slashCtxNoOptions(t, DeferModeNone)
+	if _, err := NewEngine(lenient).editResponse("editResponse", true, nil, 0, "x"); err != nil ||
+		len(lenient.InteractionResponses) != 0 || len(kinds(lenient, KindLimit)) != 1 {
+		t.Errorf("lenient: err %v, %d responses, warnings %q", err,
+			len(lenient.InteractionResponses), kinds(lenient, KindLimit))
+	}
+
+	// At the api_call cap, with -strict, the cap's error (the check after the interaction)
+	capped := slashCtxNoOptions(t, DeferModeNone)
+	capped.Strict = true
+	capped.Counters["api_call"] = limitAPI.premium
+	if _, err := NewEngine(capped).editResponse("editResponse", true, nil, 0, "x"); err == nil ||
+		err.Error() != ErrTooManyAPICalls.Error() {
+		t.Errorf("at the cap: %v", err)
+	}
+}
+
+// TestEditResponseAfterADeferral pins the deferral cases: the edit is the original (the
+// "thinking..." message), ephemeral only under the Ephemeral deferral, and leaves the
+// interaction no longer deferred; under Update Message Response it is the clicked message.
+func TestEditResponseAfterADeferral(t *testing.T) {
+	ephemeral := slashCtxNoOptions(t, DeferModeEphemeral)
+	if _, err := NewEngine(ephemeral).editResponse("editResponse", true, nil, 0, "Done."); err != nil {
+		t.Fatal(err)
+	}
+	if r := ephemeral.InteractionResponses[0]; r.Kind != ResponseEdit || !r.Ephemeral || r.Content != "Done." {
+		t.Errorf("deferred ephemeral: %+v", r)
+	}
+	if ephemeral.Interaction.Deferred || !ephemeral.Interaction.RespondedTo {
+		t.Error("no longer deferred")
+	}
+	// The printed output after it is a followup
+	ephemeral.respondWithOutput("later")
+	if last := ephemeral.InteractionResponses[len(ephemeral.InteractionResponses)-1]; last.Kind != ResponseFollowup {
+		t.Errorf("after the edit of a deferral: %+v", last)
+	}
+
+	visible := slashCtxNoOptions(t, DeferModeMessage)
+	if _, err := NewEngine(visible).editResponse("editResponse", true, nil, 0, "Done."); err != nil {
+		t.Fatal(err)
+	}
+	if r := visible.InteractionResponses[0]; r.Ephemeral {
+		t.Errorf("a Message Response deferral stays visible: %+v", r)
+	}
+
+	update := componentCtx(t, Trigger{Type: "Component", Text: "^pg:"}, "pg:1", DeferModeUpdate)
+	if _, err := NewEngine(update).editResponse("editResponse", true, nil, 0, "page 2"); err != nil {
+		t.Fatal(err)
+	}
+	if r := update.InteractionResponses[0]; r.Kind != ResponseEdit || r.MessageID != 7 || r.Content != "page 2" ||
+		update.Interaction.Message.Content != "page 2" || update.Messages[0].Content != "page 2" {
+		t.Errorf("under Update: %+v msg %q %q", r, update.Interaction.Message.Content, update.Messages[0].Content)
+	}
+}
+
+// TestEditResponseAcrossAnExecCC pins the /staff shape: the root acks ephemerally, then an
+// execCC child (tmplextensions.go:240-243 hands it the caller's Interaction pointer) edits
+// that original with editResponse nil 0. The edit is kind edit, on the ack's message, as
+// ephemeral as the ack, even though the child's own context holds no response record.
+func TestEditResponseAcrossAnExecCC(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir+"/handler.gohtml", `{{ editResponse nil 0 (complexMessage "content" "Posted the Opening Announcement.") }}`)
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	ctx.TemplateBaseDir = dir
+	ctx.CommandIDMap = map[int64]string{7: "handler.gohtml"}
+	out, err := run(t, ctx, ackWithEmbed+`
+{{ try }}{{ execCC 7 nil 0 nil }}{{ catch }}{{ editResponse nil 0 (complexMessage "content" "Not installed") }}{{ end }}`)
+	if err != nil || out != "" {
+		t.Fatalf("out %q err %v", out, err)
+	}
+	if len(ctx.InteractionResponses) != 2 || len(ctx.EditedMessages) != 1 {
+		t.Fatalf("responses %+v, edited %+v", ctx.InteractionResponses, ctx.EditedMessages)
+	}
+	ack, edit := ctx.InteractionResponses[0], ctx.InteractionResponses[1]
+	if ack.Kind != ResponseMessage || !ack.Ephemeral || ack.Content != "Working…" {
+		t.Errorf("the ack: %+v", ack)
+	}
+	if edit.Kind != ResponseEdit || edit.MessageID != ack.MessageID || !edit.Ephemeral ||
+		edit.Content != "Posted the Opening Announcement." || edit.Embeds == nil {
+		t.Errorf("the child's edit: %+v", edit)
+	}
+	if edited := ctx.EditedMessages[0]; !edited.Ephemeral || edited.ID != ack.MessageID {
+		t.Errorf("edited_messages: %+v (ack %d)", edited, ack.MessageID)
+	}
+	if warnings := kinds(ctx, KindLimit); len(warnings) != 0 {
+		t.Errorf("no warning: %v", warnings)
+	}
+}
+
+// TestEditResponseIsInFunctionMap goes through the function map, as a template calls it.
+func TestEditResponseIsInFunctionMap(t *testing.T) {
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	if out, err := run(t, ctx, ackWithEmbed+"\n{{ try }}{{ editResponse nil 0 (complexMessage \"content\" \"Posted\") }}{{ catch }}{{ end }}"); err != nil || out != "" {
+		t.Fatalf("out %q err %v", out, err)
+	}
+	if len(ctx.InteractionResponses) != 2 || ctx.InteractionResponses[1].Kind != ResponseEdit ||
+		ctx.InteractionResponses[1].Content != "Posted" {
+		t.Errorf("responses: %+v", ctx.InteractionResponses)
+	}
+	for _, name := range []string{"editResponse", "editResponseNoEscape"} {
+		if _, ok := NewEngine(newCtx(false, true)).BuildFuncMap()[name].(func(interface{}, interface{}, interface{}) (interface{}, error)); !ok {
+			t.Errorf("%s isn't in the function map with (token, msgID, msg)", name)
+		}
+	}
+}

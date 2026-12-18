@@ -982,9 +982,9 @@ func checkInteractionResponses(responses []runtime.InteractionResponse, checks *
 	for i, c := range *checks {
 		switch c.Kind {
 		case "", runtime.ResponseMessage, runtime.ResponseFollowup, runtime.ResponseDeferredEdit, runtime.ResponseUpdate,
-			runtime.ResponseModal:
+			runtime.ResponseEdit, runtime.ResponseFollowupEdit, runtime.ResponseModal:
 		default:
-			failures = append(failures, fmt.Sprintf("interaction response check %d: kind is %q; it takes message, followup, deferred_edit or update (a message), or modal", i, c.Kind))
+			failures = append(failures, fmt.Sprintf("interaction response check %d: kind is %q; it takes message, followup, deferred_edit, edit, followup_edit or update (a message), or modal", i, c.Kind))
 		}
 	}
 	if len(failures) > 0 {

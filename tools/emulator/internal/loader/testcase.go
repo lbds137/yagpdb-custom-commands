@@ -577,13 +577,15 @@ type Assertions struct {
 	Execs *[]ExecCheck `yaml:"execs"`
 	// InteractionResponses are exactly the run's answers to its interaction, in order
 	// (`[]` for none): the response, followups, a deferred response's edit, an update
-	// of the component's message, a modal opened
+	// of the component's message, an editResponse of the original response or of a
+	// followup (the message as it ends up), a modal opened
 	InteractionResponses *[]InteractionResponseCheck `yaml:"interaction_responses"`
 }
 
 // InteractionResponseCheck matches an interaction response; unset fields match anything.
+// An edit (edit, followup_edit) is checked against the message as the edit leaves it.
 type InteractionResponseCheck struct {
-	Kind      string `yaml:"kind"` // "message", "followup", "deferred_edit", "update" or "modal"
+	Kind      string `yaml:"kind"` // "message", "followup", "deferred_edit", "update", "edit", "followup_edit" or "modal"
 	Ephemeral *bool  `yaml:"ephemeral"`
 	// The message's checks, as a sent_messages entry has them
 	ContentContains    string `yaml:"content_contains"`

@@ -9,7 +9,9 @@
 {{/* the /staff path (staff_slash execCCs this with ExecData.Staff and Action, Date, User):
   the options come from ExecData instead of parseArgs, refusals answer the inherited
   interaction ephemerally, the announcements stay real channel posts with an ephemeral ack,
-  and there is no trigger message to delete */}}
+  and there is no trigger message to delete. The router has already answered the
+  interaction (its "⏳ Working…" ack), so a text reply is an editResponse nil 0 that
+  replaces that ack: a sendResponse here would be a followup stacked beside it */}}
 {{ $staff := false }}
 {{- if .ExecData -}}
     {{- if .ExecData.Staff -}}
@@ -50,9 +52,8 @@
   isn't in the Commands dict would leave the interaction unanswered: refuse before any
   side effect */}}
 {{ if and $staff (or (le $embed_exec 0) (and (eq $action "prune") (le $prunePick 0))) }}
-    {{ sendResponse nil (complexMessage
-        "content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin."
-        "ephemeral" true) }}
+    {{ editResponse nil 0 (complexMessage
+        "content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin.") }}
     {{ return }}
 {{ end }}
 
@@ -103,18 +104,16 @@
         ) }}
 
         {{ if $staff }}
-            {{/* printed output would become the interaction response here, so the ping is
-              an explicit send whose allowed_mentions carry the role (sendMessage keeps a
-              complexMessage's allowed mentions); then the ephemeral ack */}}
+            {{/* printed output would become a followup here, so the ping is an explicit
+              send whose allowed_mentions carry the role (sendMessage keeps a
+              complexMessage's allowed mentions); then the ack, which replaces the router's */}}
             {{ $ping := mentionRoleID $roleID }}
             {{ if $ping }}
                 {{ sendMessage nil (complexMessage
                     "content" $ping
                     "allowed_mentions" (sdict "roles" (cslice $roleID))) }}
             {{ end }}
-            {{ sendResponse nil (complexMessage
-                "content" (print "Posted the " $heading ".")
-                "ephemeral" true) }}
+            {{ editResponse nil 0 (complexMessage "content" (print "Posted the " $heading ".")) }}
         {{ else }}
             {{ mentionRoleID $roleID }}
         {{ end }}
