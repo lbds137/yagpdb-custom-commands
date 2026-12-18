@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Cloud VM setup for the yagpdb-custom-commands repo (cloud suite adoption, TASK-49),
+# run once by .claude/cloud/step0.md. Checks the toolchain `make ci` needs (git, make,
+# go, node, python3), reports versions, and smoke-builds the emulator + yagmin CLIs.
+# No venv and no installs: every check is stdlib (Go, Node, Python) against a checkout.
+# CI pins go 1.27 / node 24; a mismatch warns, a tool missing fails.
+# Exit 0 = toolchain ready; 1 = a required tool is missing or the smoke build failed;
+# 2 = refused (the dev machine's hostname, or a path under the owner's home there).
+set -u
+local_host=${CLOUD_SETUP_LOCAL_HOST:-steamdeck}
+owner_user=${CLOUD_SETUP_OWNER_USER:-deck}   # the dev machine's username; its home must never be a repo path here
+deck_home="/home/$owner_user"
+case "$(uname -n)" in "$local_host") echo "cloud setup: refusing on the dev machine ($(uname -n))" >&2; exit 2 ;; esac
+for p in "$(pwd -P)"; do
+  case "$p" in "$deck_home"|"$deck_home"/*) echo "cloud setup: refusing a path under the owner's home ($deck_home)" >&2; exit 2 ;; esac
+done
+
+echo "== host"
+uname -n; nproc
+. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME"
+for t in git make go node python3; do
+  echo "$t: $(command -v "$t" || echo MISSING)"
+done
+
+fail=0
+command -v git >/dev/null    || { echo "git: FAILED (required)"; fail=1; }
+command -v make >/dev/null   || { echo "make: FAILED (required)"; fail=1; }
+command -v go >/dev/null     || { echo "go: FAILED (required)"; fail=1; }
+command -v node >/dev/null   || { echo "node: FAILED (deploy tooling tests need it)"; fail=1; }
+command -v python3 >/dev/null || { echo "python3: FAILED (linter + deploy checks need it)"; fail=1; }
+[ "$fail" = 1 ] && exit 1
+
+echo "== versions (CI pins go 1.27 / node 24; a mismatch warns, below the floor fails)"
+go_version=$(go version | awk '{print $3}')   # goX.Y.Z
+node_version=$(node --version)                # vX.Y.Z
+python3 --version
+case "$go_version" in
+  go1.2[1-9].*|go1.3*.*) : ;;
+  *) echo "go version: FAILED (need go1.21+, got $go_version)"; exit 1 ;;
+esac
+case "$go_version" in
+  go1.27.*) : ;;
+  *) echo "warning: go $go_version, CI pins go1.27 (vet/gofmt output may differ)" ;;
+esac
+node_major=${node_version#v}; node_major=${node_major%%.*}
+[ "$node_major" -ge 18 ] || { echo "node version: FAILED (need >=18, got $node_version)"; exit 1; }
+[ "$node_major" = 24 ] || echo "warning: node $node_version, CI pins 24"
+
+echo "== smoke build"
+make build-emulator build-yagmin >/dev/null || { echo "smoke build: FAILED"; exit 1; }
+./bin/yagtest -h >/dev/null 2>&1 || { echo "yagtest: FAILED to run"; exit 1; }
+echo "setup: ok"
