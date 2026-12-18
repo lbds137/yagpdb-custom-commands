@@ -1,14 +1,14 @@
 ---
 id: TASK-47
 title: Rename /staff announce/prune/prune_date back under an inactivity name
-status: To Do
+status: Deferred
 assignee: []
 created_date: '2026-11-24T12:54:00Z'
-updated_date: '2026-11-24T14:30:00Z'
-priority: medium
+updated_date: '2026-12-18T17:14:00Z'
 labels:
   - ux
 dependencies: []
+priority: medium
 ordinal: 45000
 ---
 
@@ -23,4 +23,6 @@ Lila 11-23: "this is not a generic announcement... before the command renames th
 <!-- SECTION:NOTES:BEGIN -->
 Lila 2026-11-24 AUQ "inactivity_ prefix": /staff inactivity_announce (which: start/end/remind menu, TASK-46), /staff inactivity_prune [user], /staff inactivity_date date.
 Priority medium (11-24): a user-visible fix Lila asked for, unblocked by TASK-46, but the current names still work, so nothing is broken meanwhile.
+
+Deferred 2026-12-18 (drain, per Lila via Deck): final names await her confirmation — candidates per her 2026-11-24 "inactivity_" prefix pick: /staff inactivity_announce, /staff inactivity_prune, /staff inactivity_date (candidates sent to Deck 2026-12-18). Implementation is a $handlers + panel-row rename, quick once confirmed.
 <!-- SECTION:NOTES:END -->

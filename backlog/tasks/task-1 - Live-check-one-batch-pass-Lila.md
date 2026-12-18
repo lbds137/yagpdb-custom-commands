@@ -1,15 +1,15 @@
 ---
 id: TASK-1
 title: Live-check one-batch pass (Lila)
-status: To Do
+status: Deferred
 assignee: []
 created_date: '2026-11-19T21:54:00Z'
-updated_date: '2026-12-03T18:24:00Z'
+updated_date: '2026-12-18T17:14:00Z'
 labels:
   - live-checks
   - needs-lila
 dependencies: []
-priority: high
+priority: medium
 ordinal: 10
 ---
 
@@ -27,4 +27,6 @@ Sources: role file Charter + Next 1; docs/FUTURE_IMPROVEMENTS.md cipher + /setup
 
 <!-- SECTION:NOTES:BEGIN -->
 Role parked: set back to To Do by Deck 2026-12-03 (Lila AUQ 12-03, Fable fleet review: parked roles' In Progress items go back to To Do). Resume when the role is unparked.
+
+Deferred 2026-12-18 (drain, per Lila via Deck): resumes when Lila resumes her live pass — she says "done" on a section in chat and the session records it (trigger in the description). Priority high → medium (a deferred task never carries high).
 <!-- SECTION:NOTES:END -->
