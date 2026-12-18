@@ -1,9 +1,10 @@
 ---
 id: TASK-49
 title: Adopt cloud test runs (suite off the Deck)
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-06T14:05:00Z'
+updated_date: '2026-12-18T18:37:00Z'
 labels: []
 dependencies: []
 priority: medium
