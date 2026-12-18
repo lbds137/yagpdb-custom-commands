@@ -383,6 +383,10 @@ When adding new commands:
 5. Test thoroughly with various input scenarios
 6. Document any new database categories or dependencies
 
+## AI-assisted development
+
+Development of YAGPDB Custom Commands is AI-assisted, using several AI models from multiple providers, openly labeled as such. Every change lands by pull request after AI review, the automated test suite and CI; the maintainer decides product and design questions.
+
 ## License
 
 This project is released under the same license as YAGPDB (MIT License).
