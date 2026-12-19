@@ -1,0 +1,12 @@
+== host
+vm
+4
+Ubuntu 24.04.5 LTS
+git: /usr/bin/git
+make: /usr/bin/make
+go: /usr/local/go/bin/go
+node: /opt/node22/bin/node
+python3: /usr/local/bin/python3
+== versions (CI pins go 1.27 / node 24; a mismatch warns, below the floor fails)
+Python 3.13.18
+go version: FAILED (need go1.26+, per tools/emulator/go.mod, got go1.24.7)
