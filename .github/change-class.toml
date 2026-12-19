@@ -1,0 +1,10 @@
+# Change-class policy per seyag:change-lanes. Only the ledger lane is declared: a push that
+# touches backlog/ alone may go straight to main once backlog-lint passes.
+version = 1
+mode = "report"
+
+[ledger]
+paths = ["backlog/**"]
+store_lint = ["backlog-lint"]
+allow_delete = true
+bypass_rules = ["pull_request"]
