@@ -2,6 +2,8 @@ module github.com/lbds137/yagpdb-custom-commands/tools/emulator
 
 go 1.26.0
 
+toolchain go1.27.1
+
 require gopkg.in/yaml.v3 v3.0.1
 
 require (
