@@ -302,7 +302,9 @@ before the run, and the printed output then edits that deferred response
 message's content under Update, keeping its embeds and buttons); `updateMessage` after a
 deferral is Discord's 40060 (a warning, or an error with `-strict`/inside `{{try}}`).
 Warnings tell you when a run never answers ("The application did not respond") or a
-deferred run prints nothing. An execCC child inherits `.Interaction` (not the other
+deferred run prints nothing. `interaction: { type: slash, expired: true }` makes the
+3-second window already gone: the first response is Discord's 10062 (a warning, or an
+error with `-strict`/inside `{{try}}`). An execCC child inherits `.Interaction` (not the other
 keys): its `sendResponse` takes the response and the caller's output becomes a
 followup, always, where YAGPDB's concurrent child would race (docs/FUTURE_IMPROVEMENTS.md).
 Responses land in `sent_messages` (`ephemeral: true` to assert it) or, for an update,

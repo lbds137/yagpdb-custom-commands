@@ -241,6 +241,10 @@ type InteractionDef struct {
 	// (delayed only): true makes the run's response a followup, false (the default) its
 	// first response
 	RespondedTo bool `yaml:"responded_to"`
+	// Expired makes the interaction's 3-second initial-response window already gone (type:
+	// slash, not delayed): the first response fails with Discord's 10062, and with it
+	// everything that needs an acknowledged interaction
+	Expired bool `yaml:"expired"`
 }
 
 // componentKinds are InteractionDef.Component's values and their component types.
@@ -259,6 +263,9 @@ var componentKinds = map[string]types.ComponentType{
 func (d *InteractionDef) validate() error {
 	if d.RespondedTo && !d.Delayed {
 		return fmt.Errorf("interaction responded_to is only for a delayed run (delayed: true)")
+	}
+	if d.Expired && (d.Type != "slash" || d.Delayed) {
+		return fmt.Errorf("interaction expired is only for a slash command's own run (type: slash, not delayed)")
 	}
 	if d.Delayed {
 		if d.Type != "slash" {

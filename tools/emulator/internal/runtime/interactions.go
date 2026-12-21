@@ -46,6 +46,13 @@ var errNoMessageToUpdate = discordError{"400 Bad Request", 50035, "Invalid Form 
 // was never acknowledged (INF: shape not captured from Discord).
 var errUnknownWebhook = discordError{"404 Not Found", 10015, "Unknown Webhook"}
 
+// errUnknownInteraction is Discord's refusal of an initial response after its 3-second
+// window, as TASK-50's live error showed it.
+var errUnknownInteraction = discordError{"404 Not Found", 10062, "Unknown interaction"}
+
+const expiredDetail = "the interaction's 3-second window for the initial response is gone " +
+	"(expired: true)"
+
 // deferralFailed reports that the run's deferral never reached Discord: an Update
 // deferral of a modal no message opened (see SetInteractionModal). YAGPDB still marks
 // the interaction responded to and deferred, but it was never acknowledged.
@@ -389,6 +396,10 @@ func (e *Engine) sendResponse(fn string, filterSpecialMentions, returnID bool,
 			"the interaction was never acknowledged (the deferred update of a modal no message "+
 				"opened failed), so it takes no followup")
 	}
+	if sendType == sendMessageInteractionResponse && e.ctx.Interaction.Expired {
+		// CreateInteractionResponse's error is returned, and RespondedTo stays false
+		return "", e.ctx.discordRefuses(fn, errUnknownInteraction, expiredDetail)
+	}
 	if msgSend.HasFile {
 		e.ctx.RecordFileUpload(e.ctx.ChannelID, msgSend.Filename, msgSend.File)
 	}
@@ -685,6 +696,10 @@ func (ctx *ExecutionContext) respondWithOutput(out string) {
 	ephemeral := ctx.ephemeralResponse
 	pings := ctx.ResponsePings
 	switch {
+	case !in.RespondedTo && in.Expired:
+		// SendResponse returns CreateInteractionResponse's error; nothing is shown
+		ctx.Warn(KindResponse, "the output is lost: Discord refuses it (%v), %s",
+			errUnknownInteraction, expiredDetail)
 	case !in.RespondedTo:
 		in.RespondedTo = true
 		id := ctx.recordInteractionMessage(ResponseMessage, ephemeral, out, nil, nil, pings)

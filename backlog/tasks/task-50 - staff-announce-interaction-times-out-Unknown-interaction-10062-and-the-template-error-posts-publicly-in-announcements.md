@@ -3,9 +3,10 @@ id: TASK-50
 title: >-
   /staff announce: interaction times out (Unknown interaction 10062) and the
   template error posts publicly in #announcements
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-07T03:32:00Z'
+updated_date: '2026-12-21T23:22:00Z'
 labels:
   - bug
   - staff
@@ -38,3 +39,9 @@ ordinal: 48000
 
 Per seyag discord-design-language: the 3-second ack window.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-21: fixed. staff_slash acks at once (ephemeral), the handlers' text replies are editResponse edits of that ack, and an ack that fails ends the run: no handler runs and no template error posts. Every response in the router is in a silent try. Sweep: the seven /staff handlers and inactivity_prune_pick. Emulator: editResponse, and interaction expired: true for the closed 3-second window (both regression tests red on the previous router). Live behaviour is not yet verified: it needs one /staff announce after the deploy.
+<!-- SECTION:NOTES:END -->
