@@ -318,7 +318,7 @@ docs/design/emulator-interactions.md. Modals: see Modals.
 ORIGINAL response in place: the message of its `sendResponse`, of its deferral, or (in the
 delayed shape, a run that starts `responded_to: true`) of the ack an earlier run sent. A
 nonzero message ID edits that followup (`sendResponseRetID` returns the ID). Nothing in
-the template layer defers, so this is how a command replaces an ack ("⏳ Working…") with
+the template layer defers, so this is how a command replaces an ack ("⏳ On it.") with
 its result instead of stacking a followup beside it. Record and assert it as kind `edit`
 (or `followup_edit`), in order with the rest:
 

@@ -7,26 +7,28 @@
   Dependencies: `staff_roles`, `inactivity`, `channel_activity`, `rules`, `bump_reset`, `batch_delrep`, `bootstrap`
 
   The router of the staff slash commands. The nine subcommands run on seven handlers
-  (announce, prune and prune_date all go to `inactivity`), too big to inline in one
-  root, so this reads `.SubCommand` and `.Options` and makes ONE execCC to the existing
-  handler (its Commands dict key), passing the options as primitives in ExecData with
-  `Staff` true. It answers the interaction at once with an ephemeral ack ("⏳ Working…"),
-  then prints nothing more: the handler answers the interaction it inherits (depth: this
-  root, then the handler, then its own embed_exec or pager, within YAGPDB's limit of 2).
-  The handler's replies are followups of that ack, or edits that replace it (editResponse
+  (inactivity_announce, inactivity_prune and inactivity_date all go to `inactivity`),
+  too big to inline in one root, so this reads `.SubCommand` and `.Options` and makes ONE
+  execCC to the existing handler (its Commands dict key), passing the options as primitives
+  in ExecData with `Staff` true. It answers the interaction at once with an ephemeral ack
+  ("⏳ On it."), then prints nothing more: the handler answers the interaction it inherits
+  (depth: this root, then the handler, then its own embed_exec or pager, within YAGPDB's limit
+  of 2). The handler's replies are followups of that ack, or edits that replace it (editResponse
   nil 0: an ack of its own, a refusal); a public panel stays a public followup. A handler
   missing from the Commands dict is an ephemeral refusal of this run, with no execCC;
   an execCC that fails replaces the ack with that refusal. An ack that fails ends the run:
-  the handler doesn't run, and nothing is posted.
+  the handler doesn't run, and nothing is posted. The handlers' own edits are in no try on
+  purpose: they run only once the ack has landed, so a failed one is a real fault, and a
+  silent try would leave the ack up with no answer below it.
 
   Slash subcommand: `roles choose which roles count as staff`
   Slash option: `roles.roles string leave empty to pick the roles from a menu (recommended)`
-  Slash subcommand: `announce post an inactivity prune announcement`
-  Slash option: `announce.which string! start, end or remind`
-  Slash subcommand: `prune review an inactive member for pruning`
-  Slash option: `prune.user user member to review (leave empty to pick from a menu)`
-  Slash subcommand: `prune_date set the next inactivity prune date`
-  Slash option: `prune_date.date string! the next prune date as announcements should show it, e.g. March 1`
+  Slash subcommand: `inactivity_announce post an inactivity prune announcement`
+  Slash option: `inactivity_announce.which string! start, end or remind`
+  Slash subcommand: `inactivity_prune review an inactive member for pruning`
+  Slash option: `inactivity_prune.user user member to review (leave empty to pick from a menu)`
+  Slash subcommand: `inactivity_date set the next inactivity prune date`
+  Slash option: `inactivity_date.date string! the next prune date as announcements should show it, e.g. March 1`
   Slash subcommand: `activity see which channels have gone quiet`
   Slash subcommand: `rules post the server rules in this channel`
   Slash option: `rules.from integer first rule number to post (default: all)`
@@ -47,9 +49,9 @@
 	{{/* the handler's Commands key for each subcommand */}}
 	{{ $handlers := sdict
 		"roles" "staff_roles"
-		"announce" "inactivity"
-		"prune" "inactivity"
-		"prune_date" "inactivity"
+		"inactivity_announce" "inactivity"
+		"inactivity_prune" "inactivity"
+		"inactivity_date" "inactivity"
 		"activity" "channel_activity"
 		"rules" "rules"
 		"bump_reset" "bump_reset"
@@ -65,20 +67,20 @@
 	{{ $refusal := "" }}
 	{{ if eq $subcommand "roles" }}
 		{{ $execData.Set "Roles" (toString (or .Options.roles "")) }}
-	{{ else if eq $subcommand "announce" }}
+	{{ else if eq $subcommand "inactivity_announce" }}
 		{{ $which := lower (reReplace `^\s+|\s+$` (toString (or .Options.which "")) "") }}
 		{{ if not (in (cslice "start" "end" "remind") $which) }}
 			{{ $refusal = "⚠️ Unknown announcement: choose start, end or remind." }}
 		{{ end }}
 		{{ $execData.Set "Action" $which }}
-	{{ else if eq $subcommand "prune" }}
+	{{ else if eq $subcommand "inactivity_prune" }}
 		{{ $execData.Set "Action" "prune" }}
 		{{ $userID := "" }}
 		{{ if .Options.user }}
 			{{ $userID = toString .Options.user.ID }}
 		{{ end }}
 		{{ $execData.Set "User" $userID }}
-	{{ else if eq $subcommand "prune_date" }}
+	{{ else if eq $subcommand "inactivity_date" }}
 		{{ $execData.Set "Action" "date" }}
 		{{ $execData.Set "Date" (reReplace `^\s+|\s+$` (toString (or .Options.date "")) "") }}
 	{{ else if eq $subcommand "rules" }}
@@ -121,7 +123,7 @@
 			and the command safe to run again */}}
 		{{ $acked := false }}
 		{{ try }}
-			{{ sendResponse nil (complexMessage "content" "⏳ Working…" "ephemeral" true) }}
+			{{ sendResponse nil (complexMessage "content" "⏳ On it. If nothing replaces this, the answer is below." "ephemeral" true) }}
 			{{ $acked = true }}
 		{{ catch }}{{ end }}
 		{{ if $acked }}
@@ -136,5 +138,5 @@
 		{{ end }}
 	{{ end }}
 {{ else }}
-Use /staff as a slash command: roles, announce, prune, prune_date, activity, rules, bump_reset, delrep or bootstrap
+Use /staff as a slash command: roles, inactivity_announce, inactivity_prune, inactivity_date, activity, rules, bump_reset, delrep or bootstrap
 {{ end }}

@@ -356,6 +356,9 @@ disabled.
 | delrep | users | string | ✓ | user IDs or mentions, up to 5 |
 | bootstrap | staff_role | role | — | the staff role (omit to keep the current one) |
 
+Renamed 2026-12-18 per Lila (inactivity_ prefix, AUQ): announce → inactivity_announce,
+prune → inactivity_prune, prune_date → inactivity_date. Option names are unchanged.
+
 Slash description: `Staff tools`.
 
 ### /pointer
