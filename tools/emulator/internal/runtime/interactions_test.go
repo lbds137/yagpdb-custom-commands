@@ -274,6 +274,62 @@ func slashCtxNoOptions(t *testing.T, mode DeferMode) *ExecutionContext {
 	return ctx
 }
 
+// TestRefusedEditResponseChangesNothing: an edit of a deferred original that Discord
+// refuses leaves the clicked message and the deferral as they were
+// (context_interactions.go:210-213 clears Deferred on success only). Over-long content is
+// refused under strict (lenient warns and records it, see checkSend); a repeated custom_id
+// is refused in either mode.
+func TestRefusedEditResponseChangesNothing(t *testing.T) {
+	overLong := func(ctx *ExecutionContext) error {
+		_, err := NewEngine(ctx).editResponse("editResponse", true, nil, 0, strings.Repeat("x", 2001))
+		return err
+	}
+	twins := func(ctx *ExecutionContext) error {
+		_, err := run(t, ctx, `{{editResponse nil 0 (complexMessage "content" "x" "buttons" (cslice `+
+			`(sdict "label" "a" "custom_id" "same") (sdict "label" "b" "custom_id" "same")))}}`)
+		return err
+	}
+	for name, tc := range map[string]struct {
+		strict bool
+		edit   func(*ExecutionContext) error
+	}{"strict, over-long": {true, overLong}, "lenient, twin button": {false, twins}} {
+		for mode, ctx := range map[string]*ExecutionContext{
+			"update":    componentCtx(t, Trigger{Type: "Component", Text: "^pg:"}, "pg:1", DeferModeUpdate),
+			"ephemeral": slashCtxNoOptions(t, DeferModeEphemeral),
+		} {
+			ctx.Strict = tc.strict
+			before := ""
+			if ctx.Interaction.Message != nil {
+				before = ctx.Interaction.Message.Content
+			}
+			err := tc.edit(ctx)
+			if (err != nil) != tc.strict || (!tc.strict && len(kinds(ctx, KindLimit)) != 1) {
+				t.Errorf("%s/%s: not refused: err %v, warnings %q", name, mode, err, kinds(ctx, KindLimit))
+			}
+			if !ctx.Interaction.Deferred || len(ctx.EditedMessages) != 0 {
+				t.Errorf("%s/%s: the refused edit left a trace: deferred %v, %d edits", name, mode,
+					ctx.Interaction.Deferred, len(ctx.EditedMessages))
+			}
+			if m := ctx.Interaction.Message; m != nil && m.Content != before {
+				t.Errorf("%s/%s: the clicked message changed (%d characters)", name, mode, len(m.Content))
+			}
+			if _, err := NewEngine(ctx).editResponse("editResponse", true, nil, 0, "ok"); err != nil ||
+				ctx.Interaction.Deferred || !ctx.Interaction.RespondedTo {
+				t.Errorf("%s/%s: a good edit after it: err %v, deferred %v", name, mode, err, ctx.Interaction.Deferred)
+			}
+		}
+	}
+
+	// a modal no message opened: its Update deferral failed, so there is no original
+	failed := modalCtx(t, false, DeferModeUpdate)
+	failed.Strict = true
+	if _, err := NewEngine(failed).editResponse("editResponse", true, nil, 0, "x"); err == nil ||
+		!strings.Contains(explain(err), "the interaction has no response to edit") ||
+		len(failed.EditedMessages) != 0 {
+		t.Errorf("a failed deferral: err %v, %d edits", err, len(failed.EditedMessages))
+	}
+}
+
 // TestExpiredInteractionRefusesTheFirstResponse pins the closed 3-second window: each way
 // to answer first is Discord's 10062, records nothing and leaves RespondedTo false
 // (context_interactions.go:336-344), so a later editResponse has no original to edit.
