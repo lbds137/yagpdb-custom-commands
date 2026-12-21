@@ -16,6 +16,8 @@ the skill's PROJECT slots; the skill has the spec template and the transfer step
   tests (with the database schema and stale-snapshot check), the no-argument smoke run of
   every command, the linter, and `gofmt -l tools/emulator`. Judge it by the exit code
   only: a grepped summary hides gofmt failures below green totals.
+  The driver runs it in the cloud on the committed tree (`cloud-test --label L`, then
+  `cloud-test status RUN --record`); workers run the focused checks below.
 - Focused runs while working: `cd tools/emulator && go test ./internal/<pkg>/ -run <Test>`,
   `./bin/yagtest test -schema db_schema.yaml tools/emulator/testdata/<file>.yaml`.
 

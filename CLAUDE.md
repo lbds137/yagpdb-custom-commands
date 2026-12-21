@@ -297,7 +297,7 @@ The following operations should be discussed before executing:
 ### Delegation
 Implementation over ~5 lines goes through the harness `delegation` skill: a
 `harness:implementer` worker edits in a worktree, and the driver reads the full diff,
-runs `make ci` and commits. This repo's gates, ceilings and landmines are in
+commits and runs the suite in the cloud (below). This repo's gates, ceilings and landmines are in
 `.claude/skills/yagpdb-delegation/SKILL.md`.
 
 ### Best Practices
@@ -310,7 +310,10 @@ runs `make ci` and commits. This repo's gates, ceilings and landmines are in
 ### YAGPDB Development Workflow
 
 1. **Testing Commands**:
-   - Run `make ci` (emulator tests, Go tests, linter); `make lint` alone runs the linter
+   - The full suite is `make ci` (emulator tests, Go tests, linter). It runs in the cloud, on
+     a commit: `cloud-test --label L`, then `cloud-test status RUN --record` until it is
+     green, which is the push gate's stamp for that exact tree. Locally run one test file or
+     Go package at a time; `make lint` alone runs the linter
    - `make minify` regenerates `dist/free/` (minified copies of commands over the
      free-tier 10k cap, by the panel's count); `make ci` fails when it is stale, and
      `make test-minified` proves the suite passes on the minified copies. `dist/free/` is
