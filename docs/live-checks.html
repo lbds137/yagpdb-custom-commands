@@ -210,14 +210,14 @@
           <li><label class="step"><input type="checkbox" data-step="u5-delrep-2">With <code>user1</code> to <code>user5</code> all picked (members whose rep you're fine clearing): the reply must arrive (Discord's limit is 3 seconds; &ldquo;The application did not respond&rdquo; means it was too slow &mdash; note it).</label></li>
           <li><label class="step"><input type="checkbox" data-step="u5-delrep-3"><code>/staff delrep</code> with <code>user1</code> empty: Discord itself won't send it (<code>user1</code> is required). Picking the same member in <code>user1</code> and <code>user2</code> clears them once (one line in the embed).</label></li>
         </ol>
-        <h3>/staff announce, prune, prune_date</h3>
+        <h3>/staff inactivity_announce, inactivity_prune, inactivity_date</h3>
         <ol class="steps">
-          <li><label class="step"><input type="checkbox" data-step="u5-ann-1"><code>/staff prune_date date:&lt;the real next prune date&gt;</code>: a public embed &ldquo;Next prune date updated&rdquo; with <strong>Previous:</strong> (the old next date) and <strong>Next:</strong> (yours). Check with <code>/db view key:Inactivity Prune</code> if you like.</label></li>
-          <li><label class="step"><input type="checkbox" data-step="u5-ann-2"><code>/staff prune_date</code> with <code>date</code> empty: Discord itself won't send it (<code>date</code> is required).</label></li>
-          <li><label class="step"><input type="checkbox" data-step="u5-ann-3"><code>/staff prune</code>: a public picker panel; pick a member, then Cancel.</label></li>
-          <li><label class="step"><input type="checkbox" data-step="u5-ann-4"><code>/staff prune user:&lt;a member&gt;</code>: the public confirm (or &ldquo;active, Kick disabled&rdquo; verdict); press Cancel. Don't press Kick unless you mean it.</label></li>
-          <li><label class="step"><input type="checkbox" data-step="u5-ann-5"><code>/staff announce which:nonsense</code>: a private &ldquo;&#9888;&#65039; Unknown announcement: choose start, end or remind.&rdquo; refusal.</label></li>
-          <li><label class="step"><input type="checkbox" data-step="u5-ann-6">Only if you actually want to post one: <code>/staff announce which:start</code>, <code>end</code> or <code>remind</code> posts the announcement and pings the role as normal channel messages, and you get a private &ldquo;Posted the &hellip;&rdquo; confirmation. Check the ping notified.</label></li>
+          <li><label class="step"><input type="checkbox" data-step="u5-ann-1"><code>/staff inactivity_date date:&lt;the real next prune date&gt;</code>: a public embed &ldquo;Next prune date updated&rdquo; with <strong>Previous:</strong> (the old next date) and <strong>Next:</strong> (yours). Check with <code>/db view key:Inactivity Prune</code> if you like.</label></li>
+          <li><label class="step"><input type="checkbox" data-step="u5-ann-2"><code>/staff inactivity_date</code> with <code>date</code> empty: Discord itself won't send it (<code>date</code> is required).</label></li>
+          <li><label class="step"><input type="checkbox" data-step="u5-ann-3"><code>/staff inactivity_prune</code>: a public picker panel; pick a member, then Cancel.</label></li>
+          <li><label class="step"><input type="checkbox" data-step="u5-ann-4"><code>/staff inactivity_prune user:&lt;a member&gt;</code>: the public confirm (or &ldquo;active, Kick disabled&rdquo; verdict); press Cancel. Don't press Kick unless you mean it.</label></li>
+          <li><label class="step"><input type="checkbox" data-step="u5-ann-5"><code>/staff inactivity_announce which:nonsense</code>: a private &ldquo;&#9888;&#65039; Unknown announcement: choose start, end or remind.&rdquo; refusal.</label></li>
+          <li><label class="step"><input type="checkbox" data-step="u5-ann-6">Only if you actually want to post one: <code>/staff inactivity_announce which:start</code>, <code>end</code> or <code>remind</code> posts the announcement and pings the role as normal channel messages, and you get a private &ldquo;Posted the &hellip;&rdquo; confirmation. Check the ping notified.</label></li>
         </ol>
         <h3>/staff activity</h3>
         <ol class="steps">

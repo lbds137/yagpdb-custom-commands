@@ -7,11 +7,11 @@
 */ -}}
 
 {{/* the /staff path (staff_slash execCCs this with ExecData.Staff and Action, Date, User):
-  the options come from ExecData instead of parseArgs, refusals answer the inherited
-  interaction ephemerally, the announcements stay real channel posts with an ephemeral ack,
-  and there is no trigger message to delete. The router has already answered the
-  interaction (its "⏳ Working…" ack), so a text reply is an editResponse nil 0 that
-  replaces that ack: a sendResponse here would be a followup stacked beside it */}}
+  the options come from ExecData instead of parseArgs, the announcements stay real channel
+  posts, and there is no trigger message to delete. The router has already answered the
+  interaction with its ephemeral "⏳ On it." ack, so a text reply (a refusal, "Posted the …")
+  is an editResponse nil 0 that replaces that ack: a sendResponse here would be a followup
+  stacked beside it */}}
 {{ $staff := false }}
 {{- if .ExecData -}}
     {{- if .ExecData.Staff -}}
@@ -49,8 +49,8 @@
 
 {{/* the /staff path answers through execCCs (embed_exec for every action,
   inactivity_prune_pick for prune only; db_slash is the text path's only), and an id that
-  isn't in the Commands dict would leave the interaction unanswered: refuse before any
-  side effect */}}
+  isn't in the Commands dict could only refuse after a side effect: refuse before any,
+  replacing the router's ack */}}
 {{ if and $staff (or (le $embed_exec 0) (and (eq $action "prune") (le $prunePick 0))) }}
     {{ editResponse nil 0 (complexMessage
         "content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin.") }}
@@ -181,8 +181,8 @@
                 "ChannelID" .Channel.ID
                 "Title" $pruneCategory
                 "Description" (joinStr "\n"
-                    (joinStr "" "Previous prune: " (or $prevDate "_not set yet (use /staff prune_date)_"))
-                    (joinStr "" "Next prune: " (or $nextDate "_not set yet (use /staff prune_date)_"))
+                    (joinStr "" "Previous prune: " (or $prevDate "_not set yet (use /staff inactivity_date)_"))
+                    (joinStr "" "Next prune: " (or $nextDate "_not set yet (use /staff inactivity_date)_"))
                     ""
                     "Pick a member to review for pruning.")
                 "AuthorID" .Member.User.ID

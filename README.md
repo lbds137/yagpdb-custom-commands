@@ -85,7 +85,8 @@ folder mixes both. Staff-group commands are marked below.
   has lost the staff roles the `Staff Utility` group requires)
 - **`inactivity.gohtml`** (staff) - Inactivity tracking and management
 - **`inactivity_prune_pick.gohtml`** (staff) - The prune picker and its kick confirm
-- **`staff_slash.gohtml`** (staff) - `/staff`: routes roles, announce, prune, prune_date
+- **`staff_slash.gohtml`** (staff) - `/staff`: routes roles, inactivity_announce,
+  inactivity_prune, inactivity_date
   (all three to inactivity), activity, rules, bump_reset, delrep and bootstrap to their handlers (the text commands in this list)
 - **`staff_roles.gohtml`** (staff) - Staff role management
 - **`staff_roles_pick.gohtml`** (staff) - The Staff Roles panel's role select

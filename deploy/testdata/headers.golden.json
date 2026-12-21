@@ -848,7 +848,7 @@
             ]
           },
           {
-            "name": "announce",
+            "name": "inactivity_announce",
             "description": "post an inactivity prune announcement",
             "options": [
               {
@@ -861,7 +861,7 @@
             ]
           },
           {
-            "name": "prune",
+            "name": "inactivity_prune",
             "description": "review an inactive member for pruning",
             "options": [
               {
@@ -874,7 +874,7 @@
             ]
           },
           {
-            "name": "prune_date",
+            "name": "inactivity_date",
             "description": "set the next inactivity prune date",
             "options": [
               {

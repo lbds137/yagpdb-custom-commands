@@ -3,7 +3,7 @@ name: "staff_slash (/staff roles, bump_reset, delrep, bootstrap)"
 # The router of the staff slash commands, with the /staff path of the four handlers built so
 # far (staff_roles, bump_reset, batch_delrep, bootstrap): ONE execCC to the handler with the
 # options in ExecData, the handler answers the inherited interaction. The router first
-# answers it itself, with an ephemeral "⏳ Working…" ack (TASK-50): a handler's text reply
+# answers it itself, with an ephemeral "⏳ On it." ack (TASK-50): a handler's text reply
 # REPLACES that ack (kind edit, ephemeral), an embed or panel it sends is a public followup,
 # and a failed execCC is the router's refusal, as an edit of the ack. `deletions: []` pins
 # only real message deletes: a slash run's trigger has no ID (as in YAGPDB), so it can't
@@ -64,7 +64,7 @@ tests:
         - { user_id: 0, key: "Staff", value_equals: { } }
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: edit, ephemeral: true, content_contains: "Part of this command isn't installed on this server yet. Please tell an admin." }
 
   - name: "staff_slash delrep: batch_delrep without embed_exec in Commands refuses up front, no delrep exec"
@@ -80,7 +80,7 @@ tests:
       execs: []
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: edit, ephemeral: true, content_contains: "Part of this command isn't installed on this server yet. Please tell an admin." }
 
   # ---- roles
@@ -95,7 +95,7 @@ tests:
         - { user_id: 0, key: "Staff", value_equals: { Roles: ["111111111111111111", "222222222222222222"] } }
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Staff Roles Configuration", embed_contains: "<@&111111111111111111>" }
 
   - name: "staff_slash roles: only invalid role IDs are an ephemeral refusal, nothing stored"
@@ -111,7 +111,7 @@ tests:
         - { user_id: 0, key: "Staff", value_equals: {} }
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: true, embed_title: "Invalid Role IDs", embed_contains: "`999999999999999999`" }
 
   - name: "staff_slash roles: no roles opens the picker panel publicly, with the sr: select"
@@ -125,7 +125,7 @@ tests:
     assertions:
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - kind: followup
           ephemeral: false
           embed_title: "Staff Roles Configuration"
@@ -144,7 +144,7 @@ tests:
         # bump_reset didn't run: Last Bump is still set
         - { user_id: 0, key: "Global", value_equals: { Embed Color: 9807270, Delete Trigger Delay: 5, Delete Response Delay: 10, Last Bump: "earlier" } }
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: edit, ephemeral: true, content_contains: "Part of this command isn't installed on this server yet. Please tell an admin." }
 
   # ---- the initial-response window is gone (10062): nothing runs, nothing leaks
@@ -187,7 +187,7 @@ tests:
         - { user_id: 0, key: "Global", value_equals: { Embed Color: 9807270, Delete Trigger Delay: 5, Delete Response Delay: 10 } }
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: edit, ephemeral: true, content_contains: "✅ Bump timer reset." }
 
   # ---- delrep
@@ -206,7 +206,7 @@ tests:
         - { line: 'delrep "100000000000000002"' }
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Batch Reputation Deletion", embed_contains: "<@100000000000000002>" }
 
   - name: "staff_slash delrep: user1 and user3 set purge both, listed in one embed"
@@ -221,7 +221,7 @@ tests:
         - { line: 'delrep "100000000000000001"' }
         - { line: 'delrep "100000000000000003"' }
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Batch Reputation Deletion", embed_contains: "- <@100000000000000003>" }
 
   - name: "staff_slash delrep: the same member picked twice is purged once"
@@ -234,7 +234,7 @@ tests:
       execs:
         - { line: 'delrep "100000000000000001"' }
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Batch Reputation Deletion", embed_contains: "- <@100000000000000001>" }
 
   - name: "staff_slash delrep: all five pickers purge five members"
@@ -255,7 +255,7 @@ tests:
         - { line: 'delrep "100000000000000004"' }
         - { line: 'delrep "100000000000000005"' }
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Batch Reputation Deletion", embed_contains: "<@100000000000000005>" }
 
   # ---- bootstrap
@@ -271,7 +271,7 @@ tests:
         - { user_id: 0, key: "Channels", value_equals: { YAGPDB: "123456789012345678" } }
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Server defaults saved" }
 
   - name: "staff_slash bootstrap: no staff_role keeps the current Staff role"
@@ -283,7 +283,7 @@ tests:
         - { user_id: 0, key: "Roles", value_equals: { Staff: "222222222222222222" } }
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Server defaults saved" }
 
   - name: "staff_slash bootstrap: a non-Administrator is refused ephemerally, nothing written (F16)"
@@ -297,7 +297,7 @@ tests:
         - { user_id: 0, key: "Roles", value_equals: { Staff: "222222222222222222" } }
         - { user_id: 0, key: "Directory", not_exists: true }
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: edit, ephemeral: true, content_contains: "Only an Administrator can run bootstrap." }
 
   - name: "staff_slash bootstrap: needs no embed_exec key (it sends its own embed)"
@@ -308,7 +308,7 @@ tests:
       - { user_id: 0, key: "Commands", value: { bootstrap: "5" } }
     assertions:
       interaction_responses:
-        - { kind: message, ephemeral: true, content_contains: "⏳ Working…" }
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Server defaults saved" }
 
   # ---- the router's own refusals
