@@ -32,7 +32,8 @@ command -v python3 >/dev/null || { echo "python3: FAILED (linter + deploy checks
 echo "== versions (CI pins go 1.27 / node 24; a mismatch warns, below the floor fails)"
 go_version=$(go version | awk '{print $3}')   # goX.Y.Z
 node_version=$(node --version)                # vX.Y.Z
-python3 --version
+python3_version=$(python3 --version 2>&1 | awk '{print $2}')   # X.Y.Z
+echo "$go_version, node $node_version, python $python3_version"
 case "$go_version" in
   go1.2[6-9]*|go1.[3-9][0-9]*) : ;;
   *) echo "go version: FAILED (need go1.26+, per tools/emulator/go.mod, got $go_version)"; exit 1 ;;
@@ -46,10 +47,14 @@ case "$node_major" in ''|*[!0-9]*) echo "node version: FAILED (could not parse '
 [ "$node_major" -ge 18 ] || { echo "node version: FAILED (need >=18, got $node_version)"; exit 1; }
 [ "$node_major" = 24 ] || echo "warning: node $node_version, CI pins 24"
 # 3.9 = str.removeprefix (scripts/deploy-manifest.py); all ci python is stdlib
-python3_version=$(python3 --version 2>&1 | awk '{print $2}')
-case "$python3_version" in 3.*) : ;; *) echo "python3 version: FAILED (need 3.9+, got $python3_version)"; exit 1 ;; esac
+case "$python3_version" in
+  3.*) : ;;
+  *) echo "python3 version: FAILED (need python 3.x, 3.9 or later, got $python3_version)"; exit 1 ;;
+esac
 py_minor=${python3_version#3.}; py_minor=${py_minor%%.*}
-case "$py_minor" in ''|*[!0-9]*) echo "python3 version: FAILED (could not parse '$python3_version')"; exit 1 ;; esac
+case "$py_minor" in
+  ''|*[!0-9]*) echo "python3 version: FAILED (could not parse '$python3_version')"; exit 1 ;;
+esac
 [ "$py_minor" -ge 9 ] || { echo "python3 version: FAILED (need >=3.9, got $python3_version)"; exit 1; }
 
 echo "== smoke build"

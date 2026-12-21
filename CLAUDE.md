@@ -287,8 +287,8 @@ The following operations should be discussed before executing:
       changes `.github/workflows/claude-code-review.yml`. The action skips its own review there,
       so the owner reads it and merges it by hand. (Owner ruling 2026-10-27.) The `main`
       ruleset ("Repo standard", applied 2026-11-20) enforces all of this with no bypass.
-    - The fleet's backlog-only direct commit (owner ruling 2026-11-19) needs a store lint to
-      pass first. The pinned backlog.md 1.55.3 has none, so here backlog changes go by PR too.
+    - The one other exception (owner ruling 2026-11-19): a push that touches only `backlog/` may
+      go straight to `main` once `backlog-lint` passes (`.github/change-class.toml`).
     - Commits are allowed but discuss significant changes first
     - One sanctioned `git reset --hard`: the delegation skill's step-0 base self-heal,
       run by a worker in its own `.claude/worktrees/` agent worktree under that block's

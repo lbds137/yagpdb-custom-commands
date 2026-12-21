@@ -96,11 +96,11 @@ test_template() {
     local asks_for_args=false
     local prints_usage=false
     local usage=""
-    if [[ $exit_code -ne 0 ]] && echo "$plain" | grep -q 'executing "yagtest" at <parseArgs'; then
+    if [[ $exit_code -ne 0 ]] && grep -q 'executing "yagtest" at <parseArgs' <<< "$plain"; then
         asks_for_args=true
         prints_usage=true
         usage=$(echo "$plain" | awk '/^Execution Error:/{on=1; next} /^Hint:/{exit} on')
-    elif [[ $exit_code -eq 0 ]] && echo "$plain" | grep -q '^Usage:'; then
+    elif [[ $exit_code -eq 0 ]] && grep -q '^Usage:' <<< "$plain"; then
         prints_usage=true
         usage="$plain"
     fi
