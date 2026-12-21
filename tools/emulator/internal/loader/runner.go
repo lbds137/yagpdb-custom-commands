@@ -429,7 +429,11 @@ func setTriggerMessage(tc *TestCase, source string, ctx *runtime.ExecutionContex
 			if err != nil {
 				return t, err
 			}
-			return t, ctx.SetInteractionSlash(t, def, c.Interaction.slash(), mode)
+			if err := ctx.SetInteractionSlash(t, def, c.Interaction.slash(), mode); err != nil {
+				return t, err
+			}
+			ctx.Interaction.Expired = c.Interaction.Expired
+			return t, nil
 		case "user_menu", "message_menu":
 			want := "User Context Menu"
 			if c.Interaction.Type == "message_menu" {

@@ -413,6 +413,8 @@ func (e *Engine) sendModal(modal interface{}) (interface{}, error) {
 
 	// CreateInteractionResponse: what Discord refuses
 	switch {
+	case ctx.Interaction.Expired && !ctx.Interaction.RespondedTo:
+		return "", ctx.discordRefuses(fn, errUnknownInteraction, expiredDetail)
 	case ctx.Interaction.RespondedTo && ctx.Interaction.Deferred:
 		return "", ctx.discordRefuses(fn, errAlreadyAcked,
 			fmt.Sprintf("the interaction was deferred (Defer mode: `%s`), which is its response, "+

@@ -274,6 +274,38 @@ func slashCtxNoOptions(t *testing.T, mode DeferMode) *ExecutionContext {
 	return ctx
 }
 
+// TestExpiredInteractionRefusesTheFirstResponse pins the closed 3-second window: each way
+// to answer first is Discord's 10062, records nothing and leaves RespondedTo false
+// (context_interactions.go:336-344), so a later editResponse has no original to edit.
+func TestExpiredInteractionRefusesTheFirstResponse(t *testing.T) {
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	ctx.Strict, ctx.Interaction.Expired = true, true
+	e := NewEngine(ctx)
+	if _, err := e.sendResponse("sendResponse", true, false, nil, "ack"); err == nil ||
+		err.Error() != errUnknownInteraction.Error() {
+		t.Errorf("sendResponse: %v", err)
+	}
+	if _, err := e.editResponse("editResponse", true, nil, 0, "x"); err == nil ||
+		err.Error() != errUnknownMessage.Error() {
+		t.Errorf("editResponse after the failed ack: %v", err)
+	}
+	if ctx.Interaction.RespondedTo || len(ctx.InteractionResponses) != 0 || len(ctx.SentMessages) != 0 {
+		t.Errorf("a refused response left a trace: %+v / %+v", ctx.InteractionResponses, ctx.SentMessages)
+	}
+
+	lenient := slashCtxNoOptions(t, DeferModeNone)
+	lenient.Interaction.Expired = true
+	if _, err := NewEngine(lenient).sendResponse("sendResponse", true, false, nil, "ack"); err != nil ||
+		len(kinds(lenient, KindLimit)) != 1 {
+		t.Errorf("lenient: err %v, warnings %q", err, kinds(lenient, KindLimit))
+	}
+	lenient.respondWithOutput("printed")
+	if w := kinds(lenient, KindResponse); len(w) != 1 || !strings.Contains(w[0], "10062") ||
+		len(lenient.InteractionResponses) != 0 {
+		t.Errorf("printed output: warnings %q, responses %+v", w, lenient.InteractionResponses)
+	}
+}
+
 // ackWithEmbed is a first response carrying an embed, as a slash command's ack might.
 const ackWithEmbed = `{{ sendResponse nil (complexMessage "content" "Working…" "ephemeral" true
 	"embed" (cembed "title" "Hold on")) }}`

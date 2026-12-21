@@ -218,6 +218,11 @@ type CustomCommandInteraction struct {
 	RespondedTo bool
 	Deferred    bool
 
+	// Expired is the emulator's own (YAGPDB has no such field): Discord's 3-second window
+	// for the initial response is gone, so the first response fails with 10062 and leaves
+	// RespondedTo false (context_interactions.go:336-344).
+	Expired bool
+
 	// Responses is the emulator's own bookkeeping (YAGPDB has no such field): each
 	// message the interaction's answers created, its original response and every
 	// followup, as the latest edit left it. It rides the one pointer shared with execCC

@@ -67,6 +67,21 @@ tests:
       exec_data: { a: 1 }
       interaction: { type: slash, delayed: true }
 `, "can't be combined with args"},
+		{"expired on a delayed run", `
+tests:
+  - name: x
+    template_source: "x"
+    context:
+      exec_data: { a: 1 }
+      interaction: { type: slash, delayed: true, expired: true }
+`, "expired is only for a slash command's own run"},
+		{"expired on a component", `
+tests:
+  - name: x
+    template_source: "x"
+    context:
+      interaction: { type: component, custom_id: a, message_id: 1, expired: true }
+`, "expired is only for a slash command's own run"},
 	}
 	for i, c := range cases {
 		err := load("d"+string(rune('a'+i))+".yaml", c.src)
