@@ -1,6 +1,6 @@
 # YAGPDB Custom Commands - Development Tools
 
-.PHONY: help lint lint-verbose build-emulator build-yagmin clean test test-verbose test-race update-snapshots prune-snapshots test-go watch ci test-templates changed-since-deploy mark-deployed deploy-manifest test-deploy config-sync vendor-drift minify minify-check test-minified
+.PHONY: help lint lint-shell lint-verbose build-emulator build-yagmin clean test test-verbose test-race update-snapshots prune-snapshots test-go watch ci test-templates changed-since-deploy mark-deployed deploy-manifest test-deploy config-sync vendor-drift minify minify-check test-minified
 
 LINTER := python3 tools/linter/yagpdb_lint.py
 YAGTEST_FLAGS := -schema db_schema.yaml
@@ -18,9 +18,21 @@ build-emulator: ## Build the template emulator/test runner
 build-yagmin: ## Build the yagmin CLI (minify/prove tooling)
 	@cd tools/emulator && go build -o ../../bin/yagmin ./cmd/yagmin
 
-lint: ## Run linter on all .gohtml commands
+lint: lint-shell ## Run linter on all .gohtml commands, and shellcheck
 	@echo "🔍 Running linter..."
 	@$(LINTER) --dir .
+
+# GitHub's runner ships shellcheck, so there a missing one fails; elsewhere it is a visible skip.
+# Probed by running it: a mise shim with no version set exists but fails.
+lint-shell: ## Run shellcheck on every tracked .sh file (warnings and errors)
+	@if shellcheck --version >/dev/null 2>&1; then \
+		echo "🔍 Running shellcheck..."; \
+		git ls-files -z '*.sh' | xargs -0 shellcheck -S warning; \
+	elif [ -n "$$GITHUB_ACTIONS" ]; then \
+		echo "❌ shellcheck is missing on the CI runner"; exit 1; \
+	else \
+		echo "⚠️  shellcheck SKIPPED: not installed (run: mise x shellcheck -- make lint-shell)"; \
+	fi
 
 lint-verbose: ## Run linter with verbose output
 	@echo "🔍 Running linter (verbose)..."
@@ -143,6 +155,7 @@ test-deploy: build-yagmin ## Node parity tests for deploy.js + the panel.json/ma
 	@python3 scripts/deploy_manifest_test.py
 	@python3 scripts/test_changed_since_deploy.py
 	@python3 scripts/gen_config_sync_test.py
+	@python3 scripts/cloud_setup_test.py
 	@python3 scripts/gen-config-sync.py --check
 
 config-sync: ## Regenerate commands/plumbing/config_sync.gohtml from deploy/panel.json
