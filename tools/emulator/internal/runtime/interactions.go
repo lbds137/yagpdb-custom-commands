@@ -540,7 +540,7 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 	}
 	content, embeds, components := change.Content, change.Embeds, change.Components
 	var unknown string
-	var target *types.CtxMessage
+	clicked := false // the original is the clicked message; it changes only once the checks pass
 	if prev := interactionState(in, id); prev != nil {
 		// the message as the latest edit left it, whichever run sent it
 		id, ephemeral = prev.MessageID, prev.Ephemeral
@@ -549,16 +549,15 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 		unknown = fmt.Sprintf("followup %d", id)
 	} else if in.Deferred && e.ctx.deferMode == DeferModeUpdate && in.Message != nil {
 		// under Update Message Response the original IS the clicked message
-		in.Deferred = false
+		clicked = true
 		content, embeds, components = overlayEdit(change, in.Message.Content,
 			types.EmbedMaps(in.Message.Embeds), in.Message.Components)
-		target = e.ctx.editComponentMessage(content, embeds, components)
-	} else if !in.RespondedTo {
+	} else if !in.RespondedTo || e.ctx.deferralFailed() {
+		// never answered, or by a deferral that never reached Discord (INF, as sendResponse)
 		unknown = "response"
 	} else if in.Deferred {
 		// the "thinking..." message: ephemeral only under the Ephemeral deferral, as
 		// respondWithOutput's deferred edit reads it
-		in.Deferred = false
 		ephemeral = e.ctx.deferMode == DeferModeEphemeral
 	}
 	// else: an original no run recorded (a deferral, or the delayed shape): the payload
@@ -577,7 +576,10 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 	if refused, err := e.ctx.checkComponents(fn, components); refused {
 		return "", err
 	}
-	if target == nil {
+	var target *types.CtxMessage
+	if clicked {
+		target = e.ctx.editComponentMessage(content, embeds, components)
+	} else {
 		if known := e.ctx.knownMessage(e.ctx.ChannelID, id); known != nil {
 			// a public one is in the channel, where getMessage reads it
 			known.Content, known.Embeds, known.Components = content, types.EmbedStructs(embeds), components
@@ -590,7 +592,7 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 	rememberInteractionMessage(in, original, types.InteractionMessageState{MessageID: target.ID,
 		Ephemeral: ephemeral, Content: content, Embeds: embeds, Components: components})
 	if original {
-		in.RespondedTo = true
+		in.RespondedTo, in.Deferred = true, false // :210-213, on success only
 	}
 	return "", nil
 }
@@ -629,7 +631,8 @@ func rememberInteractionMessage(in *types.CustomCommandInteraction, original boo
 }
 
 // overlayEdit is the message after a WebhookParams edit (editResponse): an empty content
-// and nil embeds or components leave the message's, as the wire leaves them out.
+// and nil embeds or components leave the message's, as the wire leaves them out. Not
+// editMessage's rule (engine.go): a MessageEdit always sends its content, so "" clears it.
 func overlayEdit(change *types.MessageSend, content string,
 	embeds []interface{}, components []types.TopLevelComponent) (string, []interface{}, []types.TopLevelComponent) {
 	if change.Content != "" {

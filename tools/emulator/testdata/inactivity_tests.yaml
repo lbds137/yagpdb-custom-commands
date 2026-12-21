@@ -290,6 +290,20 @@ tests:
           embed_contains: "isn't marked inactive (no Inactive role, or they also have the Active role), so they can't be pruned."
           components_contains: '"disabled": true'
 
+  - name: "inactivity_prune_pick: the /staff path's non-staff refusal replaces the router's ack"
+    template: "../../../commands/members/inactivity_prune_pick.gohtml"
+    context:
+      user: { id: 800000000000000001, username: "Member", roles: [555555555555555555] }
+      member_roles: { 700000000000000001: [444444444444444444] }
+      exec_data: { User: 700000000000000001, Spawner: 600000000000000001 }
+      interaction: { type: slash, delayed: true, responded_to: true }
+    assertions:
+      execs: []
+      sent_messages: []
+      interaction_responses:
+        # the original is another run's, so its visibility is unknown here
+        - { kind: edit, content_contains: "⚠️ Only staff can prune members." }
+
   - name: "inactivity_prune_pick: a non-staff click is refused ephemerally"
     template: "../../../commands/members/inactivity_prune_pick.gohtml"
     context:
