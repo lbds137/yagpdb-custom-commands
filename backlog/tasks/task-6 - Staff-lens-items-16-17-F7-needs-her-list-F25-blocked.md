@@ -1,27 +1,40 @@
 ---
 id: TASK-6
-title: 'Staff-lens items 16-17: F7 needs her list, F25 blocked'
-status: Deferred
+title: 'Bare /edit entry opens a menu of staff-editable settings (staff-lens F7)'
+status: To Do
 assignee: []
 created_date: '2026-11-19T21:55:00Z'
-updated_date: '2026-11-24T12:55:00Z'
+updated_date: '2026-12-21T23:55:00Z'
 labels:
-  - needs-lila
   - ux
 dependencies: []
+priority: medium
 ordinal: 6000
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-**Deferred — needs Lila.** Staff-lens audit leftovers: item 16 = F7 (needs her curated list of staff-editable entries), item 17 = F24 decided, F25 blocked. Audit: docs/design/staff-lens-audit.md (F1-F25). Items 1-15 shipped 2026-10-05 (deploy pending at the time; panel rows changed: /staff announce/prune/prune_date + delrep user1-5, /edit delete_rule/delete_entry).
+Staff-lens audit leftover: item 16 = F7 (the list is approved, see the notes). Audit: docs/design/staff-lens-audit.md (F1-F25). Items 1-15 shipped 2026-10-05 (deploy pending at the time; panel rows changed: /staff announce/prune/prune_date + delrep user1-5, /edit delete_rule/delete_entry).
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Needs Lila (action): supply the curated list of staff-editable DB entries (staff-lens audit item F7). Work for Lila, not a decision ask - refiled as an action during the prioritization pass, 2026-11-19.
+Was with Lila (answered below, 2026-12-21): supply the curated list of staff-editable DB entries (staff-lens audit item F7). Work for Lila, not a decision ask - refiled as an action during the prioritization pass, 2026-11-19.
 
 F25 promoted 2026-11-24 to TASK-46 (Lila 11-23 asked for choices menus); this task now holds only F7.
+
+List approved by Lila 2026-12-21 (AskUserQuestion, "Yes, as drafted"). The menu offers five
+entries, all in the `Inactivity Prune` section: `Opening Announcement`, `Closing Announcement`,
+`Reminder`, `Message Threshold`, `Minute Threshold`. Left out: everything in `Global` (admins
+only), roles and channels (/setup), rules (/edit rule), prune dates (/staff inactivity_date),
+staff roles and hiatus records, `Last Bump` and `Commands` (written automatically), and the
+gematria tables and directory exclusions (not text).
+
+Build: bare `/edit entry` posts an ephemeral select of the five (plain-word labels, section and
+name mapped in code), then the form with only the text field, prefilled. Needs one Message
+Component handler (a new panel command). The audit's "all sections" advanced select was not part
+of what she approved. Check first: `/edit entry` edits only string values, so confirm the live
+thresholds are stored as text.
 <!-- SECTION:NOTES:END -->
