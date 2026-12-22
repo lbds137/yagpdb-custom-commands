@@ -3,10 +3,12 @@ name: Claude Code Review
 
 # Needs the CLAUDE_CODE_OAUTH_TOKEN repo secret and the Claude GitHub App on the repo.
 # The action skips itself on the PR that adds or changes this file (it validates
-# against the default branch's copy), so that PR gets no review and a red check:
-# it is merged by hand. The automerge job below merges the owner's non-draft PRs
-# once the review passes and every other check is green, and Dependabot's PRs
-# (which get no review) once every other check is green.
+# against the default branch's copy), so that PR gets no review. Its check goes green
+# with a "Review skipped" notice, and the automerge job leaves it alone: it is merged
+# by hand after a fresh-context review. The automerge job below merges the owner's
+# other non-draft PRs once the review passes and every other check is green, and
+# Dependabot's PRs (which get no review) once every other check is green, unless
+# .github/required-statuses asks for more.
 #
 # The review lane comes from the CLAUDE_REVIEW_LANE Actions variable: auto (the
 # default) reviews on Anthropic and falls back to z.ai (glm-5.4) only when the
@@ -42,6 +44,10 @@ jobs:
       pull-requests: read
       issues: read
       id-token: write
+    # 'true' when this PR edits this file, so the check is green with no review behind it;
+    # 'false' when it doesn't. automerge requires 'false', so an unset output never merges.
+    outputs:
+      workflow_edit: ${{ steps.verify.outputs.workflow_edit }}
     env:
       # Hardened environment for the commands the review steps run.
       CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
@@ -135,10 +141,16 @@ jobs:
               gh api --paginate "repos/$REPO/$path?per_page=100" --jq ".[] | $keep"
             done
           } > .review-context/discussion.md
-          gh pr diff "$PR" --repo "$REPO" > .review-context/diff.patch || {
+          # gh refuses a diff that carries terminal escape bytes (a colour-golden fixture does)
+          # unless told to allow them; the bytes are then made visible so the reviewer reads them as text.
+          gh pr diff "$PR" --repo "$REPO" --allow-escape-sequences > .review-context/diff.raw || {
             echo "::error::The diff could not be fetched (an API error, or the PR is over GitHub's diff size limit). Re-run the job; if it is too large, review and merge it by hand."
             exit 1
           }
+          # Through a temp name, so a failing sed never leaves a truncated diff.patch to be reviewed.
+          sed 's/\x1b/<ESC>/g' .review-context/diff.raw > .review-context/diff.tmp
+          mv .review-context/diff.tmp .review-context/diff.patch
+          rm -f .review-context/diff.raw
           # Recent history of the changed files, from the API because the checkout holds one commit.
           {
             gh api "repos/$REPO/pulls/$PR/files?per_page=30" --jq '.[].filename' |
@@ -628,7 +640,8 @@ jobs:
       # the Authorization header below, not on x-api-key — so ANTHROPIC_API_KEY is a fixed
       # placeholder with no secret in it, there only to pass that check. Real auth rides
       # ANTHROPIC_CUSTOM_HEADERS; the token never appears anywhere else and is masked in logs.
-      # The --model pin resolves through ANTHROPIC_DEFAULT_OPUS_MODEL to glm-5.4. The prompt
+      # `--model opus` is an alias, resolved by ANTHROPIC_DEFAULT_OPUS_MODEL to glm-5.4; a full
+      # model id (the Anthropic lane's pin) would go to z.ai as written. The prompt
       # is the Anthropic lane's verbatim, plus the lane note the posted comment must carry.
       # The step runs on !cancelled() (always() is true under cancel-in-progress cancellation,
       # which would launch a full review of a superseded SHA) and only when the lane step
@@ -705,7 +718,7 @@ jobs:
           # slash anchors the path at the checkout root: a bare relative path is matched from the
           # shell's current directory, so a reviewer that had run `cd .review-context` had its Write
           # refused and posted nothing.
-          claude_args: '--model claude-opus-5-5 --tools "Bash,Read,Write,Grep,Glob" --allowed-tools "Bash(post-review),Edit(/.review-context/review.md)" --disallowed-tools "Bash(gh:*),WebFetch,WebSearch"'
+          claude_args: '--model opus --tools "Bash,Read,Write,Grep,Glob" --allowed-tools "Bash(post-review),Edit(/.review-context/review.md)" --disallowed-tools "Bash(gh:*),WebFetch,WebSearch"'
 
       - name: Show why the z.ai attempt failed
         if: ${{ !cancelled() && steps.claude-review-zai.outcome == 'failure' }}
@@ -780,8 +793,10 @@ jobs:
       # This job is the check auto-merge waits on, so it passes only on a posted review
       # whose verdict names this run's head commit: VERDICT: PASS <sha>. The action can
       # finish green having posted nothing, and a stale PASS for an earlier commit must
-      # not stand in for a review of this one.
+      # not stand in for a review of this one. The one exception is a PR that edits this
+      # file: no review can run on it, so it passes as a labelled skip, for a hand merge.
       - name: Verify the review passed
+        id: verify
         env:
           GH_TOKEN: ${{ github.token }}
           FILES: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100
@@ -808,12 +823,15 @@ jobs:
             else "unchanged" end' <<< "$files")
           case "$wf_state" in
             changed)
-              echo "::error::This PR changes the review workflow, so no review ran (the action skips itself). Merge it manually after reading it."
-              exit 1 ;;
+              echo "workflow_edit=true" >> "$GITHUB_OUTPUT"
+              msg="Review skipped: this PR edits the review workflow, so no review ran (the action skips itself). It is not merged automatically: merge it by hand after a fresh-context review."
+              echo "::notice::$msg"
+              echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+              exit 0 ;;
             truncated)
               echo "::error::PR file list hit the 3000-file API limit; cannot verify the review workflow is unchanged. Merge it manually after reading it."
               exit 1 ;;
-            unchanged) ;;
+            unchanged) echo "workflow_edit=false" >> "$GITHUB_OUTPUT" ;;
             *)
               echo "::error::Could not inspect the PR's changed files (got '$wf_state')."
               exit 1 ;;
@@ -850,8 +868,12 @@ jobs:
   # with GITHUB_TOKEN triggers no push workflows on the default branch; the post-merge
   # job below starts the ones a repo needs.
   #
+  # A PR that edits this file has a green check but no review, so it is never merged here:
+  # the owner arm needs workflow_edit to be exactly 'false' (unset holds too).
+  #
   # A Dependabot PR skips the review, so this job merges it on green checks alone (its action
-  # pin bumps to this file included: Dependabot only rewrites `uses:` versions). It also
+  # pin bumps to this file included: Dependabot only rewrites `uses:` versions), unless
+  # .github/required-statuses asks for more. It also
   # requires Dependabot to have triggered the run (github.actor keeps the original actor on a
   # re-run): if anyone else pushes to its branch, the PR waits for a hand merge. !cancelled()
   # replaces the implicit success() that would skip this job behind a skipped review.
@@ -865,7 +887,8 @@ jobs:
     if: >-
       !cancelled() && (
         (github.event.pull_request.user.login == github.repository_owner &&
-         needs.claude-review.result == 'success') ||
+         needs.claude-review.result == 'success' &&
+         needs.claude-review.outputs.workflow_edit == 'false') ||
         (github.event.pull_request.user.login == 'dependabot[bot]' &&
          github.actor == 'dependabot[bot]' && needs.claude-review.result == 'skipped'))
     runs-on: ubuntu-latest
@@ -882,10 +905,13 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       SHA: ${{ github.event.pull_request.head.sha }}
       RUN_ID: ${{ github.run_id }}
+      BASE: ${{ github.event.repository.default_branch }}
     # 'false' when the job ends green without merging (held, moved head). post-merge also
     # needs automerge's result to be success, so a red automerge never starts it.
     outputs:
       merged: ${{ steps.merge.outputs.merged || 'false' }}
+      post_merge: ${{ steps.list.outputs.post_merge }}
+      start: ${{ steps.list.outputs.start }}
     steps:
       - name: Read the live draft state
         id: live
@@ -929,6 +955,29 @@ jobs:
           # empty list before they do. The rule counts any workflow, so a repo whose only other
           # workflow is a trivial one still merges on it: CI coverage is the repo's job.
           own=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .workflow_id)
+          # Commit statuses the repo requires (.github/required-statuses, one name per line). The list
+          # is read from the default branch, so a PR cannot drop its own requirement. A status belongs
+          # to one commit, so a new push starts without one. Any token that can write to the repo can
+          # post one. No list file: nothing is required.
+          required=()
+          if out=$(gh api "repos/$REPO/contents/.github/required-statuses?ref=$BASE" --jq .content 2>&1); then
+            names=$(base64 -d <<< "$out")
+            while IFS= read -r name; do
+              name=${name//$'\r'/}
+              name=${name#"${name%%[![:space:]]*}"}
+              name=${name%"${name##*[![:space:]]}"}
+              case "$name" in ''|'#'*) continue ;; esac
+              required+=("$name")
+            done <<< "$names"
+            if [ "${#required[@]}" = 0 ]; then
+              echo "::error::.github/required-statuses on $BASE names no status; fix the list or delete the file."; exit 1
+            fi
+          else
+            case "$out" in
+              *"HTTP 404"*) ;;
+              *) echo "::error::Could not read .github/required-statuses: $out"; exit 1 ;;
+            esac
+          fi
           sleep 30
           for _ in $(seq 80); do
             wf=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100" --paginate --slurp | jq -r --argjson own "$own" '
@@ -938,11 +987,27 @@ jobs:
               [.[].check_runs[] | select(.name != "automerge" and .name != "claude-review" and .name != "post-merge")]
               | group_by([.app.id, .name]) | map(max_by(.id))
               | .[] | "\(.status) \(.conclusion) check \(.name)"')
-            status=$(gh api "repos/$REPO/commits/$SHA/status" --jq 'if .total_count == 0 then "none" else .state end')
+            combined=$(gh api "repos/$REPO/commits/$SHA/status?per_page=100")
+            status=$(jq -r 'if .total_count == 0 then "none" else .state end' <<< "$combined")
+            waiting=0
+            unmet=
+            for name in "${required[@]}"; do
+              state=$(jq -r --arg n "$name" 'first(.statuses[] | select(.context == $n) | .state) // "missing"' <<< "$combined")
+              case "$state" in
+                success) ;;
+                pending) waiting=1 ;;
+                failure|error) unmet="$unmet${unmet:+$'\n'}commit status $name: $state" ;;
+                missing)
+                  echo "::error::Not merging: the required commit status '$name' is missing on $SHA. Post it (.github/required-statuses says how), then re-run this job: gh run rerun $RUN_ID --failed -R $REPO"
+                  exit 1 ;;
+                *) echo "::error::Not merging: could not read the state of the required commit status '$name' (got '$state')."; exit 1 ;;
+              esac
+            done
             all=$(printf '%s\n%s\n' "$wf" "$checks" | grep . || true)
-            if [ -n "$all" ] && ! grep -qv '^completed ' <<< "$all" && [ "$status" != pending ]; then
+            if [ -n "$all" ] && ! grep -qv '^completed ' <<< "$all" && [ "$status" != pending ] && [ "$waiting" = 0 ]; then
               bad=$(grep -vE '^completed (success|skipped|neutral) ' <<< "$all" || true)
               case "$status" in failure|error) bad="$bad${bad:+$'\n'}commit status: $status" ;; esac
+              [ -z "$unmet" ] || bad="$bad${bad:+$'\n'}$unmet"
               if [ -n "$bad" ]; then
                 echo "::error::Not merging; these did not pass:"; echo "$bad"; exit 1
               fi
@@ -950,7 +1015,7 @@ jobs:
             fi
             sleep 30
           done
-          echo "::error::Checks still running (or none besides the review) after 40 minutes; merge by hand or re-run this job. A run stuck queued with no jobs may not be cancellable or rerunnable: push a commit (gh pr update-branch --rebase also works when the base branch has moved) to start fresh runs on a new head SHA."
+          echo "::error::Checks still running (or none besides the review) after 40 minutes; merge by hand or re-run this job. A run stuck queued with no jobs may not be cancellable or rerunnable: push a commit (gh pr update-branch --rebase also works when the base branch has moved) to start fresh runs on a new head SHA; the new head needs its required statuses again."
           exit 1
       - name: Merge
         id: merge
@@ -989,10 +1054,68 @@ jobs:
           else
             echo "::warning::Could not delete $HEAD_REF (already gone, or protected); delete it by hand if it remains."
           fi
+      # Each job is billed as a whole minute in a private repo, so post-merge starts only where
+      # it has a workflow to start. A list line may name paths after the file name; it then counts
+      # only when the PR changed one of them. This step decides, and hands the names on in `start`.
+      # If it can't read the list or the PR's files (a 404 list is a clear "none"), it sets
+      # nothing: post-merge then starts every line, or goes red if it can't read the list either.
+      - name: Pick the post-merge workflows
+        id: list
+        if: steps.merge.outputs.merged == 'true'
+        env:
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          if ! out=$(gh api "repos/$REPO/contents/.github/post-merge-workflows?ref=$BASE" --jq .content 2>&1); then
+            case "$out" in
+              *"HTTP 404"*) echo "post_merge=false" >> "$GITHUB_OUTPUT"; echo "No .github/post-merge-workflows here." ;;
+              *) echo "::warning::Could not read .github/post-merge-workflows: $out" ;;
+            esac
+            exit 0
+          fi
+          list=$(base64 -d <<< "$out") || exit 0
+          # Both names of a renamed file. GitHub lists at most 3000 files, so a full list may be cut.
+          if ! files=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[] | .filename, (.previous_filename // empty)' 2>&1) \
+              || [ "$(wc -l <<< "$files")" -ge 3000 ]; then
+            echo "::warning::Could not read all of the PR's files; starting every listed workflow."; exit 0
+          fi
+          start=
+          while read -ra words; do
+            wf=${words[0]:-}
+            case "$wf" in ''|'#'*) continue ;; esac
+            paths=()
+            for w in "${words[@]:1}"; do
+              case "$w" in '#'*) break ;; esac
+              paths+=("$w")
+            done
+            hit=
+            [ "${#paths[@]}" != 0 ] || hit=1
+            # A display name instead of a file name: hand it on, so post-merge goes red on it.
+            case "$wf" in *.yml|*.yaml) ;; *) hit=1 ;; esac
+            any='*'
+            for p in "${paths[@]}"; do
+              # Not supported, so the line starts: a missed deploy is worse than an extra run.
+              case "$p" in *[!A-Za-z0-9_./*-]*) echo "::warning::$wf: '$p' has a character this list does not support, so $wf starts."; hit=1; break ;; esac
+              # An unquoted $p is a pattern whose * crosses slashes. **/ may stand for no folder at all.
+              p=${p#./}; p=${p#/}; p=${p%/}; p=${p//'**/'/$any}
+              while IFS= read -r file; do
+                # shellcheck disable=SC2053
+                if [[ $file == $p || $file == $p/* ]]; then hit=1; break 2; fi
+              done <<< "$files"
+            done
+            if [ -n "$hit" ]; then start="$start${start:+ }$wf"; else echo "Not starting $wf: the PR changed none of ${paths[*]}."; fi
+          done <<< "${list//$'\r'/}"
+          if [ -n "$start" ]; then
+            echo "start=$start" >> "$GITHUB_OUTPUT"
+          else
+            echo "post_merge=false" >> "$GITHUB_OUTPUT"; echo "No post-merge workflow to start."
+          fi
 
   # A merge made with GITHUB_TOKEN starts no push workflows, but workflow_dispatch is exempt.
   # A repo that needs one after a merge (a Pages deploy, say) lists its file names, one per
-  # line, in .github/post-merge-workflows, and each needs a workflow_dispatch trigger. Its own
+  # line, in .github/post-merge-workflows, and each needs a workflow_dispatch trigger. Paths
+  # after a file name (`cache-warm.yml package-lock.json patches/**`) start it only when the PR
+  # changed one of them: a file, a folder, or a pattern whose * also crosses slashes. A path
+  # with any character but letters, digits and _ . - / * always starts the workflow. This is its own
   # job, so only this job holds actions: write. A red job here means the merge landed and the
   # listed workflow didn't start: run it by hand.
   post-merge:
@@ -1001,7 +1124,7 @@ jobs:
     # skipped, and the implicit success() would skip this job behind it. A PR merged into any
     # other branch left the default branch unchanged, so there is nothing to start. A live draft
     # ends automerge green without a merge, so merged=true is what says one landed.
-    if: ${{ !cancelled() && needs.automerge.result == 'success' && needs.automerge.outputs.merged == 'true' && github.event.pull_request.base.ref == github.event.repository.default_branch }}
+    if: ${{ !cancelled() && needs.automerge.result == 'success' && needs.automerge.outputs.merged == 'true' && needs.automerge.outputs.post_merge != 'false' && github.event.pull_request.base.ref == github.event.repository.default_branch }}
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -1010,6 +1133,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       BASE: ${{ github.event.repository.default_branch }}
+      # The names automerge picked; empty when it could not tell, and then every line starts.
+      START: ${{ needs.automerge.outputs.start }}
     steps:
       - name: Start the listed workflows
         run: |
@@ -1021,9 +1146,13 @@ jobs:
           fi
           names=$(base64 -d <<< "$out")
           rc=0
-          while read -r wf; do
+          seen=" "
+          while read -r wf _; do
             wf=${wf%$'\r'}
             case "$wf" in ''|'#'*) continue ;; esac
+            if [ -n "$START" ] && [[ " $START " != *" $wf "* ]]; then continue; fi
+            if [[ $seen == *" $wf "* ]]; then continue; fi
+            seen="$seen$wf "
             if gh workflow run "$wf" --repo "$REPO" --ref "$BASE" </dev/null; then
               echo "Started $wf."
             else
