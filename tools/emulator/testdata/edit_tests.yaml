@@ -5,9 +5,9 @@ name: "/edit: slash spawner, modal writer, danger-confirm deletes"
 # an Admin category, the Commands dict. The clock is frozen at 2026-01-02T15:04:05Z
 # (unix 1767366245), so every stamped custom_id and snapshot is exact; stale ids use
 # stamp 1750000000. Message 7 is the confirm the spawner sent, its buttons clicked.
-# Modal-field prefills (value/placeholder) aren't recorded by the engine, so the
-# prefill cases pin the modal's title/custom_id/fields; the confirm snapshots pin the
-# buttons (style danger, labels) in the components JSON.
+# The prefill cases pin the modal's title/custom_id/fields and each input's value and
+# placeholder (field_values, placeholders); the confirm snapshots pin the buttons (style
+# danger, labels) in the components JSON.
 defaults:
   user: { id: 111111111111111111, username: "Invoker" }
   channel: { id: 222222222222222222, name: "test-channel" }
@@ -59,7 +59,7 @@ tests:
     assertions:
       interaction_responses:
         - { kind: modal, title: "Edit rule 3", custom_id: "edit:rule:3:1767366245",
-            fields: ["rule_text"] }
+            fields: ["rule_text"], field_values: { rule_text: "be kind" } }
 
   - name: "edit rule: a missing rule opens a new-rule modal"
     template: "../../../commands/edit/edit_slash.gohtml"
@@ -70,7 +70,8 @@ tests:
     assertions:
       interaction_responses:
         - { kind: modal, title: "New rule 9 (doesn't exist yet)", custom_id: "edit:rule:9:1767366245",
-            fields: ["rule_text"] }
+            fields: ["rule_text"], field_values: { rule_text: "" },
+            placeholders: { rule_text: "new rule; type its text" } }
 
   - name: "edit rule: a non-string rule value opens a no-prefill modal"
     template: "../../../commands/edit/edit_slash.gohtml"
@@ -81,7 +82,8 @@ tests:
     assertions:
       interaction_responses:
         - { kind: modal, title: "Edit rule 4", custom_id: "edit:rule:4:1767366245",
-            fields: ["rule_text"] }
+            fields: ["rule_text"], field_values: { rule_text: "" },
+            placeholders: { rule_text: "current value isn't plain text; type a replacement" } }
 
   - name: "edit rule: a number under 1 is refused"
     template: "../../../commands/edit/edit_slash.gohtml"
@@ -142,7 +144,8 @@ tests:
     assertions:
       interaction_responses:
         - { kind: modal, title: "Edit entry", custom_id: "edit:entry:1767366245",
-            fields: ["category", "key", "value"] }
+            fields: ["category", "key", "value"],
+            field_values: { category: "Admin", key: "greeting", value: "hello" } }
 
   - name: "edit entry: an unknown key opens a blank form"
     template: "../../../commands/edit/edit_slash.gohtml"
@@ -154,7 +157,8 @@ tests:
     assertions:
       interaction_responses:
         - { kind: modal, title: "Edit entry", custom_id: "edit:entry:1767366245",
-            fields: ["category", "key", "value"] }
+            fields: ["category", "key", "value"],
+            field_values: { category: "Admin", key: "nowhere", value: "" } }
 
   - name: "edit entry: a list entry is refused ephemerally, no modal (F2)"
     template: "../../../commands/edit/edit_slash.gohtml"
@@ -203,7 +207,10 @@ tests:
     assertions:
       interaction_responses:
         - { kind: modal, title: "Edit entry", custom_id: "edit:entry:1767366245",
-            fields: ["category", "key", "value"] }
+            fields: ["category", "key", "value"],
+            field_values: { category: "", key: "", value: "" },
+            placeholders: { category: "e.g. Inactivity Prune", key: "e.g. Opening Announcement",
+                            value: "the new text" } }
 
   - name: "edit entry: create true opens the modal with the :new: custom_id"
     template: "../../../commands/edit/edit_slash.gohtml"
@@ -213,7 +220,8 @@ tests:
     assertions:
       interaction_responses:
         - { kind: modal, title: "Edit entry", custom_id: "edit:entry:new:1767366245",
-            fields: ["category", "key", "value"] }
+            fields: ["category", "key", "value"],
+            placeholders: { category: "a new or existing section" } }
 
   - name: "edit entry: create true with an existing category still opens the modal"
     template: "../../../commands/edit/edit_slash.gohtml"

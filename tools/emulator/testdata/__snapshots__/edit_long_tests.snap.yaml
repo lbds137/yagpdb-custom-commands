@@ -6,6 +6,8 @@
           custom_id: edit:rule:9:1767366245
           fields:
             - rule_text
+          placeholders:
+            rule_text: current text is too long for this box; type a replacement
     db:
         - user_id: 0
           key: Roles

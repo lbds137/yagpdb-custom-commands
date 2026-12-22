@@ -153,4 +153,50 @@ func TestModalNeedsAModalTrigger(t *testing.T) {
 	if res := r.RunTest(tc); len(res.Failures) != 1 {
 		t.Errorf("the custom_id is checked without its prefix: failures=%q", res.Failures)
 	}
+
+	// The prefills: a listed value or placeholder must equal its text ("" asserts none),
+	// and a listed ID must be one of the modal's fields
+	const prefilled = "{{/* Trigger type: `Message Component`\nTrigger: `^open$` */}}" +
+		`{{ sendModal (cmodal "title" "Edit" "custom_id" "edit:1" "fields" (cslice ` +
+		`(sdict "custom_id" "a" "value" "be kind") (sdict "custom_id" "b" "placeholder" "type here"))) }}`
+	pre := &TestCase{Name: "opens a prefilled modal", TemplateSource: prefilled,
+		Context: ContextDef{Interaction: click, Messages: messages}}
+	pre.applyDefaults()
+	values := func(m map[string]string) InteractionResponseCheck {
+		return InteractionResponseCheck{Kind: "modal", FieldValues: m}
+	}
+	placeholders := func(m map[string]string) InteractionResponseCheck {
+		return InteractionResponseCheck{Kind: "modal", Placeholders: m}
+	}
+	cases := []struct {
+		name         string
+		check        InteractionResponseCheck
+		wantFailures int
+		wantText     []string
+	}{
+		{"a right value passes", values(map[string]string{"a": "be kind"}), 0, nil},
+		{"a wrong value names field, want and got", values(map[string]string{"a": "nope"}), 1,
+			[]string{`field "a" value is "be kind", want "nope"`}},
+		{`"" on a prefilled field fails`, values(map[string]string{"a": ""}), 1,
+			[]string{`field "a" value is "be kind", want ""`}},
+		{`"" on an empty field passes`, values(map[string]string{"b": ""}), 0, nil},
+		{"an unknown field fails", values(map[string]string{"zz": ""}), 1,
+			[]string{`"zz"`, "isn't a field"}},
+		{"a right placeholder passes", placeholders(map[string]string{"b": "type here"}), 0, nil},
+		{"a wrong placeholder names field, want and got", placeholders(map[string]string{"b": "x"}), 1,
+			[]string{`field "b" placeholder is "type here", want "x"`}},
+	}
+	for _, c := range cases {
+		pre.Assertions.InteractionResponses = &[]InteractionResponseCheck{c.check}
+		failures := r.RunTest(pre).Failures
+		if len(failures) != c.wantFailures {
+			t.Errorf("%s: want %d failures, got %q", c.name, c.wantFailures, failures)
+			continue
+		}
+		for _, text := range c.wantText {
+			if len(failures) == 0 || !strings.Contains(failures[0], text) {
+				t.Errorf("%s: failure %q doesn't contain %q", c.name, failures, text)
+			}
+		}
+	}
 }

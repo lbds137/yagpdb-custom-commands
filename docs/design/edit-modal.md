@@ -250,9 +250,9 @@ One file, three CCs. Seeds mirror db_slash_tests.yaml's world (guild + Staff rol
 888888888, invoker 111…, second member 555…; staff tests use db_slash_tests'
 staff-context syntax). **Every id-pinning test sets `clock: 2026-01-02T15:04:05Z`**
 (unix 1767366245 — the emulator freezes `currentTime` and the db clock, so stamped
-custom_ids and snapshots are exact). The emulator records a modal response's shape
-only (kind/title/custom_id/field ids), so the prefill cases pin the modal's shape;
-value/placeholder assertions are a filed emulator gap (FUTURE_IMPROVEMENTS). Stale ids use stamp 1750000000. The
+custom_ids and snapshots are exact). The prefill cases pin each text input's
+value and placeholder (`field_values`, `placeholders`), so a prefill regression fails
+the suite. Stale ids use stamp 1750000000. The
 `templates-` prefix is added/stripped by the engine; yaml asserts bare ids.
 
 Spawner:

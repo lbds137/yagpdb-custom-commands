@@ -604,6 +604,11 @@ type InteractionResponseCheck struct {
 	Title    *string   `yaml:"title"`
 	CustomID *string   `yaml:"custom_id"`
 	Fields   *[]string `yaml:"fields"`
+	// FieldValues and Placeholders: each listed field ID must be one of the modal's fields
+	// and its prefilled value (placeholder) must equal the text exactly; "" asserts there
+	// is none. Fields not listed are not checked.
+	FieldValues  map[string]string `yaml:"field_values"`
+	Placeholders map[string]string `yaml:"placeholders"`
 }
 
 // ExecCheck matches an exec or execAdmin call; unset fields match anything.

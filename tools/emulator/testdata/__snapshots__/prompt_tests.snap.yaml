@@ -7,6 +7,8 @@
           fields:
             - prompt_title
             - prompt_body
+          placeholders:
+            prompt_title: 'The date is added for you, e.g. 2026-10-05: Your title'
     db:
         - user_id: 0
           key: Roles
@@ -32,6 +34,8 @@
           fields:
             - prompt_title
             - prompt_body
+          placeholders:
+            prompt_title: 'The date is added for you, e.g. 2026-10-05: Your title'
     db:
         - user_id: 0
           key: Roles

@@ -427,7 +427,9 @@ execCC child gets the bot's blank message (user entry) or the message used on.
 
 A modal is two runs, so test it as two tests. First the run that opens it (a click or a
 slash command): `sendModal` answers the interaction with the modal, recorded as
-`{ kind: modal, title, custom_id, fields: [ids in order] }` (IDs without `templates-`):
+`{ kind: modal, title, custom_id, fields: [ids in order] }` (IDs without `templates-`).
+`field_values` and `placeholders` check a text input's prefilled value and placeholder by ID
+(`""` asserts there is none; an ID the modal doesn't have fails):
 
 ```yaml
 - name: "Edit opens the modal"
@@ -437,7 +439,7 @@ slash command): `sendModal` answers the interaction with the modal, recorded as
     channel: { id: 9 }
     interaction: { type: component, custom_id: "edit:3", message_id: 7 }
   assertions:
-    interaction_responses: [{ kind: modal, title: "Edit rule 3", custom_id: "edit:rule:3", fields: ["rule_text"] }]
+    interaction_responses: [{ kind: modal, title: "Edit rule 3", custom_id: "edit:rule:3", fields: ["rule_text"], field_values: { rule_text: "be kind" } }]
 - name: "The submission saves it"
   template: "../../../commands/rules/rule_save.gohtml"   # illustrative: a Modal Submission command
   context:

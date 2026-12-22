@@ -130,8 +130,8 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "There is no section called `Ccc" }
 
-  # the engine records only a modal's shape, not its prefills, so this pins that a
-  # prefill over the input's 4000 max still opens the modal (the prefill is skipped)
+  # this pins that a prefill over the input's 4000 max still opens the modal, with the
+  # prefill skipped (field_values are "" for category and key)
   - name: "edit entry: a 4001-character category and key still open the modal"
     strict: true
     template: "../../../commands/edit/edit_slash.gohtml"
@@ -142,7 +142,7 @@ tests:
     assertions:
       interaction_responses:
         - { kind: modal, title: "Edit entry", custom_id: "edit:entry:new:1767366245",
-            fields: ["category", "key", "value"] }
+            fields: ["category", "key", "value"], field_values: { category: "", key: "" } }
 
   # ---------- edit_confirm: the removed title and the not-found message ----------
   - name: "confirm go: a 1100-character key can't push the removed title past 256"

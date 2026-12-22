@@ -176,6 +176,14 @@
             - category
             - key
             - value
+          field_values:
+            category: Admin
+            key: greeting
+            value: hello
+          placeholders:
+            category: e.g. Inactivity Prune
+            key: e.g. Opening Announcement
+            value: the new text
     db:
         - user_id: 0
           key: Admin
@@ -202,6 +210,13 @@
             - category
             - key
             - value
+          field_values:
+            category: Admin
+            key: nowhere
+          placeholders:
+            category: e.g. Inactivity Prune
+            key: e.g. Opening Announcement
+            value: the new text
     db:
         - user_id: 0
           key: Admin
@@ -228,6 +243,10 @@
             - category
             - key
             - value
+          placeholders:
+            category: e.g. Inactivity Prune
+            key: e.g. Opening Announcement
+            value: the new text
     db:
         - user_id: 0
           key: Admin
@@ -252,6 +271,8 @@
           custom_id: edit:rule:9:1767366245
           fields:
             - rule_text
+          placeholders:
+            rule_text: new rule; type its text
     db:
         - user_id: 0
           key: Admin
@@ -276,6 +297,8 @@
           custom_id: edit:rule:4:1767366245
           fields:
             - rule_text
+          placeholders:
+            rule_text: current value isn't plain text; type a replacement
     db:
         - user_id: 0
           key: Admin
@@ -300,6 +323,8 @@
           custom_id: edit:rule:3:1767366245
           fields:
             - rule_text
+          field_values:
+            rule_text: be kind
     db:
         - user_id: 0
           key: Admin

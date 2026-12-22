@@ -434,10 +434,24 @@ func (e *Engine) sendModal(modal interface{}) (interface{}, error) {
 		data = &types.InteractionResponseData{}
 	}
 	cID, _ := strings.CutPrefix(data.CustomID, TemplateCustomIDPrefix)
-	ctx.InteractionResponses = append(ctx.InteractionResponses, InteractionResponse{
-		Kind: ResponseModal, ChannelID: ctx.ChannelID, Title: data.Title, CustomID: cID,
-		Fields: modalFieldIDs(data.Components),
-	})
+	resp := InteractionResponse{Kind: ResponseModal, ChannelID: ctx.ChannelID, Title: data.Title, CustomID: cID,
+		Fields: []string{}}
+	for _, in := range modalTextInputs(data.Components) {
+		resp.Fields = append(resp.Fields, in.id)
+		if in.value != "" {
+			if resp.FieldValues == nil {
+				resp.FieldValues = map[string]string{}
+			}
+			resp.FieldValues[in.id] = in.value
+		}
+		if in.placeholder != "" {
+			if resp.Placeholders == nil {
+				resp.Placeholders = map[string]string{}
+			}
+			resp.Placeholders[in.id] = in.placeholder
+		}
+	}
+	ctx.InteractionResponses = append(ctx.InteractionResponses, resp)
 	ctx.Interaction.RespondedTo = true
 	return "", nil
 }
@@ -446,18 +460,34 @@ func (e *Engine) sendModal(modal interface{}) (interface{}, error) {
 // templates- prefix: cmodal's "fields" put each in an action row, a label wraps one.
 func modalFieldIDs(components []types.TopLevelComponent) []string {
 	ids := []string{}
+	for _, in := range modalTextInputs(components) {
+		ids = append(ids, in.id)
+	}
+	return ids
+}
+
+// modalTextInput is one of a modal's text inputs as the walk finds it: its custom ID
+// without the templates- prefix, its prefilled value and its placeholder.
+type modalTextInput struct {
+	id, value, placeholder string
+}
+
+// modalTextInputs is the one walk over a modal's components for its text inputs, in
+// order: the ones in an action row and the ones a label wraps.
+func modalTextInputs(components []types.TopLevelComponent) []modalTextInput {
+	inputs := []modalTextInput{}
 	add := func(c types.InteractiveComponent) {
-		var id string
-		switch t := c.(type) {
+		var t types.TextInput
+		switch v := c.(type) {
 		case types.TextInput:
-			id = t.CustomID
+			t = v
 		case *types.TextInput:
-			id = t.CustomID
+			t = *v
 		default:
 			return
 		}
-		id, _ = strings.CutPrefix(id, TemplateCustomIDPrefix)
-		ids = append(ids, id)
+		id, _ := strings.CutPrefix(t.CustomID, TemplateCustomIDPrefix)
+		inputs = append(inputs, modalTextInput{id: id, value: t.Value, placeholder: t.Placeholder})
 	}
 	for _, comp := range components {
 		switch t := comp.(type) {
@@ -475,7 +505,7 @@ func modalFieldIDs(components []types.TopLevelComponent) []string {
 			add(t.Component)
 		}
 	}
-	return ids
+	return inputs
 }
 
 // ModalTriggered reports whether the trigger runs the command on a modal submission
