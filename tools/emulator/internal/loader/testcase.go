@@ -597,11 +597,13 @@ type InteractionResponseCheck struct {
 	Ephemeral *bool  `yaml:"ephemeral"`
 	// Delay is a delete's delay, checked only on a delete (a set one on any other response fails)
 	Delay *Duration `yaml:"delay"`
-	// The message's checks, as a sent_messages entry has them
-	ContentContains    string `yaml:"content_contains"`
-	EmbedTitle         string `yaml:"embed_title"`
-	EmbedContains      string `yaml:"embed_contains"`
-	ComponentsContains string `yaml:"components_contains"`
+	// The message's checks, as a sent_messages entry has them. ContentEquals is exact ("" asserts
+	// empty content); a set one on a modal fails, since a modal has no content
+	ContentEquals      *string `yaml:"content_equals"`
+	ContentContains    string  `yaml:"content_contains"`
+	EmbedTitle         string  `yaml:"embed_title"`
+	EmbedContains      string  `yaml:"embed_contains"`
+	ComponentsContains string  `yaml:"components_contains"`
 	// A modal's checks (kind: modal): its title and custom ID exactly, and exactly its
 	// fields' custom IDs in order, all without the templates- prefix
 	Title    *string   `yaml:"title"`

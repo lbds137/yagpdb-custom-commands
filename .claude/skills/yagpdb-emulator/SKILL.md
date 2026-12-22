@@ -25,7 +25,7 @@ make prune-snapshots   # only remove the entries of renamed/deleted tests (make 
 ./bin/yagtest check commands/*/*.gohtml                   # parse + static warnings
 ./bin/yagtest test tools/emulator/testdata/db_tests.yaml tools/emulator/testdata/pings_tests.yaml  # several suites
 make test-templates                # smoke-run every command with no args on a bootstrapped DB (in make ci)
-./scripts/find-missing-functions.sh
+make analyze                       # yagtest check on every command: names each function the emulator doesn't model
 ```
 
 Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
@@ -177,8 +177,9 @@ Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
     # later); unset = any. The delayed half: see Delayed runs of a slash command
     interaction_responses: [{ kind: update, embed_contains: "Page 2" }, { kind: followup, ephemeral: true }]
     # exactly the run's answers to its interaction, in order ([] for none): kind =
-    # message|followup|deferred_edit|update|edit|followup_edit|modal, ephemeral, and
-    # content_contains/embed_title/embed_contains/components_contains as sent_messages has
+    # message|followup|deferred_edit|update|edit|followup_edit|delete|followup_delete|modal, ephemeral, and
+    # content_equals (exact; a message only, a modal has no content)/content_contains/
+    # embed_title/embed_contains/components_contains as sent_messages has
     # them (see Button and menu clicks); an edit is matched on the message as the edit
     # leaves it; a modal's title, custom_id (exact, no templates- prefix) and fields: [ids in order]
 ```
@@ -217,8 +218,7 @@ Copy YAGPDB's code rather than rewriting it (fetch its source with `vendor/updat
    (nil pointers for missing things, errors where YAGPDB errors).
 3. If YAGPDB limits it (`IncreaseCheckCallCounter` in its source), add it to
    `limitedFuncs` in `limits.go`.
-4. Update the IMPLEMENTED array in `scripts/find-missing-functions.sh`.
-5. After updating vendor/yagpdb, rerun `scripts/gen-yagpdb-funcs.sh` (function list for
+4. After updating vendor/yagpdb, rerun `scripts/gen-yagpdb-funcs.sh` (function list for
    hints), and see `internal/yagtemplate/README.md` to update the engine copy.
 
 ## Fidelity Notes
@@ -309,8 +309,13 @@ keys): its `sendResponse` takes the response and the caller's output becomes a
 followup, always, where YAGPDB's concurrent child would race (docs/FUTURE_IMPROVEMENTS.md).
 Responses land in `sent_messages` (`ephemeral: true` to assert it) or, for an update,
 `edited_messages`; snapshots list `interaction_responses:` and mark ephemeral messages.
-Not modelled yet: getResponse (deleteInteractionResponse is modelled, see Deleting an
-ack): docs/design/emulator-interactions.md. Modals: see Modals.
+Reading a response: `getResponse nil 0` returns the run's original response's message as
+the emulator recorded it (with its edits applied) and a nonzero ID that followup's message;
+`getResponse nil ID` with the original's own ID reads the original. A read records nothing
+and changes nothing. The token must be the run's own: a foreign token warns and returns
+nil. A read of a message the run never sent, or one a delete removed, is a refusal (an
+error with `-strict`, else a warning and nil). Foreign tokens: docs/design/emulator-interactions.md
+(e). Modals: see Modals.
 
 ## editResponse
 
@@ -332,7 +337,9 @@ its result instead of stacking a followup beside it. Record and assert it as kin
 The check matches the message as the edit leaves it: an empty content and nil embeds or
 components keep what the message had (the wire leaves them out), so a content-only edit
 of an ack with an embed changes the text alone. The edit keeps the original's visibility
-and also lands in `edited_messages`; the record of what was sent stays as sent. Limits:
+and also lands in `edited_messages`; the record of what was sent stays as sent. The
+original's own ID (the value `sendResponseRetID` returned for it) names the original:
+`editResponse nil ID msg` with that ID is an edit of the original, not a followup. Limits:
 a run that never responded has no original to edit (Discord's 10008: a warning, or an
 error with `-strict`/inside `{{try}}`), and in the delayed shape the ack isn't this
 run's, so its visibility is unknown there (`ephemeral:` unset matches; `true` fails) —
@@ -343,7 +350,8 @@ assert visibility in the router's own run instead.
 `deleteInteractionResponse nil 0 0` (vendor context_interactions.go:148-170, timing from
 context.go:1011-1037) removes the run's ORIGINAL response, the ack `/staff` leaves ("⏳ On
 it."); `nil 0` is the same with YAGPDB's default 10-second delay, and a nonzero message ID
-removes that followup. Record and assert it as kind `delete` (or `followup_delete`) with
+removes that followup, unless it is the original's own ID (the value `sendResponseRetID`
+returned for it), which removes the original. Record and assert it as kind `delete` (or `followup_delete`) with
 `delay: 0s`; the delay is checked only when the check sets it, and only on a delete. Put
 the delete in the same run that sends the followup, on the line after it: an execCC child
 runs concurrently in production, so a delete in the parent after the call races in a way

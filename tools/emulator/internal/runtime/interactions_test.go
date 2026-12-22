@@ -847,3 +847,304 @@ func TestDeleteInteractionResponseUnderADeferral(t *testing.T) {
 		t.Errorf("the output after a deferral's delete: %+v", msg.InteractionResponses)
 	}
 }
+
+// TestEditAndDeleteByTheOriginalsID pins the original's own ID (sendResponseRetID returns it,
+// context_interactions.go:348): an edit by it is an edit of the original and leaves
+// RespondedTo and Deferred alone (only msgID 0 clears Deferred); a delete by it is the
+// original's delete, after which msgID 0 finds the original deleted.
+func TestEditAndDeleteByTheOriginalsID(t *testing.T) {
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	e := NewEngine(ctx)
+	ackID, err := e.sendResponse("sendResponseRetID", true, true, nil, "Working…")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx.Interaction.Deferred = true // as a deferral leaves it: msgID 0 clears it, the ID doesn't
+	if _, err := e.editResponse("editResponse", true, nil, ackID, "By ID."); err != nil {
+		t.Fatalf("edit by the original's ID: %v", err)
+	}
+	last := ctx.InteractionResponses[len(ctx.InteractionResponses)-1]
+	if last.Kind != ResponseEdit || last.MessageID != ackID || last.Content != "By ID." {
+		t.Errorf("an edit by the original's ID is an edit of the original: %+v", last)
+	}
+	if !ctx.Interaction.Deferred {
+		t.Error("an edit by the original's ID leaves Deferred alone")
+	}
+
+	// msgID 0 finds the original the ID edit changed, and clears Deferred as its edit does
+	if _, err := e.editResponse("editResponse", true, nil, 0, "By 0."); err != nil {
+		t.Fatalf("edit by 0 after the ID edit: %v", err)
+	}
+	last = ctx.InteractionResponses[len(ctx.InteractionResponses)-1]
+	if last.Kind != ResponseEdit || last.MessageID != ackID || last.Content != "By 0." {
+		t.Errorf("msgID 0 finds the original the ID edit changed: %+v", last)
+	}
+	if ctx.Interaction.Deferred {
+		t.Error("an edit by 0 clears Deferred")
+	}
+
+	// a delete by the original's ID is the original's delete (kind delete), and with delay 0
+	// msgID 0 finds it deleted: the edit is refused
+	if _, err := e.deleteInteractionResponse(nil, ackID, 0); err != nil {
+		t.Fatalf("delete by the original's ID: %v", err)
+	}
+	last = ctx.InteractionResponses[len(ctx.InteractionResponses)-1]
+	if last.Kind != ResponseDelete || last.MessageID != ackID || last.Delay != 0 {
+		t.Errorf("a delete by the original's ID is the original's delete: %+v", last)
+	}
+	if !ctx.originalDeleted() {
+		t.Error("a delay-0 delete by the original's ID removes the original for msgID 0")
+	}
+	responses := len(ctx.InteractionResponses)
+	if _, err := e.editResponse("editResponse", true, nil, 0, "gone"); err != nil {
+		t.Fatalf("lenient edit of the deleted original: %v", err)
+	}
+	if w := kinds(ctx, KindLimit); len(w) != 1 || !strings.Contains(w[0], "has no response to edit") ||
+		len(ctx.InteractionResponses) != responses {
+		t.Errorf("an edit of the deleted original is refused with a warning: %q", w)
+	}
+}
+
+// TestGetResponseReadsTheOriginal: a visible and an ephemeral original, read by 0 and by its
+// ID, are the same message. A visible one is the channel's copy (getMessage's timestamp);
+// an ephemeral one is in no channel, so it's built from the state. After an edit, the read
+// is the edited message.
+func TestGetResponseReadsTheOriginal(t *testing.T) {
+	for _, ephemeral := range []bool{false, true} {
+		src := `{{ sendResponse nil "Visible." }}`
+		if ephemeral {
+			src = `{{ sendResponse nil (complexMessage "content" "Visible." "ephemeral" true) }}`
+		}
+		ctx := slashCtxNoOptions(t, DeferModeNone)
+		if out, err := run(t, ctx, src); err != nil || out != "" {
+			t.Fatalf("ephemeral %v: out %q err %v", ephemeral, out, err)
+		}
+		e := NewEngine(ctx)
+		id := ctx.InteractionResponses[0].MessageID
+		byZero, err := e.getResponse(nil, 0)
+		if err != nil || byZero == nil {
+			t.Fatalf("ephemeral %v: read by 0: %v / %v", ephemeral, byZero, err)
+		}
+		byID, err := e.getResponse(nil, id)
+		if err != nil || byID == nil || byID.ID != id || byID.Content != "Visible." ||
+			byZero.ID != id || byZero.Content != "Visible." || byZero.ChannelID != ctx.ChannelID ||
+			byZero.Author.ID != botUser.ID {
+			t.Errorf("ephemeral %v: the original by 0 %+v, by its ID %+v (%v)", ephemeral, byZero, byID, err)
+		}
+		if ephemeral {
+			if byZero.Timestamp == "" || e.getMessage(ctx.ChannelID, id) != nil {
+				t.Errorf("an ephemeral original isn't in the channel, and is built from the state: %+v", byZero)
+			}
+		} else if stored := e.getMessage(ctx.ChannelID, id); stored == nil || stored.Timestamp != byZero.Timestamp {
+			t.Errorf("a visible original keeps getMessage's timestamp: %+v vs %+v", byZero, stored)
+		}
+
+		if _, err := e.editResponse("editResponse", true, nil, 0, "Edited."); err != nil {
+			t.Fatalf("ephemeral %v: edit: %v", ephemeral, err)
+		}
+		if after, err := e.getResponse(nil, 0); err != nil || after == nil || after.Content != "Edited." {
+			t.Errorf("ephemeral %v: the read after an edit: %+v / %v", ephemeral, after, err)
+		}
+	}
+}
+
+// TestGetResponseReadsAFollowup: a followup is read by its ID, and the original by 0 is the
+// original still.
+func TestGetResponseReadsAFollowup(t *testing.T) {
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	e := NewEngine(ctx)
+	if _, err := e.sendResponse("sendResponse", true, false, nil, "ack"); err != nil {
+		t.Fatal(err)
+	}
+	followupID, err := e.sendResponse("sendResponseRetID", true, true, nil, "follow")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, err := e.getResponse(nil, followupID); err != nil || m == nil || m.ID != followupID || m.Content != "follow" {
+		t.Errorf("the followup by its ID: %+v / %v", m, err)
+	}
+	if m, err := e.getResponse(nil, 0); err != nil || m == nil || m.Content != "ack" {
+		t.Errorf("the original by 0 is still the original: %+v / %v", m, err)
+	}
+}
+
+// TestGetResponseInAnExecCCChild: an execCC child holds the caller's interaction, so it reads
+// the parent's ack by 0.
+func TestGetResponseInAnExecCCChild(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir+"/reader.gohtml", `{{ editResponse nil 0 (print "read: " (getResponse nil 0).Content) }}`)
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	ctx.TemplateBaseDir = dir
+	ctx.CommandIDMap = map[int64]string{7: "reader.gohtml"}
+	if out, err := run(t, ctx, ackWithEmbed+"\n{{ execCC 7 nil 0 nil }}"); err != nil || out != "" {
+		t.Fatalf("out %q err %v", out, err)
+	}
+	if last := ctx.InteractionResponses[len(ctx.InteractionResponses)-1]; last.Kind != ResponseEdit ||
+		last.Content != "read: Working…" {
+		t.Errorf("the child's read of the parent's ack: %+v", last)
+	}
+}
+
+// TestGetResponseCopyChangesNothing: the result is a fresh copy, so changing it leaves the
+// interaction's state and the channel's copy as they were.
+func TestGetResponseCopyChangesNothing(t *testing.T) {
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	// visible, so the channel holds a copy too (ackWithEmbed is ephemeral, which is in no channel)
+	visible := `{{ sendResponse nil (complexMessage "content" "Working…" "embed" (cembed "title" "Hold on")
+		"buttons" (cbutton "label" "Go" "custom_id" "go")) }}`
+	if out, err := run(t, ctx, visible); err != nil || out != "" {
+		t.Fatalf("out %q err %v", out, err)
+	}
+	e := NewEngine(ctx)
+	m, err := e.getResponse(nil, 0)
+	if err != nil || m == nil || len(m.Embeds) != 1 {
+		t.Fatalf("the read: %+v / %v", m, err)
+	}
+	m.Content = "changed"
+	m.Embeds[0].Title = "changed"
+	button := func(m *types.CtxMessage) *types.Button {
+		return m.Components[0].(*types.ActionsRow).Components[0].(*types.Button)
+	}
+	button(m).Label = "changed"
+	again, err := e.getResponse(nil, 0)
+	if err != nil || again.Content != "Working…" || again.Embeds[0].Title != "Hold on" || button(again).Label != "Go" {
+		t.Errorf("a changed read leaves the state alone: %+v / %v", again, err)
+	}
+	if known := ctx.knownMessage(ctx.ChannelID, m.ID); known == nil || known.Content != "Working…" ||
+		known.Embeds[0].Title != "Hold on" || button(known).Label != "Go" {
+		t.Errorf("a changed read leaves the channel's copy alone: %+v", known)
+	}
+}
+
+// TestGetResponseRecordsNothing: a read is no response, no edit and no deletion, and it leaves
+// RespondedTo and Deferred as they were.
+func TestGetResponseRecordsNothing(t *testing.T) {
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	e := NewEngine(ctx)
+	ackID, err := e.sendResponse("sendResponseRetID", true, true, nil, "Working…")
+	if err != nil {
+		t.Fatal(err)
+	}
+	responses, edits := len(ctx.InteractionResponses), len(ctx.EditedMessages)
+	for _, id := range []interface{}{0, ackID} {
+		if _, err := e.getResponse(nil, id); err != nil {
+			t.Fatalf("read %v: %v", id, err)
+		}
+	}
+	if len(ctx.InteractionResponses) != responses || len(ctx.EditedMessages) != edits ||
+		len(ctx.Deletions) != 0 || !ctx.Interaction.RespondedTo || ctx.Interaction.Deferred {
+		t.Errorf("a read records nothing: responses %+v, edited %+v", ctx.InteractionResponses, ctx.EditedMessages)
+	}
+}
+
+// TestGetResponseRefusals pins what Discord refuses: a deleted original, an original never
+// responded to, and an ID the interaction never had. Strict is an error; lenient is a warning
+// and a nil message.
+func TestGetResponseRefusals(t *testing.T) {
+	cases := []struct {
+		name   string
+		setup  func(*testing.T, *ExecutionContext)
+		id     interface{}
+		detail string
+	}{
+		{"deleted original", func(t *testing.T, ctx *ExecutionContext) {
+			if out, err := run(t, ctx, ackWithEmbed+"\n{{ deleteInteractionResponse nil 0 0 }}"); err != nil || out != "" {
+				t.Fatalf("setup: out %q err %v", out, err)
+			}
+		}, 0, "the interaction has no response to read"},
+		{"never responded", func(*testing.T, *ExecutionContext) {}, 0,
+			"the interaction has no response to read"},
+		{"unknown ID", func(t *testing.T, ctx *ExecutionContext) {
+			if out, err := run(t, ctx, ackWithEmbed); err != nil || out != "" {
+				t.Fatalf("setup: out %q err %v", out, err)
+			}
+		}, int64(987), "the interaction has no followup 987 to read"},
+	}
+	for _, c := range cases {
+		strict := slashCtxNoOptions(t, DeferModeNone)
+		strict.Strict = true
+		c.setup(t, strict)
+		if _, err := NewEngine(strict).getResponse(nil, c.id); err == nil ||
+			!strings.Contains(explain(err), c.detail) {
+			t.Errorf("%s, strict: %v / %s", c.name, err, explain(err))
+		}
+
+		lenient := slashCtxNoOptions(t, DeferModeNone)
+		c.setup(t, lenient)
+		if m, err := NewEngine(lenient).getResponse(nil, c.id); err != nil || m != nil {
+			t.Errorf("%s, lenient: want nil and no error, got %+v / %v", c.name, m, err)
+		} else if w := kinds(lenient, KindLimit); len(w) != 1 || !strings.Contains(w[0], c.detail) {
+			t.Errorf("%s, lenient: the warning %q", c.name, w)
+		}
+	}
+}
+
+// TestGetResponseUnderADeferralAndUnseen: under Update Message Response the original is the
+// clicked message; a responded-to original the run never saw has ID 0, empty content and a
+// warning that says so.
+func TestGetResponseUnderADeferralAndUnseen(t *testing.T) {
+	clicked := componentCtx(t, Trigger{Type: "Component", Text: "^pg:"}, "pg:1", DeferModeUpdate)
+	if m, err := NewEngine(clicked).getResponse(nil, 0); err != nil || m == nil || m.ID != 7 ||
+		m.Content != "page 1" || len(kinds(clicked, KindResponse)) != 0 {
+		t.Errorf("the clicked message under Update Message Response: %+v / %v", m, err)
+	}
+
+	unseen := slashCtxNoOptions(t, DeferModeNone)
+	unseen.Interaction.RespondedTo = true // the delayed shape: responded to, nothing recorded
+	m, err := NewEngine(unseen).getResponse(nil, 0)
+	if err != nil || m == nil || m.ID != 0 || m.Content != "" {
+		t.Errorf("an unseen original: %+v / %v", m, err)
+	}
+	if w := kinds(unseen, KindResponse); len(w) != 1 || !strings.Contains(w[0], "never saw") {
+		t.Errorf("an unseen original warns that it never saw the message: %q", w)
+	}
+}
+
+// TestGetResponseForeignTokenAndNoInteraction: another interaction's token warns and returns nil
+// (strict too); without an interaction, a nil or bad token is "invalid interaction token".
+func TestGetResponseForeignTokenAndNoInteraction(t *testing.T) {
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	ctx.Strict = true
+	if m, err := NewEngine(ctx).getResponse(interactionToken(12345), 0); err != nil || m != nil {
+		t.Errorf("a foreign token: %+v / %v", m, err)
+	} else if w := kinds(ctx, KindResponse); len(w) != 1 || !strings.Contains(w[0], "a read of another interaction's message isn't modelled") {
+		t.Errorf("a foreign token warns: %q", w)
+	}
+
+	plain := newCtx(false, true)
+	for _, token := range []interface{}{nil, "not base64!"} {
+		if _, err := NewEngine(plain).getResponse(token, 0); err == nil || err.Error() != "invalid interaction token" {
+			t.Errorf("no interaction, token %v: %v", token, err)
+		}
+	}
+}
+
+// TestGetResponseAPICap: at the api_call cap, strict is the cap's error; lenient warns, and the
+// read goes on as the other api_call-counted functions do (countAPICall).
+func TestGetResponseAPICap(t *testing.T) {
+	for _, strict := range []bool{true, false} {
+		ctx := slashCtxNoOptions(t, DeferModeNone)
+		ctx.Strict = strict
+		if out, err := run(t, ctx, ackWithEmbed); err != nil || out != "" {
+			t.Fatalf("ack: out %q err %v", out, err)
+		}
+		ctx.Counters["api_call"] = limitAPI.premium
+		m, err := NewEngine(ctx).getResponse(nil, 0)
+		if strict {
+			if err == nil || err.Error() != ErrTooManyAPICalls.Error() || m != nil {
+				t.Errorf("strict at the cap: %+v / %v", m, err)
+			}
+			continue
+		}
+		if err != nil || m == nil || len(kinds(ctx, KindLimit)) != 1 {
+			t.Errorf("lenient at the cap: %+v / %v, warnings %q", m, err, kinds(ctx, KindLimit))
+		}
+	}
+}
+
+// TestGetResponseIsInFunctionMap goes through the function map, as a template calls it.
+func TestGetResponseIsInFunctionMap(t *testing.T) {
+	if _, ok := NewEngine(newCtx(false, true)).BuildFuncMap()["getResponse"].(func(interface{}, interface{}) (*types.CtxMessage, error)); !ok {
+		t.Error("getResponse isn't in the function map with (token, msgID)")
+	}
+}

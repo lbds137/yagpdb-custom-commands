@@ -517,8 +517,11 @@ func (e *Engine) updateMessage(fn string, filterSpecialMentions bool,
 // editResponse is YAGPDB's tmplEditInteractionResponse (context_interactions.go:172-222):
 // a nil token is the run's interaction; msgID 0 edits the ORIGINAL response (the message
 // of its response or deferral) and, when that succeeds, the interaction counts as
-// responded to and no longer deferred (:210-213); any other ID edits that followup
-// (:214-215). It is the template layer's only way to replace an ack in place: nothing
+// responded to and no longer deferred (:210-213). Any other ID edits the message with that
+// ID (:214-215): a followup, or the original by its own ID, which sendResponseRetID returns
+// (INF: a by-ID edit of the original is the webhook endpoint's, not captured live). The
+// original's edit by ID is an edit kind, and leaves RespondedTo and Deferred alone. It is
+// the template layer's only way to replace an ack in place: nothing
 // there defers. The check order is the vendor's: no interaction, the api_call counter,
 // the token.
 //
@@ -555,25 +558,31 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 
 	change := parseMessageInput(msg)
 	in := e.ctx.Interaction
-	original := funcs.ToInt64(msgID) == 0
-	kind, ephemeral, id := ResponseEdit, false, funcs.ToInt64(msgID)
-	if !original {
-		kind = ResponseFollowupEdit
+	msgNum := funcs.ToInt64(msgID)
+	// original is the msgID 0 case, the only one that marks the interaction responded to
+	// and no longer deferred (:210-213). resolved is the message being the original, by 0 or
+	// by the original's own ID: its kind is edit, and it is the state that is remembered.
+	original := msgNum == 0
+	prev := interactionState(in, msgNum)
+	resolved := original || (prev != nil && prev.Original)
+	kind, ephemeral, id := ResponseFollowupEdit, false, msgNum
+	if resolved {
+		kind = ResponseEdit
 	}
 	content, embeds, components := change.Content, change.Embeds, change.Components
 	var unknown string
 	clicked := false // the original is the clicked message; it changes only once the checks pass
-	if prev := interactionState(in, id); prev != nil && prev.Deleted {
+	if prev != nil && prev.Deleted {
 		// a delete with delay 0 removed it (deleteInteractionResponse): nothing to edit
 		unknown = "response"
-		if !original {
+		if !resolved {
 			unknown = fmt.Sprintf("followup %d", id)
 		}
 	} else if prev != nil {
 		// the message as the latest edit left it, whichever run sent it
 		id, ephemeral = prev.MessageID, prev.Ephemeral
 		content, embeds, components = overlayEdit(change, prev.Content, prev.Embeds, prev.Components)
-	} else if !original {
+	} else if !resolved {
 		unknown = fmt.Sprintf("followup %d", id)
 	} else if in.Deferred && e.ctx.deferMode == DeferModeUpdate && in.Message != nil {
 		// under Update Message Response the original IS the clicked message
@@ -617,7 +626,7 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 			Embeds: types.EmbedStructs(embeds), Components: components}
 	}
 	e.ctx.recordInteractionEdit(kind, ephemeral, target)
-	rememberInteractionMessage(in, original, types.InteractionMessageState{MessageID: target.ID,
+	rememberInteractionMessage(in, resolved, types.InteractionMessageState{MessageID: target.ID,
 		Ephemeral: ephemeral, Content: content, Embeds: embeds, Components: components})
 	if original {
 		in.RespondedTo, in.Deferred = true, false // :210-213, on success only
@@ -629,7 +638,9 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 // (context_interactions.go:148-170), with the delete's timing from MaybeScheduledDeleteMessage
 // (context.go:1011-1037): the api_call count first, then the token (a nil one is the run's
 // interaction; no interaction, or an empty token, is "invalid interaction token"). msgID 0
-// deletes the ORIGINAL response, any other ID that followup. The delay is in seconds, 10 by
+// deletes the ORIGINAL response, any other ID the message with that ID: the original's own
+// ID is a delete of the original too (kind delete, INF as interactionState), a followup's is
+// a followup_delete. The delay is in seconds, 10 by
 // default, capped at 10 and floored at 0. YAGPDB drops Discord's error (the delete runs in a
 // goroutine), so a target that doesn't exist (never responded, a failed deferral, already
 // deleted, an unknown followup ID) is a warning with nothing recorded, under strict too.
@@ -662,11 +673,8 @@ func (e *Engine) deleteInteractionResponse(interactionToken, msgID interface{},
 
 	in := e.ctx.Interaction
 	id := funcs.ToInt64(msgID)
-	followup := id != 0
-	kind := ResponseDelete
 	var target types.InteractionMessageState
-	if followup {
-		kind = ResponseFollowupDelete
+	if id != 0 {
 		prev := interactionState(in, id)
 		if prev == nil {
 			e.ctx.Warn(KindResponse, "deleteInteractionResponse: followup %d isn't one of this "+
@@ -691,6 +699,11 @@ func (e *Engine) deleteInteractionResponse(interactionToken, msgID interface{},
 			target.Ephemeral = true
 		}
 	}
+	// the original, by 0 or by its own ID, is a delete; any other ID is a followup delete
+	kind := ResponseFollowupDelete
+	if target.Original {
+		kind = ResponseDelete
+	}
 	if target.Deleted {
 		e.ctx.Warn(KindResponse, "deleteInteractionResponse: message %d is already deleted, so "+
 			"nothing was deleted", target.MessageID)
@@ -703,9 +716,86 @@ func (e *Engine) deleteInteractionResponse(interactionToken, msgID interface{},
 	})
 	if delay == 0 {
 		target.Deleted = true
-		rememberInteractionMessage(in, !followup, target)
+		rememberInteractionMessage(in, target.Original, target)
 	}
 	return "", nil
+}
+
+// getResponse is YAGPDB's tmplGetResponse (context_interactions.go:233-254): the api_call
+// count first, then the token (a nil one is the run's interaction; no interaction, or an
+// empty token, is "invalid interaction token"). msgID 0 reads the ORIGINAL response, any
+// other ID the message with that ID, the original's own included (INF as interactionState).
+// A read records nothing: no InteractionResponse, no EditedMessage, and RespondedTo and
+// Deferred stay as they are. The result is a fresh copy, so changing it leaves the state
+// alone. A token of another interaction warns and returns nil, as sendResponse's does.
+func (e *Engine) getResponse(interactionToken, msgID interface{}) (*types.CtxMessage, error) {
+	if err := e.ctx.countAPICall("getResponse"); err != nil {
+		return nil, err
+	}
+	_, token := e.ctx.tokenArg(interactionToken)
+	if token == "" {
+		return nil, errInvalidToken
+	}
+	if e.ctx.Interaction == nil || token != e.ctx.Interaction.Token {
+		// design (e): as sendResponse's, there is no other interaction to read from
+		e.ctx.Warn(KindResponse, "getResponse: the token isn't this run's interaction's; a read of "+
+			"another interaction's message isn't modelled, so it returns nil")
+		return nil, nil
+	}
+
+	in := e.ctx.Interaction
+	id := funcs.ToInt64(msgID)
+	prev := interactionState(in, id)
+	if prev != nil && !prev.Deleted {
+		// the message as the latest edit left it, whichever run sent it
+		return e.responseMessage(prev.MessageID, prev.Content, prev.Embeds, prev.Components), nil
+	}
+	if prev != nil || id != 0 {
+		// deleted with delay 0, or a nonzero ID this interaction never had
+		detail := "the interaction has no response to read"
+		if id != 0 && (prev == nil || !prev.Original) {
+			detail = fmt.Sprintf("the interaction has no followup %d to read", id)
+		}
+		if err := e.ctx.discordRefuses("getResponse", errUnknownMessage, detail); err != nil {
+			return nil, err
+		}
+		return nil, nil
+	}
+	// the original, by 0, with no state: a response or deferral no run recorded
+	if !in.RespondedTo || e.ctx.deferralFailed() {
+		if err := e.ctx.discordRefuses("getResponse", errUnknownMessage,
+			"the interaction has no response to read"); err != nil {
+			return nil, err
+		}
+		return nil, nil
+	}
+	if in.Deferred && e.ctx.deferMode == DeferModeUpdate && in.Message != nil {
+		// under Update Message Response the original IS the clicked message
+		return copyMessage(in.Message), nil
+	}
+	// responded to, by a "thinking..." deferral or the delayed shape: the emulator never saw
+	// that message, so its ID and content are unknown
+	e.ctx.Warn(KindResponse, "getResponse: the emulator never saw this message (the interaction's "+
+		"original response or deferral, which no run of it recorded), so its ID and content are "+
+		"unknown: the result has ID 0 and empty content")
+	return &types.CtxMessage{ChannelID: e.ctx.ChannelID, GuildID: e.ctx.GuildID, Author: botUser}, nil
+}
+
+// responseMessage is a response's message as getResponse returns it: the channel's copy when
+// there is one (so its timestamps are getMessage's), else one built from the state at the
+// run's clock. Its content, embeds and components are the state's. The result is a fresh copy.
+// An ephemeral message is in no channel, so it's built from the state.
+func (e *Engine) responseMessage(id int64, content string, embeds []interface{},
+	components []types.TopLevelComponent) *types.CtxMessage {
+	msg := types.CtxMessage{ID: id, ChannelID: e.ctx.ChannelID, GuildID: e.ctx.GuildID,
+		Author: botUser, Timestamp: types.NewTimestamp(e.ctx.Now())}
+	if known := e.ctx.knownMessage(e.ctx.ChannelID, id); known != nil {
+		msg = *known
+	}
+	msg.Content = content
+	msg.Embeds = types.EmbedStructs(embeds)
+	msg.Components = components
+	return copyMessage(&msg)
 }
 
 // originalDeleted reports whether a delete with delay 0 removed the original response.
@@ -714,13 +804,15 @@ func (ctx *ExecutionContext) originalDeleted() bool {
 	return s != nil && s.Deleted
 }
 
-// interactionState is the interaction's message an editResponse with msgID changes: 0 is
-// its original response, any other ID that followup. Nil when no run of this interaction
-// recorded one.
+// interactionState is the interaction's message a response function with msgID names: 0 is
+// its original response; any other ID is the message with that MessageID, the original's
+// own ID included, which sendResponseRetID returns for the original (context_interactions.go:
+// 348). YAGPDB then calls the by-ID webhook endpoint, where `@original` names the same
+// message (INF: not captured live). Nil when no run of this interaction recorded one.
 func interactionState(in *types.CustomCommandInteraction, msgID int64) *types.InteractionMessageState {
 	for i := range in.Responses {
 		s := &in.Responses[i]
-		if (msgID == 0 && s.Original) || (msgID != 0 && !s.Original && s.MessageID == msgID) {
+		if (msgID == 0 && s.Original) || (msgID != 0 && s.MessageID == msgID) {
 			return s
 		}
 	}
@@ -730,7 +822,9 @@ func interactionState(in *types.CustomCommandInteraction, msgID int64) *types.In
 // rememberInteractionMessage records a message of the interaction's answers as it currently
 // stands: the original response replaces the original's earlier state, a followup the
 // state of the followup with its ID. It rides the interaction pointer, so the run that
-// sent a message and a run that edits it need not be the same.
+// sent a message and a run that edits it need not be the same. original is the message's
+// resolved flag, not "the msgID was 0": an edit or delete by the original's own ID passes
+// true, since it overwrites the original's state (the original's Original flag is set).
 func rememberInteractionMessage(in *types.CustomCommandInteraction, original bool,
 	state types.InteractionMessageState) {
 	state.Original = original

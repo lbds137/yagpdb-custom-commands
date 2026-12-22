@@ -1096,6 +1096,29 @@ tests:
         - channel_id: 99
           embed_contains: '**Stale**, oldest first — page 2 of 2\n<#500000016> — <t:1016:R>\n<#500000017> — <t:1017:R>'
 
+  # ExecData without DeleteAck, with a slash interaction (channel_activity's execCC from a slash
+  # run): the page is the interaction's one response and nothing is deleted. DeleteAck is what
+  # would delete it, and the caller didn't set it.
+  - name: "channel_activity_pager: ExecData without DeleteAck answers a slash and deletes nothing"
+    template_source: |
+      {{- /*
+        Trigger type: `Slash Command`
+        Trigger: `channelactivity`
+        Group: `Utility`
+        Slash description: `Test root`
+        Defer mode: `None`
+      */ -}}
+      {{ execCC 42 nil 0 (sdict "Bucket" "quiet" "Page" 1) }}
+    context:
+      clock: 2026-01-01T00:00:00Z
+      guild: *bucketGuild
+      interaction: { type: slash }
+    setup_db: *bucketDB
+    assertions:
+      interaction_responses:
+        - { kind: message, embed_contains: "**Quiet**, oldest first — page 1 of 1" }
+      edited_messages: []
+
   - name: "channel_activity_pager: ca:noop (the disabled page counter) rebuilds Stale page 1"
     template: "../../../commands/channels/channel_activity_pager.gohtml"
     context:

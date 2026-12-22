@@ -1024,8 +1024,12 @@ func checkInteractionResponses(responses []runtime.InteractionResponse, checks *
 		}
 		failures = append(failures, checkModalTexts(i, r, "field_values", "value", c.FieldValues, r.FieldValues)...)
 		failures = append(failures, checkModalTexts(i, r, "placeholders", "placeholder", c.Placeholders, r.Placeholders)...)
+		if c.ContentEquals != nil && r.Kind == runtime.ResponseModal {
+			failures = append(failures, fmt.Sprintf("interaction response %d: content_equals applies only to "+
+				"a message, and this response is a modal, which has no content: %s", i, r))
+		}
 		msg := runtime.SentMessage{ID: r.MessageID, ChannelID: r.ChannelID, Content: r.Content, Embeds: r.Embeds, Components: r.Components}
-		check := MessageCheck{ContentContains: c.ContentContains, EmbedTitle: c.EmbedTitle,
+		check := MessageCheck{ContentEquals: c.ContentEquals, ContentContains: c.ContentContains, EmbedTitle: c.EmbedTitle,
 			EmbedContains: c.EmbedContains, ComponentsContains: c.ComponentsContains}
 		for _, f := range (&Runner{}).checkMessages([]runtime.SentMessage{msg}, []MessageCheck{check}, "interaction response") {
 			failures = append(failures, fmt.Sprintf("interaction response %d: %s", i, f))

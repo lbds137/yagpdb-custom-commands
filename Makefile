@@ -96,8 +96,8 @@ test-minified: build-yagmin ## Equivalence proof: the whole YAML suite passes on
 	@cd tools/emulator && ../../bin/yagmin prove \
 		-commands ../../commands -testdata testdata -schema ../../db_schema.yaml
 
-analyze: ## Analyze templates for missing emulator functions
-	@./scripts/find-missing-functions.sh
+analyze: build-emulator ## Report template functions the emulator doesn't model (yagtest check)
+	@./bin/yagtest check commands/*/*.gohtml
 
 # Create bin directory if it doesn't exist
 bin:

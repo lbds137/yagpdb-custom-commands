@@ -165,9 +165,9 @@ the component's message in place. Snapshots gain `interaction_responses:` and
 
 ## (e) Left out (promote trigger)
 
-Foreign tokens for getResponse (a command stores a token). editResponse (TASK-50) and
-deleteInteractionResponse (TASK-55) are modelled for the run's own token only: a foreign
-token warns and changes nothing. Components V2 (components.go:863-977; a command uses is_components_v2); modal
+Foreign tokens. editResponse (TASK-50), deleteInteractionResponse (TASK-55) and getResponse
+(TASK-52) are modelled for the run's own token only: a foreign token warns and changes
+nothing (getResponse returns nil). Promote trigger: a command passes a non-nil token. Components V2 (components.go:863-977; a command uses is_components_v2); modal
 checkbox/radio/select fields (handle_component.go:384-420; a modal needs more than text
 inputs; unit 4 models clabel around a ctextInput only, and a clabel around a cmenu is
 an emulator error, never a silent pass); resolving menu `Values` beyond strings; the
@@ -195,5 +195,4 @@ common/templates/context_funcs.go:75; the emulator models that, with a warning.)
    menus. Unblocks /db, the context-menu entries, the picker commands.
 4. Modals (~500 lines): cmodal/CreateModal/CreateTextInput, sendModal, Modal trigger with
    .Values/.ModalValues, `interaction: {type: modal}`. Unblocks /edit.
-Units 3 and 4 are independent after 2; each updates scripts/find-missing-functions.sh
-and .claude/skills/yagpdb-emulator/SKILL.md.
+Units 3 and 4 are independent after 2; each updates .claude/skills/yagpdb-emulator/SKILL.md.
