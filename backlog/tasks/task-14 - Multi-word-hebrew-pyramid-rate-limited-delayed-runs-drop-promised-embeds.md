@@ -1,10 +1,10 @@
 ---
 id: TASK-14
 title: 'Multi-word /hebrew pyramid: rate-limited delayed runs drop promised embeds'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-11-19T21:56:00Z'
-updated_date: '2026-12-22T18:03:00Z'
+updated_date: '2026-12-22T19:30:00Z'
 labels:
   - commands
 dependencies: []
@@ -23,3 +23,9 @@ ordinal: 14000
 <!-- SECTION:NOTES:BEGIN -->
 Promoted by Lila 2026-12-22 (AskUserQuestion): start now, ahead of the live checks.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped in PR #75, deployed to main and rose 2026-12-22. Every word's pyramid runs at once through execCC, not as a delayed run, so the delayed-run limit no longer drops any. Live check pyr-1 is Lila's.
+<!-- SECTION:FINAL_SUMMARY:END -->

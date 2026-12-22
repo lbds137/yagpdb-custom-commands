@@ -1,10 +1,10 @@
 ---
 id: TASK-11
 title: 'Bootstrap slash path: router needs Commands.bootstrap on a fresh server'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-11-19T21:56:00Z'
-updated_date: '2026-12-22T18:03:00Z'
+updated_date: '2026-12-22T19:30:00Z'
 labels:
   - commands
 dependencies:
@@ -24,3 +24,9 @@ ordinal: 11000
 <!-- SECTION:NOTES:BEGIN -->
 Promoted by Lila 2026-12-22 (AskUserQuestion): start now, ahead of the live checks.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped in PR #75 (wording: PR #76), deployed to main and rose 2026-12-22. The router can't look the id up on a fresh server, so /staff bootstrap answers with the text command to type. The text trigger stays.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,10 +1,10 @@
 ---
 id: TASK-4
 title: 'channel_activity browse polish: first non-empty bucket + tracking-since'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-11-19T21:55:00Z'
-updated_date: '2026-12-22T18:03:00Z'
+updated_date: '2026-12-22T19:30:00Z'
 labels:
   - ux
 dependencies: []
@@ -23,3 +23,9 @@ ordinal: 4000
 <!-- SECTION:NOTES:BEGIN -->
 Promoted by Lila 2026-12-22 (AskUserQuestion): start now, ahead of the live checks.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped in PR #75 (legend at the 200-entry cap: PR #76), deployed to main 2026-12-22; the command isn't mapped on rose. The browse view opens on the first non-empty bucket, and the legend says when tracking began. Live check u5-act-2 is Lila's.
+<!-- SECTION:FINAL_SUMMARY:END -->
