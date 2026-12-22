@@ -46,6 +46,16 @@ tests:
           embed_title: "Glossary: Ásatrú"
           embed_contains: "https://thenighthouse.org/glossary/#asatru\""
 
+  # expired: a late answer posts nothing; its error would post publicly
+  - name: "define_slash: a late answer posts nothing"
+    template: "../../../commands/knowledge/define_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, options: { term: "Ásatrú" }, expired: true }
+    assertions:
+      sent_messages: []
+      interaction_responses: []
+
   - name: "define_slash: a multi-word term is hyphenated, with spaces trimmed"
     template: "../../../commands/knowledge/define_slash.gohtml"
     context:
@@ -109,3 +119,16 @@ tests:
     assertions:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "This command isn't set up on this server yet." }
+
+  # expired: the slash interaction's 3-second window is gone, so the first response fails
+  # with 10062. A late refusal must post nothing: a run that errors posts its error publicly.
+  - name: "define_slash: a late refusal posts nothing"
+    template: "../../../commands/knowledge/define_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, options: { term: "Ásatrú" }, expired: true }
+    command_status:
+      1: disabled
+    assertions:
+      sent_messages: []
+      interaction_responses: []

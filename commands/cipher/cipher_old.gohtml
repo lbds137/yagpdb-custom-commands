@@ -115,16 +115,24 @@
 			{{- end -}}
 			{{- $result = joinStr "" $result $out -}}
 		{{- end }}
-		{{ sendResponse nil (complexMessage
+		{{/* a late answer (10062, the 3-second window passed) is dropped quietly: an error
+			here would post publicly. Any other failure still surfaces. */}}
+		{{ $response := complexMessage
 			"embed" (cembed
 				"title" "OldCipher plaintext"
 				"description" $result
 				"footer" (sdict "text" "OldCipher (2009) — decode only; a toy, not secure")
 			)
 			"ephemeral" true
-		) }}
+		}}
+		{{ try }}{{ sendResponse nil $response }}
+		{{ catch }}
+			{{ if not (in (toString .Error) "10062") }}{{ sendResponse nil $response }}{{ end }}
+		{{ end }}
 	{{ end }}
 	{{ if $refusal }}
-		{{ sendResponse nil (complexMessage "content" $refusal "ephemeral" true) }}
+		{{/* in a silent try: a late refusal (10062) would post its error publicly */}}
+		{{ try }}{{ sendResponse nil (complexMessage "content" $refusal "ephemeral" true) }}
+		{{ catch }}{{ end }}
 	{{ end }}
 {{ end }}

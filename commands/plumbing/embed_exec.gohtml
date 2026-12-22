@@ -113,7 +113,13 @@
     {{ if .ExecData.DeleteResponse }}
         {{ $message.Set "ephemeral" true }}
     {{ end }}
-    {{ sendResponse nil (complexMessage $message) }}
+    {{/* a late answer (Discord 10062, the 3-second window passed) is dropped quietly: an
+      error here would post publicly. Any other failure still surfaces. */}}
+    {{ $response := complexMessage $message }}
+    {{ try }}{{ sendResponse nil $response }}
+    {{ catch }}
+        {{ if not (in (toString .Error) "10062") }}{{ sendResponse nil $response }}{{ end }}
+    {{ end }}
     {{/* DeleteAck: only for a caller whose root already sent an ack (a /staff followup, which
       the ack would otherwise stay up beside). For every other Respond caller this response
       IS the answer, and deleting it would delete the answer. */}}

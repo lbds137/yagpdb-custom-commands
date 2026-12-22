@@ -127,7 +127,15 @@
     {{- if $isClick -}}
         {{- updateMessage $msg -}}
     {{- else if .Interaction -}}
-        {{- sendResponse nil $msg -}}
+        {{- /* a late answer (10062, the 3-second window passed) is dropped quietly: an
+            error here would post publicly. Any other failure still surfaces. */ -}}
+        {{- try -}}
+            {{- sendResponse nil $msg -}}
+        {{- catch -}}
+            {{- if not (in (toString .Error) "10062") -}}
+                {{- sendResponse nil $msg -}}
+            {{- end -}}
+        {{- end -}}
     {{- else -}}
         {{- sendMessage nil $msg -}}
     {{- end -}}
@@ -206,7 +214,13 @@
     {{- if $isClick -}}
         {{- updateMessage $msg -}}
     {{- else if .Interaction -}}
-        {{- sendResponse nil $msg -}}
+        {{- try -}}
+            {{- sendResponse nil $msg -}}
+        {{- catch -}}
+            {{- if not (in (toString .Error) "10062") -}}
+                {{- sendResponse nil $msg -}}
+            {{- end -}}
+        {{- end -}}
     {{- else -}}
         {{- sendMessage nil $msg -}}
     {{- end -}}

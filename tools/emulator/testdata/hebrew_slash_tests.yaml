@@ -50,6 +50,16 @@ tests:
         - { embed_contains: "אמת" }
       scheduled_runs: []
 
+  # expired: a late answer posts nothing; its error would post publicly
+  - name: "hebrew_slash: a late answer posts nothing"
+    template: "../../../commands/hebrew/hebrew_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, subcommand: atbash, options: { text: "אמת" }, expired: true }
+    assertions:
+      sent_messages: []
+      interaction_responses: []
+
   - name: "hebrew_slash atbash: a multi-word text keeps its spacing and a sofit ends each word"
     template: "../../../commands/hebrew/hebrew_slash.gohtml"
     context:
@@ -348,3 +358,16 @@ tests:
     assertions:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "This command isn't set up on this server yet." }
+
+  # expired: the slash interaction's 3-second window is gone, so the first response fails
+  # with 10062. A late refusal must post nothing: a run that errors posts its error publicly.
+  - name: "hebrew_slash: a late refusal posts nothing"
+    template: "../../../commands/hebrew/hebrew_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, subcommand: atbash, options: { text: "אמת" }, expired: true }
+    command_status:
+      1: disabled
+    assertions:
+      sent_messages: []
+      interaction_responses: []
