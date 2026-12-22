@@ -1,14 +1,14 @@
 package runtime
 
 import (
-	template "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate"
+	template "github.com/lbds137/shamash/tools/emulator/internal/yagtemplate"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/schema"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/state"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
+	"github.com/lbds137/shamash/tools/emulator/internal/schema"
+	"github.com/lbds137/shamash/tools/emulator/internal/state"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
 )
 
 // q is a quoted template string of n characters.

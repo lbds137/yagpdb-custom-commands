@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/funcs"
-	yagstd "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagstd"
+	"github.com/lbds137/shamash/tools/emulator/internal/funcs"
+	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
 )
 
 // Reaction functions, copied from YAGPDB (common/templates/context_funcs.go): the call

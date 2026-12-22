@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/funcs"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
-	yagstd "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagstd"
-	template "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate"
+	"github.com/lbds137/shamash/tools/emulator/internal/funcs"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
+	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
+	template "github.com/lbds137/shamash/tools/emulator/internal/yagtemplate"
 )
 
 // Engine handles template parsing and execution with YAGPDB's template package

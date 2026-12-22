@@ -19,7 +19,7 @@ only); u5-pointer-3 failing (delays §2).
 
 ## 1. The seven router handlers (main)
 
-Dispatch table (staff_slash.gohtml:45-53): `roles`→staff_roles (80),
+Dispatch table (`$handlers` in staff_slash.gohtml): `roles`→staff_roles (80),
 `inactivity_announce`/`inactivity_prune`/`inactivity_date`→inactivity (40),
 `activity`→channel_activity (86), `rules`→rules (48),
 `bump_reset`→bump_reset (54), `delrep`→batch_delrep (76), `bootstrap`→bootstrap (78).

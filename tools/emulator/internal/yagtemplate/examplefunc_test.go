@@ -9,7 +9,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate"
+	"github.com/lbds137/shamash/tools/emulator/internal/yagtemplate"
 )
 
 // This example demonstrates a custom function to process template text.

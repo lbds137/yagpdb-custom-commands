@@ -15,11 +15,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/funcs"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/runtime"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/schema"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/state"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
+	"github.com/lbds137/shamash/tools/emulator/internal/funcs"
+	"github.com/lbds137/shamash/tools/emulator/internal/runtime"
+	"github.com/lbds137/shamash/tools/emulator/internal/schema"
+	"github.com/lbds137/shamash/tools/emulator/internal/state"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
 )
 
 // TestResult represents the result of running a single test.

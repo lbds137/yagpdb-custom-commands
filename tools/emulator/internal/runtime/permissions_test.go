@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
 )
 
 // A server for the permission math: guild 1 (@everyone is role 1), owner 900, channels 10

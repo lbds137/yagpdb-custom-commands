@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate/parse"
+	"github.com/lbds137/shamash/tools/emulator/internal/yagtemplate/parse"
 )
 
 // common holds the information shared by related templates.

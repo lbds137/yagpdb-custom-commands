@@ -15,7 +15,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate/parse"
+	"github.com/lbds137/shamash/tools/emulator/internal/yagtemplate/parse"
 )
 
 // maxExecDepth specifies the maximum stack depth of templates within

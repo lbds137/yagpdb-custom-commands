@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	yagstd "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagstd"
+	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
 )
 
 // SDict, Dict and Slice are YAGPDB's own container types (sdict, dict, cslice), with

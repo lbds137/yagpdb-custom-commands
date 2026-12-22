@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/funcs"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
+	"github.com/lbds137/shamash/tools/emulator/internal/funcs"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
 )
 
 // ErrTriggerMismatch is wrapped by the error SetTriggerMessage returns when msg doesn't

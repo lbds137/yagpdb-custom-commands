@@ -1,4 +1,4 @@
-# YAGPDB Custom Commands - Development Tools
+# Shamash - Development Tools
 
 .PHONY: help lint lint-shell lint-verbose build-emulator build-yagmin clean test test-verbose test-race update-snapshots prune-snapshots test-go watch ci test-templates changed-since-deploy mark-deployed deploy-manifest test-deploy config-sync vendor-drift minify minify-check test-minified
 

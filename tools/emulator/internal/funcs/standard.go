@@ -3,7 +3,7 @@ package funcs
 import (
 	"time"
 
-	yagstd "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagstd"
+	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
 )
 
 // Type Conversion Functions

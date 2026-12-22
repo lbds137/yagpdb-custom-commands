@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/funcs"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
-	yagstd "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagstd"
+	"github.com/lbds137/shamash/tools/emulator/internal/funcs"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
+	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
 )
 
 // The role functions follow YAGPDB's (common/templates/context_funcs.go). Each comes in

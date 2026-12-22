@@ -1,4 +1,4 @@
-# YAGPDB Custom Commands - Project Configuration
+# Shamash - Project Configuration
 
 @~/.claude/CLAUDE.md
 
@@ -280,15 +280,18 @@ after each fix. lotv deploys, panel deletes and live-check ticks stay the owner'
 The following operations should be discussed before executing:
 
 1. **Git Operations**
-    - Every change lands by PR, never straight to `main`: branch → push → PR. Open it as the
-      owner and not as a draft, because `automerge` only fires for those. The `claude-review`
-      job reviews it, and `automerge` rebase-merges once the review passes and `test` is green.
+    - Every change lands by PR, never straight to `main` (backlog-only pushes excepted, next
+      bullet): branch → push → PR. Open it as the owner and not as a draft, because
+      `automerge` only fires for those. The `claude-review` job reviews it, and `automerge` rebase-merges once the review passes and `test` is green.
       Never merge by hand: a hand merge skips the review gate. The one exception is a PR that
       changes `.github/workflows/claude-code-review.yml`. The action skips its own review there,
       so the owner reads it and merges it by hand. (Owner ruling 2026-10-27.) The `main`
-      ruleset ("Repo standard", applied 2026-11-20) enforces all of this with no bypass.
-    - The one other exception (owner ruling 2026-11-19): a push that touches only `backlog/` may
-      go straight to `main` once `backlog-lint` passes (`.github/change-class.toml`).
+      ruleset "Repo standard" requires the PR and both checks, but repo admins bypass it, and
+      sessions push as an admin: following this rule is on you. "Repo standard: history" (no
+      force-push, no deletion, linear history) has no bypass.
+    - Backlog-only exception (owner ruling 2026-11-19): a push that touches only `backlog/` may
+      go straight to `main` once you have run `backlog-lint` and it passes. The lane is declared
+      in `.github/change-class.toml`; no CI job runs `backlog-lint`.
     - Commits are allowed but discuss significant changes first
     - One sanctioned `git reset --hard`: the delegation skill's step-0 base self-heal,
       run by a worker in its own `.claude/worktrees/` agent worktree under that block's

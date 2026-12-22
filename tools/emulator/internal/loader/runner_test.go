@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/runtime"
+	"github.com/lbds137/shamash/tools/emulator/internal/runtime"
 )
 
 // msgChecks turns a possibly-nil slice into the pointer sent_messages/its callers now use:

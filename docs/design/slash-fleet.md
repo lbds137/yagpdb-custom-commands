@@ -346,17 +346,18 @@ disabled.
 | sub | option | type | required | description |
 |---|---|---|---|---|
 | roles | roles | string | — | staff role IDs or mentions (omit for the role picker) |
-| inactivity | action | string | ✓ | start, end, remind, date or prune |
-| · | date | string | — | the next prune date (for date) |
-| · | user | user | — | the member to review (for prune; omit for the picker) |
+| inactivity_announce | which | string | ✓ | start, end or remind |
+| inactivity_prune | user | user | — | the member to review (omit for the picker) |
+| inactivity_date | date | string | ✓ | the next prune date, as announcements should show it |
 | activity | — | | | channel activity, oldest first |
 | rules | from | integer | — | first rule to post |
 | · | to | integer | — | last rule to post |
 | bump_reset | — | | | clear the last bump time |
-| delrep | users | string | ✓ | user IDs or mentions, up to 5 |
+| delrep | user1 | user | ✓ | member whose reputation to clear |
+| · | user2 to user5 | user | — | up to four more members |
 | bootstrap | staff_role | role | — | the staff role (omit to keep the current one) |
 
-Renamed 2026-12-18 per Lila (inactivity_ prefix, AUQ): announce → inactivity_announce,
+Renamed per Lila (inactivity_ prefix, AUQ; approved 2026-12-18, built 2026-12-21): announce → inactivity_announce,
 prune → inactivity_prune, prune_date → inactivity_date. Option names are unchanged.
 
 Slash description: `Staff tools`.

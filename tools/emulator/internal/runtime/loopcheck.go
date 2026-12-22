@@ -2,8 +2,8 @@ package runtime
 
 import (
 	"fmt"
-	template "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate/parse"
+	template "github.com/lbds137/shamash/tools/emulator/internal/yagtemplate"
+	"github.com/lbds137/shamash/tools/emulator/internal/yagtemplate/parse"
 	"strings"
 )
 
