@@ -36,6 +36,19 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "This command isn't set up on this server yet." }
 
+  # expired: the slash interaction's 3-second window is gone, so the first response fails
+  # with 10062. A late refusal must post nothing: a run that errors posts its error publicly.
+  - name: "timestamp_slash: a late refusal posts nothing"
+    template: "../../../commands/general/timestamp_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, expired: true }
+    command_status:
+      1: group_disabled
+    assertions:
+      sent_messages: []
+      interaction_responses: []
+
   # config_sync is an Interval command: execCC to it errors as YAGPDB's does for a stale id
   - name: "timestamp_slash: an embed_exec id YAGPDB cannot execCC is an ephemeral refusal"
     template: "../../../commands/general/timestamp_slash.gohtml"
@@ -59,6 +72,16 @@ tests:
           ephemeral: false
           embed_title: "Timestamp Parser"
           embed_contains: "111111111111111111"
+
+  # expired: a late answer posts nothing; its error would post publicly
+  - name: "timestamp_slash: a late answer posts nothing"
+    template: "../../../commands/general/timestamp_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, expired: true }
+    assertions:
+      sent_messages: []
+      interaction_responses: []
 
   - name: "timestamp_slash: a bare snowflake decodes to its known time"
     template: "../../../commands/general/timestamp_slash.gohtml"

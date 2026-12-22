@@ -251,18 +251,21 @@
 {{ if .ExecData.Respond }}
   {{ $embedData.Set "Respond" true }}
   {{/* an interaction would go unanswered if embed_exec is missing or its execCC errors
-    (YAGPDB sends no response for a run that errors): refuse ephemerally instead */}}
+    (YAGPDB sends no response for a run that errors): refuse ephemerally instead. A late
+    refusal (10062) sits in a silent try: its error would post publicly */}}
   {{ if le $embed_exec 0 }}
-    {{ sendResponse nil (complexMessage
+    {{ try }}{{ sendResponse nil (complexMessage
       "content" "⚠️ This command isn't set up on this server yet."
       "ephemeral" true) }}
+    {{ catch }}{{ end }}
   {{ else }}
     {{ try }}
       {{ execCC $embed_exec $yagpdbChannelID 0 $embedData }}
     {{ catch }}
-      {{ sendResponse nil (complexMessage
+      {{ try }}{{ sendResponse nil (complexMessage
         "content" "⚠️ This command isn't set up on this server yet."
         "ephemeral" true) }}
+      {{ catch }}{{ end }}
     {{ end }}
   {{ end }}
 {{ else }}

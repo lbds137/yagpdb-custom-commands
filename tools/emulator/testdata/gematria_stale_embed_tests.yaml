@@ -64,3 +64,18 @@ tests:
     assertions:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "This command isn't set up on this server yet." }
+
+  # expired: gematria's own refusal is late, so it posts nothing (its silent try drops 10062)
+  - name: "gematria_slash: a late refusal posts nothing (a disabled embed_exec behind gematria)"
+    template: "../../../commands/gematria/gematria_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, options: { text: "א" }, expired: true }
+    command_map:
+      # a working embed_exec: only the declared status can make the execCC fail
+      2: "../../../commands/plumbing/embed_exec.gohtml"
+    command_status:
+      2: disabled
+    assertions:
+      sent_messages: []
+      interaction_responses: []

@@ -211,3 +211,59 @@ tests:
     assertions:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "The rules browse view isn't set up on this server yet." }
+
+  # expired: the slash interaction's 3-second window is gone, so the first response fails
+  # with 10062. A late answer or refusal must post nothing: a run that errors posts its
+  # error publicly.
+  - name: "rule_slash: a late answer posts nothing (a number, through embed_exec)"
+    template: "../../../commands/rules/rule_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, options: { number: 2 }, expired: true }
+    assertions:
+      sent_messages: []
+      interaction_responses: []
+
+  - name: "rule_slash: a late answer posts nothing (no number, through rules_pager)"
+    template: "../../../commands/rules/rule_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, expired: true }
+    assertions:
+      sent_messages: []
+      interaction_responses: []
+
+  - name: "rule_slash: a late answer posts nothing (an empty rulebook, through rules_pager)"
+    template: "../../../commands/rules/rule_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, expired: true }
+    setup_db:
+      - user_id: 0
+        key: "Rules"
+        value: {}
+    assertions:
+      sent_messages: []
+      interaction_responses: []
+
+  - name: "rule_slash: a late refusal posts nothing"
+    template: "../../../commands/rules/rule_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, options: { number: 2 }, expired: true }
+    command_status:
+      123: disabled
+    assertions:
+      sent_messages: []
+      interaction_responses: []
+
+  - name: "rule_slash: a late refusal posts nothing (a disabled rules_pager)"
+    template: "../../../commands/rules/rule_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, expired: true }
+    command_status:
+      130: disabled
+    assertions:
+      sent_messages: []
+      interaction_responses: []

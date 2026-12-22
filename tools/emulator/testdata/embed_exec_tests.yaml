@@ -245,3 +245,13 @@ tests:
       sent_messages:
         - { embed_title: "One" }
         - { embed_title: "Two", embed_contains: "y…" }
+
+  # only Discord's 10062 (a late interaction) is swallowed by the answer's try: any other
+  # failure of the first response still errors. No interaction here, so the token is invalid.
+  - name: "embed_exec: a Respond answer that fails for another reason still errors"
+    template: "../../../commands/plumbing/embed_exec.gohtml"
+    strict: true
+    context:
+      exec_data: { Respond: true, Title: "t", Description: "d" }
+    expected:
+      error_contains: "invalid interaction token"

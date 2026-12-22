@@ -342,13 +342,16 @@ Use /hebrew as a slash command: atbash, alefbet, pyramid or random
 			"ephemeral" true) }}
 	{{ else }}
 		{{/* an execCC error (a stale id, a disabled handler) would otherwise leave the
-			interaction unanswered: YAGPDB sends no response for a run that errors */}}
+			interaction unanswered: YAGPDB sends no response for a run that errors.
+			The refusal sits in a silent try: a late one (10062) would post its error
+			publicly */}}
 		{{ try }}
 			{{ execCC $gematria $channelID 0 $result }}
 		{{ catch }}
-			{{ sendResponse nil (complexMessage
+			{{ try }}{{ sendResponse nil (complexMessage
 				"content" "⚠️ This command isn't set up on this server yet."
 				"ephemeral" true) }}
+			{{ catch }}{{ end }}
 		{{ end }}
 	{{ end }}
 {{ end }}

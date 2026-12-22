@@ -408,6 +408,51 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "OldCipher isn't available right now." }
 
+  # expired: the slash interaction's 3-second window is gone, so the first response fails
+  # with 10062. A late answer or refusal must post nothing: a run that errors posts its
+  # error publicly.
+  - name: "cipher_slash: a late answer posts nothing (oldcipher decodes)"
+    template: "../../../commands/cipher/cipher_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, subcommand: oldcipher, options: { text: "Vcs kealb heuny dug\nlomsz mauo zqi gxsj ebg" }, expired: true }
+    setup_db:
+      - { user_id: 0, key: "Commands", value: { cipher_old: "1" } }
+    command_map:
+      1: "../../../commands/cipher/cipher_old.gohtml"
+    assertions:
+      sent_messages: []
+      interaction_responses: []
+
+  # "1234 ... !!" has no letters, so cipher_old refuses it: the refusal is its own late send
+  - name: "cipher_slash: a late answer posts nothing (oldcipher refuses the text)"
+    template: "../../../commands/cipher/cipher_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, subcommand: oldcipher, options: { text: "1234 ... !!" }, expired: true }
+    setup_db:
+      - { user_id: 0, key: "Commands", value: { cipher_old: "1" } }
+    command_map:
+      1: "../../../commands/cipher/cipher_old.gohtml"
+    assertions:
+      sent_messages: []
+      interaction_responses: []
+
+  - name: "cipher_slash: a late refusal posts nothing (a disabled cipher_old)"
+    template: "../../../commands/cipher/cipher_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash, subcommand: oldcipher, options: { text: "Vcs" }, expired: true }
+    setup_db:
+      - { user_id: 0, key: "Commands", value: { cipher_old: "1" } }
+    command_map:
+      1: "../../../commands/cipher/cipher_old.gohtml"
+    command_status:
+      1: disabled
+    assertions:
+      sent_messages: []
+      interaction_responses: []
+
   - name: "oldcipher: text over 2000 characters is an ephemeral refusal from the child"
     template: "../../../commands/cipher/cipher_slash.gohtml"
     context:
