@@ -456,16 +456,6 @@ func (e *Engine) sendModal(modal interface{}) (interface{}, error) {
 	return "", nil
 }
 
-// modalFieldIDs are the custom IDs of a modal's text inputs, in order, without the
-// templates- prefix: cmodal's "fields" put each in an action row, a label wraps one.
-func modalFieldIDs(components []types.TopLevelComponent) []string {
-	ids := []string{}
-	for _, in := range modalTextInputs(components) {
-		ids = append(ids, in.id)
-	}
-	return ids
-}
-
 // modalTextInput is one of a modal's text inputs as the walk finds it: its custom ID
 // without the templates- prefix, its prefilled value and its placeholder.
 type modalTextInput struct {

@@ -309,8 +309,8 @@ keys): its `sendResponse` takes the response and the caller's output becomes a
 followup, always, where YAGPDB's concurrent child would race (docs/FUTURE_IMPROVEMENTS.md).
 Responses land in `sent_messages` (`ephemeral: true` to assert it) or, for an update,
 `edited_messages`; snapshots list `interaction_responses:` and mark ephemeral messages.
-Not modelled yet: getResponse/deleteInteractionResponse:
-docs/design/emulator-interactions.md. Modals: see Modals.
+Not modelled yet: getResponse (deleteInteractionResponse is modelled, see Deleting an
+ack): docs/design/emulator-interactions.md. Modals: see Modals.
 
 ## editResponse
 
@@ -337,6 +337,21 @@ a run that never responded has no original to edit (Discord's 10008: a warning, 
 error with `-strict`/inside `{{try}}`), and in the delayed shape the ack isn't this
 run's, so its visibility is unknown there (`ephemeral:` unset matches; `true` fails) —
 assert visibility in the router's own run instead.
+
+## Deleting an ack
+
+`deleteInteractionResponse nil 0 0` (vendor context_interactions.go:148-170, timing from
+context.go:1011-1037) removes the run's ORIGINAL response, the ack `/staff` leaves ("⏳ On
+it."); `nil 0` is the same with YAGPDB's default 10-second delay, and a nonzero message ID
+removes that followup. Record and assert it as kind `delete` (or `followup_delete`) with
+`delay: 0s`; the delay is checked only when the check sets it, and only on a delete. Put
+the delete in the same run that sends the followup, on the line after it: an execCC child
+runs concurrently in production, so a delete in the parent after the call races in a way
+the emulator doesn't show. Limits: a delay of 0 leaves the message gone for the rest of
+the run (an `editResponse` of it is refused), a delayed one doesn't; a target that doesn't
+exist (never responded, a failed deferral, already deleted, an unknown followup ID) is a
+warning even with `-strict`, since YAGPDB drops Discord's error; a token of another
+interaction warns and deletes nothing; a missing token is `invalid interaction token`.
 
 ## Slash commands
 

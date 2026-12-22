@@ -150,6 +150,30 @@ tests:
         - { kind: message, ephemeral: true, embed_title: "Oops" }
       deletions: []
 
+  # DeleteAck: a root that acked (the /staff router's ack) and execCCs with Respond answers, then
+  # deletes its ack in the same run, after the answer: the one case where the answer is a followup
+  - name: "embed_exec DeleteAck: the root's ack is deleted beside the answer, in the same run"
+    template_source: |
+      {{- /*
+        Trigger type: `Slash Command`
+        Trigger: `probe`
+        Group: `Utility`
+        Slash description: `Probe`
+        Defer mode: `None`
+      */ -}}
+      {{ sendResponse nil (complexMessage "content" "⏳ On it." "ephemeral" true) }}
+      {{ execCC 1 .Channel.ID 0 (sdict "Respond" true "DeleteAck" true "Title" "Answer" "Description" "body") }}
+    command_map:
+      1: "../../../commands/plumbing/embed_exec.gohtml"
+    context:
+      interaction: { type: slash }
+    assertions:
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
+        - { kind: followup, ephemeral: false, embed_title: "Answer", embed_contains: "body" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
+      deletions: []
+
   - name: "embed_exec Respond: Components ride the interaction response"
     template_source: |
       {{- /*

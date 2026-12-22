@@ -49,7 +49,7 @@ IMPLEMENTED=(
     # Discord - Interaction responses
     "sendResponse" "sendResponseNoEscape" "sendResponseRetID" "sendResponseNoEscapeRetID"
     "updateMessage" "updateMessageNoEscape" "ephemeralResponse" "sendModal"
-    "editResponse" "editResponseNoEscape"
+    "editResponse" "editResponseNoEscape" "deleteInteractionResponse"
     # Mentions
     "mentionRoleID" "mentionRole" "mentionEveryone" "mentionHere"
     # Discord - Roles

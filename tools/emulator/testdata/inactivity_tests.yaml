@@ -200,6 +200,8 @@ tests:
     assertions:
       execs:
         - { line: 'kick 700000000000000001 "pruned due to inactivity"' }
+      interaction_responses:
+        - { kind: update, components_contains: "Pick a member to review" }
       sent_messages:
         - channel_id: 123456789012345678
           embed_title: "Inactivity Prune"
@@ -218,6 +220,8 @@ tests:
     assertions:
       execs:
         - { line: 'kick 700000000000000001 "pruned due to inactivity"' }
+      interaction_responses:
+        - { kind: update, components_contains: "Pick a member to review" }
       sent_messages:
         - channel_id: 123456789012345678
           embed_title: "Inactivity Prune"

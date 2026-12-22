@@ -18,7 +18,8 @@
 
 {{/* the /staff path (staff_slash execCCs this with ExecData.Staff): the IDs come from
   ExecData.Users, the embed answers the inherited interaction (embed_exec Respond; the
-  refusal's DeleteResponse makes it ephemeral), and there is no trigger to delete */}}
+  refusal's DeleteResponse makes it ephemeral; DeleteAck has embed_exec delete the router's
+  ack beside it), and there is no trigger to delete */}}
 {{ $staff := false }}
 {{ $input := "" }}
 {{- if .ExecData -}}
@@ -61,6 +62,7 @@
     "Description" $result
     "AuthorID" .Member.User.ID
     "Respond" $staff
+    "DeleteAck" $staff
   ) }}
 {{ else }}
     {{ execCC $embed_exec $yagpdbChannelID 0 (sdict
@@ -70,6 +72,7 @@
       "DeleteResponse" true
       "DeleteDelay" $deleteResponseDelay
       "Respond" $staff
+      "DeleteAck" $staff
     ) }}
 {{ end }}
 

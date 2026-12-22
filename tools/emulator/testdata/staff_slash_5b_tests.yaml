@@ -5,7 +5,8 @@ name: "staff_slash (/staff inactivity_announce, inactivity_prune, inactivity_dat
 # /staff paths. The router answers the interaction at once with an ephemeral "⏳ On it." ack
 # (TASK-50), so every router test's first interaction response is that message; a handler's
 # text reply then REPLACES it (kind edit, ephemeral), and a panel or result the handler sends
-# afterwards is a public followup. Announcements and rules are POSTS (real channel messages, as
+# afterwards is a public followup, which the run then deletes the ack beside (kind delete,
+# delay 0s, TASK-55). Announcements and rules are POSTS (real channel messages, as
 # the text path sends them); tools (the prune picker, the activity pager, the date result) are
 # those public followups; refusals are edits of the ack.
 # 600000000000000001 is the staffer (Staff role 111111111111111111), 700000000000000001
@@ -100,6 +101,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Next prune date updated", embed_contains: "**Next:** 2026-12-01" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   - name: "staff_slash inactivity: every execCC id missing from Commands refuses up front, no announcement"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -161,6 +163,7 @@ tests:
           embed_title: "Channel activity"
           embed_contains: '**Stale**, oldest first — page 1 of 1\n<#999999999> — <t:1000:R>'
           components_contains: '"custom_id": "templates-ca:quiet:1:b"'
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   # on the /staff path rules posts with sendMessage and answers with editResponse: its only
   # execCC to embed_exec is the text path's, so a missing embed_exec must not refuse
@@ -197,7 +200,7 @@ tests:
     assertions:
       deletions: []
       sent_messages:
-        - { nth: 1, channel_id: 123456789012345678, ephemeral: true, content_equals: "⏳ On it. If nothing replaces this, the answer is below." }
+        - { nth: 1, channel_id: 123456789012345678, ephemeral: true, content_equals: "⏳ On it." }
         - { nth: 2, channel_id: 123456789012345678, embed_title: "Inactivity Prune Opening Announcement", embed_contains: "Prune opens 2026-10-01 (last 2026-09-01)." }
         - { nth: 3, channel_id: 123456789012345678, content_equals: "<@&555555555555555555>", pings: { roles: [555555555555555555] } }
       edited_messages:
@@ -285,6 +288,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Next prune date updated", embed_contains: "**Next:** 2026-11-01" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   - name: "staff_slash inactivity_date: a blank date is an ephemeral refusal, nothing written"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -298,6 +302,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: true, embed_title: "Date needed" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   # ---- inactivity: prune
   - name: "staff_slash inactivity_prune <inactive user>: the confirm panel is the public interaction response"
@@ -313,6 +318,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_contains: "Kick <@700000000000000001> from the server?", components_contains: "templates-ip:600000000000000001:kick" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   - name: "staff_slash inactivity_prune <active user>: the verdict has Kick disabled"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -323,6 +329,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_contains: "isn't marked inactive (no Inactive role, or they also have the Active role), so they can't be pruned.", components_contains: '"disabled": true' }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   - name: "staff_slash inactivity_prune <unknown user>: ephemeral refusal"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -333,6 +340,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: true, embed_title: "Member not found" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   - name: "staff_slash inactivity_prune (no user): the picker panel is the public response"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -344,6 +352,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Inactivity Prune", embed_contains: "Next prune: 2026-10-01", components_contains: "templates-ip:600000000000000001" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   - name: "staff_slash inactivity_announce: an unknown announcement is the router's ephemeral refusal, no execCC"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -390,6 +399,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Next prune date updated", embed_contains: "**Next:** March 1" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   # the picker after a /staff entry: the click handlers read the response message's confirm
   # embed and custom IDs, exactly as on the text path

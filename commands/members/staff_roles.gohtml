@@ -23,7 +23,8 @@
 
 {{/* the /staff path (staff_slash execCCs this with ExecData.Staff): the roles come from
   ExecData.Roles, every reply answers the inherited interaction (embed_exec Respond;
-  DeleteResponse makes it ephemeral), and there is no trigger message to delete */}}
+  DeleteResponse makes it ephemeral; DeleteAck has embed_exec delete the router's ack
+  beside the answer), and there is no trigger message to delete */}}
 {{ $staff := false }}
 {{ $trigger := "" }}
 {{- if .ExecData -}}
@@ -90,6 +91,7 @@
                 "Description" $result
                 "AuthorID" .Member.User.ID
                 "Respond" $staff
+                "DeleteAck" $staff
             ) }}
         {{ else }}
             {{ $result := "⚠️ None of the provided role IDs were valid: " }}
@@ -104,6 +106,7 @@
                 "DeleteResponse" true
                 "DeleteDelay" $deleteResponseDelay
                 "Respond" $staff
+                "DeleteAck" $staff
             ) }}
         {{ end }}
     {{ end }}
@@ -140,6 +143,7 @@
                 "placeholder" "Pick the staff roles…"
                 "default_values" $defaults))
         "Respond" $staff
+        "DeleteAck" $staff
     ) }}
 {{ end }}
 

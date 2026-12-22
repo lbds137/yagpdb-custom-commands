@@ -987,9 +987,10 @@ func checkInteractionResponses(responses []runtime.InteractionResponse, checks *
 	for i, c := range *checks {
 		switch c.Kind {
 		case "", runtime.ResponseMessage, runtime.ResponseFollowup, runtime.ResponseDeferredEdit, runtime.ResponseUpdate,
-			runtime.ResponseEdit, runtime.ResponseFollowupEdit, runtime.ResponseModal:
+			runtime.ResponseEdit, runtime.ResponseFollowupEdit, runtime.ResponseModal,
+			runtime.ResponseDelete, runtime.ResponseFollowupDelete:
 		default:
-			failures = append(failures, fmt.Sprintf("interaction response check %d: kind is %q; it takes message, followup, deferred_edit, edit, followup_edit or update (a message), or modal", i, c.Kind))
+			failures = append(failures, fmt.Sprintf("interaction response check %d: kind is %q; it takes message, followup, deferred_edit, edit, followup_edit or update (a message), modal, delete or followup_delete", i, c.Kind))
 		}
 	}
 	if len(failures) > 0 {
@@ -1008,13 +1009,21 @@ func checkInteractionResponses(responses []runtime.InteractionResponse, checks *
 			failures = append(failures, fmt.Sprintf("interaction response %d doesn't match (kind %q, ephemeral %s; unset = any): %s",
 				i, c.Kind, fmtBoolPtr(c.Ephemeral), r))
 		}
+		if c.Delay != nil {
+			switch {
+			case !r.IsDelete():
+				failures = append(failures, fmt.Sprintf("interaction response %d: delay applies only to a delete (kind delete or followup_delete), and this response is not one: %s", i, r))
+			case r.Delay != time.Duration(*c.Delay):
+				failures = append(failures, fmt.Sprintf("interaction response %d: the delay is %s, want %s: %s", i, r.Delay, time.Duration(*c.Delay), r))
+			}
+		}
 		if (c.Title != nil && r.Title != *c.Title) || (c.CustomID != nil && r.CustomID != *c.CustomID) ||
 			(c.Fields != nil && !slices.Equal(r.Fields, *c.Fields)) {
 			failures = append(failures, fmt.Sprintf("interaction response %d: the modal doesn't match "+
 				"(title, custom_id and fields exactly; unset = any): %s", i, r))
 		}
-		failures = append(failures, checkModalTexts(i, r, "value", c.FieldValues, r.FieldValues)...)
-		failures = append(failures, checkModalTexts(i, r, "placeholder", c.Placeholders, r.Placeholders)...)
+		failures = append(failures, checkModalTexts(i, r, "field_values", "value", c.FieldValues, r.FieldValues)...)
+		failures = append(failures, checkModalTexts(i, r, "placeholders", "placeholder", c.Placeholders, r.Placeholders)...)
 		msg := runtime.SentMessage{ID: r.MessageID, ChannelID: r.ChannelID, Content: r.Content, Embeds: r.Embeds, Components: r.Components}
 		check := MessageCheck{ContentContains: c.ContentContains, EmbedTitle: c.EmbedTitle,
 			EmbedContains: c.EmbedContains, ComponentsContains: c.ComponentsContains}
@@ -1026,9 +1035,14 @@ func checkInteractionResponses(responses []runtime.InteractionResponse, checks *
 }
 
 // checkModalTexts checks a modal's prefilled values or placeholders (what is "value" or
-// "placeholder") against the listed field IDs, in sorted order. A listed ID that isn't a
-// field of the modal fails on its own, so a typo can't pass as "".
-func checkModalTexts(i int, r runtime.InteractionResponse, what string, want, got map[string]string) []string {
+// "placeholder", key the check's YAML name) against the listed field IDs, in sorted order.
+// A listed ID that isn't a field of the modal fails on its own, so a typo can't pass as "".
+// Only a modal has fields, so a listed text on any other response fails once, naming it.
+func checkModalTexts(i int, r runtime.InteractionResponse, key, what string, want, got map[string]string) []string {
+	if len(want) > 0 && r.Kind != runtime.ResponseModal {
+		return []string{fmt.Sprintf("interaction response %d: %s applies only to a modal, and this "+
+			"response is not one: %s", i, key, r)}
+	}
 	var failures []string
 	for _, id := range slices.Sorted(maps.Keys(want)) {
 		if !slices.Contains(r.Fields, id) {

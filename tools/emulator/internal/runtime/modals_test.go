@@ -18,6 +18,16 @@ func modalFields(t *testing.T, m *types.InteractionResponse) []string {
 	return modalFieldIDs(m.Data.Components)
 }
 
+// modalFieldIDs are the custom IDs of a modal's text inputs, in order, without the
+// templates- prefix: cmodal's "fields" put each in an action row, a label wraps one.
+func modalFieldIDs(components []types.TopLevelComponent) []string {
+	ids := []string{}
+	for _, in := range modalTextInputs(components) {
+		ids = append(ids, in.id)
+	}
+	return ids
+}
+
 // fieldSlice is n cmodal fields as sdicts, with the custom IDs given ("" leaves it out).
 func fieldSlice(ids ...string) types.Slice {
 	out := types.Slice{}

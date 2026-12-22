@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/lbds137/shamash/tools/emulator/internal/types"
 )
@@ -576,5 +577,273 @@ func TestEditResponseIsInFunctionMap(t *testing.T) {
 		if _, ok := NewEngine(newCtx(false, true)).BuildFuncMap()[name].(func(interface{}, interface{}, interface{}) (interface{}, error)); !ok {
 			t.Errorf("%s isn't in the function map with (token, msgID, msg)", name)
 		}
+	}
+}
+
+// TestDeleteInteractionResponseIsInFunctionMap goes through the function map, as a template
+// calls it: the delay is variadic.
+func TestDeleteInteractionResponseIsInFunctionMap(t *testing.T) {
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	if out, err := run(t, ctx, ackWithEmbed+"\n{{ deleteInteractionResponse nil 0 0 }}"); err != nil || out != "" {
+		t.Fatalf("out %q err %v", out, err)
+	}
+	if len(ctx.InteractionResponses) != 2 || ctx.InteractionResponses[1].Kind != ResponseDelete {
+		t.Errorf("responses: %+v", ctx.InteractionResponses)
+	}
+	if _, ok := NewEngine(newCtx(false, true)).BuildFuncMap()["deleteInteractionResponse"].(func(interface{}, interface{}, ...interface{}) (interface{}, error)); !ok {
+		t.Error("deleteInteractionResponse isn't in the function map with (token, msgID, delay...)")
+	}
+}
+
+// TestDeleteInteractionResponseRemovesTheAck is the /staff shape in one run: the ack is the
+// original response, the followup an answer, and the delete (msgID 0, delay 0) removes the
+// ack beside it. The delete is a record of its own: no sent message, edit or deletion.
+func TestDeleteInteractionResponseRemovesTheAck(t *testing.T) {
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	src := `{{ sendResponse nil (complexMessage "content" "⏳ On it." "ephemeral" true) }}
+{{ sendResponse nil "Posted." }}
+{{ deleteInteractionResponse nil 0 0 }}`
+	if out, err := run(t, ctx, src); err != nil || out != "" {
+		t.Fatalf("out %q err %v", out, err)
+	}
+	if len(ctx.InteractionResponses) != 3 || len(ctx.SentMessages) != 2 {
+		t.Fatalf("responses %+v, sent %+v", ctx.InteractionResponses, ctx.SentMessages)
+	}
+	ack, followup, del := ctx.InteractionResponses[0], ctx.InteractionResponses[1], ctx.InteractionResponses[2]
+	if ack.Kind != ResponseMessage || !ack.Ephemeral || followup.Kind != ResponseFollowup {
+		t.Errorf("the ack and its followup: %+v / %+v", ack, followup)
+	}
+	if del.Kind != ResponseDelete || del.MessageID != ack.MessageID || !del.Ephemeral ||
+		del.Content != "⏳ On it." || del.Delay != 0 || del.ChannelID != ctx.ChannelID {
+		t.Errorf("the delete: %+v", del)
+	}
+	if len(ctx.EditedMessages) != 0 || len(ctx.Deletions) != 0 {
+		t.Errorf("a delete is neither an edit nor a deletion: edited %+v, deletions %+v",
+			ctx.EditedMessages, ctx.Deletions)
+	}
+	if s := interactionState(ctx.Interaction, 0); s == nil || !s.Deleted {
+		t.Error("the ack is marked deleted")
+	}
+	if !ctx.Interaction.RespondedTo || ctx.Interaction.Deferred {
+		t.Error("the delete leaves RespondedTo and Deferred as they were")
+	}
+	if warnings := kinds(ctx, KindResponse); len(warnings) != 0 {
+		t.Errorf("no warning for a delete of a real message: %v", warnings)
+	}
+}
+
+// TestDeleteInteractionResponseInAnExecCC is the same delete run by an execCC child, which
+// holds the caller's interaction: the ack the root sent is the child's target.
+func TestDeleteInteractionResponseInAnExecCC(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir+"/handler.gohtml", `{{ deleteInteractionResponse nil 0 0 }}`)
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	ctx.TemplateBaseDir = dir
+	ctx.CommandIDMap = map[int64]string{7: "handler.gohtml"}
+	if out, err := run(t, ctx, ackWithEmbed+"\n{{ execCC 7 nil 0 nil }}"); err != nil || out != "" {
+		t.Fatalf("out %q err %v", out, err)
+	}
+	if len(ctx.InteractionResponses) != 2 {
+		t.Fatalf("responses: %+v", ctx.InteractionResponses)
+	}
+	ack, del := ctx.InteractionResponses[0], ctx.InteractionResponses[1]
+	if del.Kind != ResponseDelete || del.MessageID != ack.MessageID || del.Delay != 0 {
+		t.Errorf("the child's delete: %+v (ack %+v)", del, ack)
+	}
+}
+
+// TestDeleteInteractionResponseDelay pins the vendor's delay rules: the default is 10
+// seconds, above 10 is capped at 10, and 0 is a delete at once (the message is then gone).
+func TestDeleteInteractionResponseDelay(t *testing.T) {
+	for _, tc := range []struct {
+		call    string
+		want    time.Duration
+		deleted bool
+	}{
+		{"deleteInteractionResponse nil 0", 10 * time.Second, false},
+		{"deleteInteractionResponse nil 0 99", 10 * time.Second, false},
+		{"deleteInteractionResponse nil 0 0", 0, true},
+	} {
+		ctx := slashCtxNoOptions(t, DeferModeNone)
+		if _, err := run(t, ctx, ackWithEmbed+"\n{{ "+tc.call+" }}"); err != nil {
+			t.Fatalf("%s: %v", tc.call, err)
+		}
+		del := ctx.InteractionResponses[len(ctx.InteractionResponses)-1]
+		if !del.IsDelete() || del.Delay != tc.want {
+			t.Errorf("%s: delay %v, want %v: %+v", tc.call, del.Delay, tc.want, del)
+		}
+		if s := interactionState(ctx.Interaction, 0); s == nil || s.Deleted != tc.deleted {
+			t.Errorf("%s: deleted %v, want %v", tc.call, s != nil && s.Deleted, tc.deleted)
+		}
+	}
+}
+
+// TestDeleteInteractionResponseThenEdit pins what a removed message refuses: after a delay
+// of 0 an edit of the original, or of a followup by ID, is the refusal of a missing message
+// (strict: an error); after a delay the message is still there and the edit works.
+func TestDeleteInteractionResponseThenEdit(t *testing.T) {
+	gone := slashCtxNoOptions(t, DeferModeNone)
+	gone.Strict = true
+	if out, err := run(t, gone, ackWithEmbed); err != nil || out != "" {
+		t.Fatalf("ack: out %q err %v", out, err)
+	}
+	e := NewEngine(gone)
+	if _, err := e.sendResponse("sendResponse", true, false, nil, "more"); err != nil {
+		t.Fatalf("followup: %v", err)
+	}
+	followupID := gone.InteractionResponses[1].MessageID
+	if _, err := e.deleteInteractionResponse(nil, 0, 0); err != nil {
+		t.Fatalf("delete of the original: %v", err)
+	}
+	if _, err := e.editResponse("editResponse", true, nil, 0, "x"); err == nil ||
+		!strings.Contains(explain(err), errUnknownMessage.Error()) ||
+		!strings.Contains(explain(err), "has no response to edit") {
+		t.Errorf("an edit of the deleted original: %v", err)
+	}
+	if _, err := e.deleteInteractionResponse(nil, followupID, 0); err != nil {
+		t.Fatalf("delete of the followup: %v", err)
+	}
+	if _, err := e.editResponse("editResponse", true, nil, followupID, "x"); err == nil ||
+		!strings.Contains(explain(err), "has no followup") {
+		t.Errorf("an edit of the deleted followup: %v", err)
+	}
+	if n := len(gone.EditedMessages); n != 0 {
+		t.Errorf("a refused edit changed nothing: %d edits", n)
+	}
+
+	later := slashCtxNoOptions(t, DeferModeNone)
+	if out, err := run(t, later, ackWithEmbed); err != nil || out != "" {
+		t.Fatalf("ack: out %q err %v", out, err)
+	}
+	le := NewEngine(later)
+	if _, err := le.deleteInteractionResponse(nil, 0, 5); err != nil {
+		t.Fatalf("delayed delete: %v", err)
+	}
+	if del := later.InteractionResponses[1]; del.Delay != 5*time.Second {
+		t.Errorf("the delayed delete: %+v", del)
+	}
+	if _, err := le.editResponse("editResponse", true, nil, 0, "Posted."); err != nil ||
+		len(later.EditedMessages) != 1 {
+		t.Errorf("an edit after a delayed delete: err %v, %d edits", err, len(later.EditedMessages))
+	}
+}
+
+// TestDeleteInteractionResponseNothingToDelete: a target that doesn't exist is a warning,
+// with nothing recorded and no error, under strict too (YAGPDB drops Discord's error).
+func TestDeleteInteractionResponseNothingToDelete(t *testing.T) {
+	for _, strict := range []bool{false, true} {
+		for name, setup := range map[string]func(*testing.T) (*ExecutionContext, interface{}, int64){
+			"never responded": func(t *testing.T) (*ExecutionContext, interface{}, int64) {
+				return slashCtxNoOptions(t, DeferModeNone), nil, 0
+			},
+			"an unknown followup": func(t *testing.T) (*ExecutionContext, interface{}, int64) {
+				ctx := slashCtxNoOptions(t, DeferModeNone)
+				run(t, ctx, ackWithEmbed)
+				return ctx, nil, 987
+			},
+			"already deleted": func(t *testing.T) (*ExecutionContext, interface{}, int64) {
+				ctx := slashCtxNoOptions(t, DeferModeNone)
+				run(t, ctx, ackWithEmbed)
+				NewEngine(ctx).deleteInteractionResponse(nil, 0, 0)
+				return ctx, nil, 0
+			},
+			"a failed deferral": func(t *testing.T) (*ExecutionContext, interface{}, int64) {
+				return modalCtx(t, false, DeferModeUpdate), nil, 0
+			},
+			"another interaction's token": func(t *testing.T) (*ExecutionContext, interface{}, int64) {
+				ctx := slashCtxNoOptions(t, DeferModeNone)
+				run(t, ctx, ackWithEmbed)
+				return ctx, interactionToken(999), 0
+			},
+		} {
+			ctx, token, msgID := setup(t)
+			ctx.Strict = strict
+			before, warned := len(ctx.InteractionResponses), len(kinds(ctx, KindResponse))
+			if _, err := NewEngine(ctx).deleteInteractionResponse(token, msgID, 0); err != nil {
+				t.Errorf("%s (strict %v): an error, want a warning: %v", name, strict, err)
+			}
+			if len(ctx.InteractionResponses) != before || len(kinds(ctx, KindResponse)) != warned+1 {
+				t.Errorf("%s (strict %v): responses %d (was %d), warnings %q", name, strict,
+					len(ctx.InteractionResponses), before, kinds(ctx, KindResponse))
+			}
+		}
+	}
+}
+
+// TestDeleteInteractionResponseNoInteraction: with no interaction, or an empty token, the
+// call is the invalid-token error (there is no separate no-interaction error).
+func TestDeleteInteractionResponseNoInteraction(t *testing.T) {
+	plain := newCtx(false, true)
+	e := NewEngine(plain)
+	for _, token := range []interface{}{nil, ""} {
+		if _, err := e.deleteInteractionResponse(token, 0); err == nil || err.Error() != "invalid interaction token" {
+			t.Errorf("token %v with no interaction: %v", token, err)
+		}
+	}
+	if len(kinds(plain, KindResponse)) != 0 {
+		t.Error("no warning for an invalid token")
+	}
+}
+
+// TestDeleteInteractionResponseAPICap: the api_call cap is checked first. Strict returns its
+// error and records nothing; lenient warns and goes on, as the other API calls do.
+func TestDeleteInteractionResponseAPICap(t *testing.T) {
+	for _, strict := range []bool{true, false} {
+		ctx := slashCtxNoOptions(t, DeferModeNone)
+		ctx.Strict = strict
+		if out, err := run(t, ctx, ackWithEmbed); err != nil || out != "" {
+			t.Fatalf("ack: out %q err %v", out, err)
+		}
+		ctx.Counters["api_call"] = limitAPI.premium
+		_, err := NewEngine(ctx).deleteInteractionResponse(nil, 0, 0)
+		if strict {
+			if err == nil || err.Error() != ErrTooManyAPICalls.Error() || len(ctx.InteractionResponses) != 1 {
+				t.Errorf("strict at the cap: err %v, %d responses", err, len(ctx.InteractionResponses))
+			}
+			continue
+		}
+		if err != nil || len(kinds(ctx, KindLimit)) != 1 || len(ctx.InteractionResponses) != 2 {
+			t.Errorf("lenient at the cap: err %v, %d responses, warnings %q", err,
+				len(ctx.InteractionResponses), kinds(ctx, KindLimit))
+		}
+	}
+}
+
+// TestDeleteInteractionResponseUnderADeferral: a deferred original can be deleted too. Under
+// Update Message Response the original is the clicked message, so the delete records it; a
+// refused edit follows, and the output of the run is lost (it has no message to change).
+func TestDeleteInteractionResponseUnderADeferral(t *testing.T) {
+	upd := componentCtx(t, Trigger{Type: "Component", Text: "^pg:"}, "pg:1", DeferModeUpdate)
+	upd.Strict = true
+	e := NewEngine(upd)
+	if _, err := e.deleteInteractionResponse(nil, 0, 0); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if del := upd.InteractionResponses[0]; del.Kind != ResponseDelete || del.MessageID != 7 ||
+		del.Content != "page 1" || del.Ephemeral {
+		t.Errorf("the clicked message's delete: %+v", del)
+	}
+	if _, err := e.editResponse("editResponse", true, nil, 0, "x"); err == nil {
+		t.Error("an edit of the deleted clicked message is refused")
+	}
+	e.ctx.respondWithOutput("printed")
+	if len(upd.InteractionResponses) != 1 || len(kinds(upd, KindResponse)) != 1 ||
+		!strings.Contains(kinds(upd, KindResponse)[0], "the output is lost") {
+		t.Errorf("the output after the delete: responses %+v, warnings %q", upd.InteractionResponses,
+			kinds(upd, KindResponse))
+	}
+
+	// Message Response: an original no run recorded has ID 0 and visibility false
+	msg := slashCtxNoOptions(t, DeferModeMessage)
+	if _, err := NewEngine(msg).deleteInteractionResponse(nil, 0, 0); err != nil {
+		t.Fatalf("delete of a deferral: %v", err)
+	}
+	if del := msg.InteractionResponses[0]; del.Kind != ResponseDelete || del.MessageID != 0 || del.Ephemeral {
+		t.Errorf("the deferral's delete: %+v", del)
+	}
+	msg.respondWithOutput("printed")
+	if w := kinds(msg, KindResponse); len(msg.InteractionResponses) != 1 || len(w) != 1 ||
+		!strings.Contains(w[0], "the output is lost") {
+		t.Errorf("the output after a deferral's delete: %+v", msg.InteractionResponses)
 	}
 }

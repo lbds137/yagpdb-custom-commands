@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/lbds137/shamash/tools/emulator/internal/funcs"
 	"github.com/lbds137/shamash/tools/emulator/internal/types"
@@ -64,12 +65,14 @@ func (ctx *ExecutionContext) deferralFailed() bool {
 // Response kinds (InteractionResponse.Kind), by what YAGPDB sends: SendResponse's
 // three modes (context.go:662-693) and updateMessage's InteractionResponseUpdateMessage.
 const (
-	ResponseMessage      = "message"       // the interaction's response: a new message
-	ResponseFollowup     = "followup"      // a followup, the interaction already answered
-	ResponseDeferredEdit = "deferred_edit" // an edit of the deferred response
-	ResponseUpdate       = "update"        // an update of the component's message in place
-	ResponseEdit         = "edit"          // editResponse of the original response, in place
-	ResponseFollowupEdit = "followup_edit" // editResponse of a followup message, in place
+	ResponseMessage        = "message"         // the interaction's response: a new message
+	ResponseFollowup       = "followup"        // a followup, the interaction already answered
+	ResponseDeferredEdit   = "deferred_edit"   // an edit of the deferred response
+	ResponseUpdate         = "update"          // an update of the component's message in place
+	ResponseEdit           = "edit"            // editResponse of the original response, in place
+	ResponseFollowupEdit   = "followup_edit"   // editResponse of a followup message, in place
+	ResponseDelete         = "delete"          // deleteInteractionResponse of the original response
+	ResponseFollowupDelete = "followup_delete" // deleteInteractionResponse of a followup
 )
 
 // InteractionResponse is one answer to the run's interaction. A message, followup or
@@ -95,6 +98,15 @@ type InteractionResponse struct {
 	// are in the maps; a map with no entry stays nil.
 	FieldValues  map[string]string
 	Placeholders map[string]string
+	// Delay is a delete's delay (ResponseDelete, ResponseFollowupDelete), after the
+	// deletion's API call; zero for every other kind
+	Delay time.Duration
+}
+
+// IsDelete reports whether the response is a deleteInteractionResponse (ResponseDelete or
+// ResponseFollowupDelete): a removal, not a message the run sent or edited.
+func (r InteractionResponse) IsDelete() bool {
+	return r.Kind == ResponseDelete || r.Kind == ResponseFollowupDelete
 }
 
 func (r InteractionResponse) String() string {
@@ -106,7 +118,11 @@ func (r InteractionResponse) String() string {
 	if r.Ephemeral {
 		s += " (ephemeral)"
 	}
-	return fmt.Sprintf("%s message %d in channel %d: %q", s, r.MessageID, r.ChannelID, r.Content)
+	out := fmt.Sprintf("%s message %d in channel %d: %q", s, r.MessageID, r.ChannelID, r.Content)
+	if r.IsDelete() {
+		out += fmt.Sprintf(" after %s", r.Delay)
+	}
+	return out
 }
 
 // ComponentTrigger is what the click gave the Component handler (handle_component.go:
@@ -547,7 +563,13 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 	content, embeds, components := change.Content, change.Embeds, change.Components
 	var unknown string
 	clicked := false // the original is the clicked message; it changes only once the checks pass
-	if prev := interactionState(in, id); prev != nil {
+	if prev := interactionState(in, id); prev != nil && prev.Deleted {
+		// a delete with delay 0 removed it (deleteInteractionResponse): nothing to edit
+		unknown = "response"
+		if !original {
+			unknown = fmt.Sprintf("followup %d", id)
+		}
+	} else if prev != nil {
 		// the message as the latest edit left it, whichever run sent it
 		id, ephemeral = prev.MessageID, prev.Ephemeral
 		content, embeds, components = overlayEdit(change, prev.Content, prev.Embeds, prev.Components)
@@ -601,6 +623,95 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 		in.RespondedTo, in.Deferred = true, false // :210-213, on success only
 	}
 	return "", nil
+}
+
+// deleteInteractionResponse is YAGPDB's tmplDeleteInteractionResponse
+// (context_interactions.go:148-170), with the delete's timing from MaybeScheduledDeleteMessage
+// (context.go:1011-1037): the api_call count first, then the token (a nil one is the run's
+// interaction; no interaction, or an empty token, is "invalid interaction token"). msgID 0
+// deletes the ORIGINAL response, any other ID that followup. The delay is in seconds, 10 by
+// default, capped at 10 and floored at 0. YAGPDB drops Discord's error (the delete runs in a
+// goroutine), so a target that doesn't exist (never responded, a failed deferral, already
+// deleted, an unknown followup ID) is a warning with nothing recorded, under strict too.
+// RespondedTo and Deferred are untouched. A delete is an InteractionResponse of kind
+// ResponseDelete or ResponseFollowupDelete, not a SentMessage, an EditedMessage or a
+// deletion. A delay of 0 marks the message Deleted: it's gone for the rest of the
+// interaction. Under a deferred update the original is the clicked message, and an original
+// no run recorded has ID 0 and visibility false (an Ephemeral deferral is ephemeral, as
+// editResponse reads it).
+func (e *Engine) deleteInteractionResponse(interactionToken, msgID interface{},
+	delaySeconds ...interface{}) (interface{}, error) {
+	if err := e.ctx.countAPICall("deleteInteractionResponse"); err != nil {
+		return "", err
+	}
+	_, token := e.ctx.tokenArg(interactionToken)
+	if token == "" {
+		return "", errInvalidToken
+	}
+	delay := 10 * time.Second
+	if len(delaySeconds) > 0 {
+		delay = time.Duration(funcs.ToInt64(delaySeconds[0])) * time.Second
+	}
+	delay = min(max(delay, 0), 10*time.Second)
+	if e.ctx.Interaction == nil || token != e.ctx.Interaction.Token {
+		// design (e): as sendResponse's, there is no other interaction to reach
+		e.ctx.Warn(KindResponse, "deleteInteractionResponse: the token isn't this run's interaction's; "+
+			"a delete in another interaction isn't modelled, so nothing was deleted")
+		return "", nil
+	}
+
+	in := e.ctx.Interaction
+	id := funcs.ToInt64(msgID)
+	followup := id != 0
+	kind := ResponseDelete
+	var target types.InteractionMessageState
+	if followup {
+		kind = ResponseFollowupDelete
+		prev := interactionState(in, id)
+		if prev == nil {
+			e.ctx.Warn(KindResponse, "deleteInteractionResponse: followup %d isn't one of this "+
+				"interaction's messages, so nothing was deleted", id)
+			return "", nil
+		}
+		target = *prev
+	} else if prev := interactionState(in, 0); prev != nil {
+		target = *prev
+	} else {
+		// no run recorded the original: a response or deferral the emulator never saw
+		// (responded_to at the start), or the clicked message under Update Message Response
+		if !in.RespondedTo || e.ctx.deferralFailed() {
+			e.ctx.Warn(KindResponse, "deleteInteractionResponse: the interaction has no response to "+
+				"delete, so nothing was deleted")
+			return "", nil
+		}
+		target.Original = true
+		if in.Deferred && e.ctx.deferMode == DeferModeUpdate && in.Message != nil {
+			target.MessageID, target.Content = in.Message.ID, in.Message.Content
+		} else if in.Deferred && e.ctx.deferMode == DeferModeEphemeral {
+			target.Ephemeral = true
+		}
+	}
+	if target.Deleted {
+		e.ctx.Warn(KindResponse, "deleteInteractionResponse: message %d is already deleted, so "+
+			"nothing was deleted", target.MessageID)
+		return "", nil
+	}
+
+	e.ctx.InteractionResponses = append(e.ctx.InteractionResponses, InteractionResponse{
+		Kind: kind, Ephemeral: target.Ephemeral, ChannelID: e.ctx.ChannelID, MessageID: target.MessageID,
+		Content: target.Content, Delay: delay,
+	})
+	if delay == 0 {
+		target.Deleted = true
+		rememberInteractionMessage(in, !followup, target)
+	}
+	return "", nil
+}
+
+// originalDeleted reports whether a delete with delay 0 removed the original response.
+func (ctx *ExecutionContext) originalDeleted() bool {
+	s := interactionState(ctx.Interaction, 0)
+	return s != nil && s.Deleted
 }
 
 // interactionState is the interaction's message an editResponse with msgID changes: 0 is
@@ -718,6 +829,10 @@ func (ctx *ExecutionContext) respondWithOutput(out string) {
 		// there is no message the edit could reach (INF)
 		ctx.Warn(KindResponse, "the output has no message to edit: the deferred update of a "+
 			"modal no message opened fails on Discord's side (INF), so nothing is shown")
+	case in.Deferred && ctx.originalDeleted():
+		// the deferred response was deleted with delay 0, so the edit has no message to change
+		ctx.Warn(KindResponse, "the output is lost: the deferred response was deleted "+
+			"(deleteInteractionResponse with delay 0), so there is no message to edit")
 	case in.Deferred && ctx.deferMode == DeferModeUpdate:
 		// EditOriginalInteractionResponse with WebhookParams (omitempty): the content
 		// changes, the message's embeds and components stay

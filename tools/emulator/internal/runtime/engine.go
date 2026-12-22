@@ -98,10 +98,10 @@ func (e *Engine) BuildFuncMap() template.FuncMap {
 		"deleteMessageReaction":     e.deleteMessageReaction,
 		"deleteAllMessageReactions": e.deleteAllMessageReactions,
 
-		// Interaction responses (context_interactions.go:17-30; getResponse and
-		// deleteInteractionResponse aren't modelled yet)
+		// Interaction responses (context_interactions.go:17-30; getResponse isn't modelled yet)
 		"editResponse":              e.editResponseFunc("editResponse", true),
 		"editResponseNoEscape":      e.editResponseFunc("editResponseNoEscape", false),
+		"deleteInteractionResponse": e.deleteInteractionResponse,
 		"sendResponse":              e.sendResponseFunc("sendResponse", true, false),
 		"sendResponseNoEscape":      e.sendResponseFunc("sendResponseNoEscape", false, false),
 		"sendResponseNoEscapeRetID": e.sendResponseFunc("sendResponseNoEscapeRetID", false, true),
