@@ -5,8 +5,8 @@ import (
 
 	"github.com/vmihailenco/msgpack"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
-	yagstd "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagstd"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
+	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
 )
 
 // YAGPDB registers its template types so they come back as themselves

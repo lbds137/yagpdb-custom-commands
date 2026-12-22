@@ -1,4 +1,4 @@
-# YAGPDB Custom Commands - Architecture Documentation
+# Shamash - Architecture Documentation
 
 ## System Overview
 

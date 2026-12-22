@@ -1,4 +1,4 @@
-# YAGPDB Custom Commands - API Reference
+# Shamash - API Reference
 
 ## Overview
 

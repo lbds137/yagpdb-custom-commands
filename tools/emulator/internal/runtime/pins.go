@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/funcs"
+	"github.com/lbds137/shamash/tools/emulator/internal/funcs"
 )
 
 // pinMessage and unpinMessage are YAGPDB's tmplPinMessage (vendor common/templates/

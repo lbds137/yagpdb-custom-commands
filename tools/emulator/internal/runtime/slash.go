@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
 )
 
 // A slash command or context menu invocation as YAGPDB handles it (vendor

@@ -1,4 +1,4 @@
-# YAGPDB Custom Commands
+# Shamash
 
 A comprehensive suite of custom commands for the [YAGPDB Discord bot](https://github.com/botlabs-gg/yagpdb), designed for advanced Discord server management and utility functions.
 
@@ -85,9 +85,9 @@ folder mixes both. Staff-group commands are marked below.
   has lost the staff roles the `Staff Utility` group requires)
 - **`inactivity.gohtml`** (staff) - Inactivity tracking and management
 - **`inactivity_prune_pick.gohtml`** (staff) - The prune picker and its kick confirm
-- **`staff_slash.gohtml`** (staff) - `/staff`: routes roles, inactivity_announce,
-  inactivity_prune, inactivity_date
-  (all three to inactivity), activity, rules, bump_reset, delrep and bootstrap to their handlers (the text commands in this list)
+- **`staff_slash.gohtml`** (staff) - `/staff`: routes each subcommand to its handler, a
+  command of its own: roles, inactivity_announce, inactivity_prune and inactivity_date
+  (all three to inactivity), activity, rules, bump_reset, delrep and bootstrap
 - **`staff_roles.gohtml`** (staff) - Staff role management
 - **`staff_roles_pick.gohtml`** (staff) - The Staff Roles panel's role select
 - **`role_ping_slash.gohtml`** (staff) - `/role_ping`: ping any role, with an
@@ -386,7 +386,7 @@ When adding new commands:
 
 ## AI-assisted development
 
-Development of YAGPDB Custom Commands is AI-assisted, using several AI models from multiple providers, openly labeled as such. Every change lands by pull request after AI review, the automated test suite and CI; the maintainer decides product and design questions.
+Development of Shamash is AI-assisted, using several AI models from multiple providers, openly labeled as such. Every change lands by pull request after AI review, the automated test suite and CI; the maintainer decides product and design questions.
 
 ## License
 

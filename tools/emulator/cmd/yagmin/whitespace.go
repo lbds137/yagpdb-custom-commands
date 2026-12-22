@@ -3,7 +3,7 @@ package main
 import (
 	"strings"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate/parse"
+	"github.com/lbds137/shamash/tools/emulator/internal/yagtemplate/parse"
 )
 
 // Whitespace removal that cannot change the response.

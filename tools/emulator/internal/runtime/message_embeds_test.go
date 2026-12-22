@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
 )
 
 // A message read back holds discordgo-shaped embeds; YAGPDB's send functions take those

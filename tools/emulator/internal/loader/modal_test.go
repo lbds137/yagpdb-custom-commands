@@ -9,8 +9,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/runtime"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/state"
+	"github.com/lbds137/shamash/tools/emulator/internal/runtime"
+	"github.com/lbds137/shamash/tools/emulator/internal/state"
 )
 
 // TestModalContextIsValidatedAtLoad checks the load-time rejections of a modal

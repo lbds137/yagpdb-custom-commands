@@ -4,9 +4,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/state"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
-	yagstd "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagstd"
+	"github.com/lbds137/shamash/tools/emulator/internal/state"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
+	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
 )
 
 // DatabaseFuncs provides database-related template functions.

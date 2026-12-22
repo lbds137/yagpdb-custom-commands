@@ -13,8 +13,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/runtime"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/state"
+	"github.com/lbds137/shamash/tools/emulator/internal/runtime"
+	"github.com/lbds137/shamash/tools/emulator/internal/state"
 )
 
 // Snapshot records what a test run produced: its output and side effects.

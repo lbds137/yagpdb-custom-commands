@@ -11,7 +11,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate"
+	"github.com/lbds137/shamash/tools/emulator/internal/yagtemplate"
 )
 
 // templateFile defines the contents of a template to be stored in a file, for testing.

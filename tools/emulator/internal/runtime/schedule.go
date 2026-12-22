@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/state"
-	yagstd "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagstd"
+	"github.com/lbds137/shamash/tools/emulator/internal/state"
+	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
 )
 
 // ScheduledRun is a custom command run that execCC with a delay or scheduleUniqueCC set up.

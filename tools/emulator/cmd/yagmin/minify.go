@@ -13,10 +13,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/runtime"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/state"
-	template "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate/parse"
+	"github.com/lbds137/shamash/tools/emulator/internal/runtime"
+	"github.com/lbds137/shamash/tools/emulator/internal/state"
+	template "github.com/lbds137/shamash/tools/emulator/internal/yagtemplate"
+	"github.com/lbds137/shamash/tools/emulator/internal/yagtemplate/parse"
 )
 
 // nameAlphabet is the order short variable names are handed out in: $a..$z, $A..$Z,

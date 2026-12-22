@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/funcs"
-	template "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate"
+	"github.com/lbds137/shamash/tools/emulator/internal/funcs"
+	template "github.com/lbds137/shamash/tools/emulator/internal/yagtemplate"
 )
 
 func formatCustomCommandRunErr(src string, err error) string {

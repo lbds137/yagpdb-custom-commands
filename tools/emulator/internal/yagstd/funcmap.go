@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/confusables"
+	"github.com/lbds137/shamash/tools/emulator/internal/confusables"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 )

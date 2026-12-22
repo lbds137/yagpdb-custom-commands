@@ -8,10 +8,10 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/loader"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/runtime"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/state"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate/parse"
+	"github.com/lbds137/shamash/tools/emulator/internal/loader"
+	"github.com/lbds137/shamash/tools/emulator/internal/runtime"
+	"github.com/lbds137/shamash/tools/emulator/internal/state"
+	"github.com/lbds137/shamash/tools/emulator/internal/yagtemplate/parse"
 )
 
 // minifyLines is minify's output with the kept header folded away for the tests that

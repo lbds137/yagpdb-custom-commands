@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
 )
 
 // Behaviors that come from running on YAGPDB's own template package and functions, or

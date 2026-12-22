@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/schema"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/state"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
-	yagstd "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagstd"
+	"github.com/lbds137/shamash/tools/emulator/internal/schema"
+	"github.com/lbds137/shamash/tools/emulator/internal/state"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
+	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
 )
 
 // SentMessage represents a message that was "sent" during template execution.

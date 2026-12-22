@@ -3,7 +3,7 @@ package runtime
 import (
 	"fmt"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
 )
 
 // Discord permission bits the calculation names (vendor lib/discordgo/permission.go).

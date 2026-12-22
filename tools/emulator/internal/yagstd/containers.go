@@ -12,7 +12,7 @@ import (
 	"reflect"
 	"strconv"
 
-	template "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagtemplate"
+	template "github.com/lbds137/shamash/tools/emulator/internal/yagtemplate"
 )
 
 // MaxSliceLength is YAGPDB's cap on cslice length.

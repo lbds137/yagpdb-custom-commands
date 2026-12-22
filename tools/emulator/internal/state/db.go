@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/types"
-	yagstd "github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/yagstd"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
+	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
 )
 
 // MockDB provides an in-memory implementation of YAGPDB's database. Like YAGPDB's

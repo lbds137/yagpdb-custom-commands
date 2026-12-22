@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"regexp"
 
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/loader"
-	"github.com/lbds137/yagpdb-custom-commands/tools/emulator/internal/schema"
+	"github.com/lbds137/shamash/tools/emulator/internal/loader"
+	"github.com/lbds137/shamash/tools/emulator/internal/schema"
 )
 
 // prove is the equivalence proof: minify every command into a scratch dir mirroring

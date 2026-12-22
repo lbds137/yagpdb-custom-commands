@@ -1,4 +1,4 @@
-project_name: "yagpdb-custom-commands"
+project_name: "shamash"
 default_status: "To Do"
 statuses: ["To Do", "In Progress", "Done", "Deferred"]
 labels: [emulator, tools, ci, tests, commands, slash-fleet, cipher, live-checks, needs-lila, free-tier, watch, ux, docs, perf]
