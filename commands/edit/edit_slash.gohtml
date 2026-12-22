@@ -117,8 +117,7 @@
 			hold text, answered by edit_pick (which has the same five names); with none to offer, or
 			no edit_pick on this server (config_sync writes its id), the blank form below */}}
 		{{ $menu := cslice }}
-		{{ $commandsDict := or (dbGet 0 "Commands").Value sdict }}
-		{{ if and (not $categoryArg) (not $keyArg) (not $create) ($commandsDict.HasKey "edit_pick") }}
+		{{ if and (not $categoryArg) (not $keyArg) (not $create) ((or (dbGet 0 "Commands").Value sdict).HasKey "edit_pick") }}
 			{{ $pruneDict := sdict }}
 			{{ $pruneEntry := dbGet 0 "Inactivity Prune" }}
 			{{ if $pruneEntry }}
@@ -136,11 +135,10 @@
 				(sdict "label" "Messages needed to stay active" "value" "Message Threshold")
 				(sdict "label" "Minutes needed to stay active" "value" "Minute Threshold")
 			}}
+			{{/* a missing entry reads as nil, so the type check covers it too */}}
 			{{ range $choice := $choices }}
-				{{ if $pruneDict.HasKey $choice.value }}
-					{{ if eq "string" (printf "%T" ($pruneDict.Get $choice.value)) }}
-						{{ $menu = $menu.Append $choice }}
-					{{ end }}
+				{{ if eq "string" (printf "%T" ($pruneDict.Get $choice.value)) }}
+					{{ $menu = $menu.Append $choice }}
 				{{ end }}
 			{{ end }}
 		{{ end }}
