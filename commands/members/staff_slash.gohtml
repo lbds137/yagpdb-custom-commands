@@ -21,7 +21,9 @@
   an execCC that fails replaces the ack with that refusal. An ack that fails ends the run:
   the handler doesn't run, and nothing is posted. The handlers' own edits are in no try on
   purpose: they run only once the ack has landed, so a failed one is a real fault, and a
-  silent try would leave the ack up with no answer below it.
+  silent try would leave the ack up with no answer below it. Bootstrap keeps its text trigger
+  as well, because it works on a new server, where the Commands dict is empty until
+  config_sync's first run.
 
   Slash subcommand: `roles choose which roles count as staff`
   Slash option: `roles.roles string leave empty to pick the roles from a menu (recommended)`
@@ -62,6 +64,15 @@
 	}}
 	{{ $subcommand := .SubCommand }}
 	{{ $handlerID := toInt ($commandsDict.Get (toString ($handlers.Get $subcommand))) }}
+
+	{{/* the "isn't installed" refusal: bootstrap's names its text trigger, which works on a new
+		server, where this route can't reach its handler yet */}}
+	{{ $notInstalled := "⚠️ Part of this command isn't installed on this server yet. Please tell an admin." }}
+	{{ if eq $subcommand "bootstrap" }}
+		{{ $notInstalled = joinStr ""
+			"⚠️ /staff bootstrap isn't ready on this server yet. Type `"
+			.ServerPrefix "bootstrap` in the bot channel instead." }}
+	{{ end }}
 
 	{{/* the options, as primitives: the handlers read plain values on both of their
 		paths, never a Role or User object */}}
@@ -115,7 +126,7 @@
 		{{ try }}{{ sendResponse nil (complexMessage "content" $refusal "ephemeral" true) }}{{ catch }}{{ end }}
 	{{ else if le $handlerID 0 }}
 		{{ try }}{{ sendResponse nil (complexMessage
-			"content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin."
+			"content" $notInstalled
 			"ephemeral" true) }}{{ catch }}{{ end }}
 	{{ else }}
 		{{/* Ack at once: the handler answers one execCC hop later, after its own posts,
@@ -135,7 +146,7 @@
 				{{ execCC $handlerID .Channel.ID 0 $execData }}
 			{{ catch }}
 				{{ try }}{{ editResponse nil 0 (complexMessage
-					"content" "⚠️ Part of this command isn't installed on this server yet. Please tell an admin.") }}{{ catch }}{{ end }}
+					"content" $notInstalled) }}{{ catch }}{{ end }}
 			{{ end }}
 		{{ end }}
 	{{ end }}

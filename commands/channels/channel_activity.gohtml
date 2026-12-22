@@ -69,9 +69,11 @@
   {{- end -}}
 {{- end -}}
 
-{{/* the first page: stale channels, oldest first. The pager runs after the cleanup above
-  and rereads the entries itself; nothing is printed here after the execCC */}}
-{{ execCC $pager .Channel.ID 0 (sdict "Bucket" "stale" "Page" 1 "DeleteAck" $staff) }}
+{{/* the first page. "first" names no bucket, so the pager opens on the first one with channels
+  (stale, quiet, never seen, active). It must stay a non-empty string: the pager reads a
+  non-empty Bucket as an execCC, not a click. The pager runs after the cleanup above and
+  rereads the entries itself; nothing is printed here after the execCC */}}
+{{ execCC $pager .Channel.ID 0 (sdict "Bucket" "first" "Page" 1 "DeleteAck" $staff) }}
 
 {{ if not $staff }}
   {{ deleteTrigger $deleteTriggerDelay }}

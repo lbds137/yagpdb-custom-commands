@@ -106,7 +106,7 @@ tests:
         - channel_id: 99
           embed_title: "Channel activity"
           # embed_contains matches the embed's JSON, so a newline is the two characters \n
-          embed_contains: '3 channels: 0 active · 0 quiet · 2 stale · 1 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: none recorded\n\n**Stale**, oldest first — page 1 of 1\n<#11> — <t:2000:R>\n<#12> — <t:5000:R>'
+          embed_contains: '3 channels: 0 active · 0 quiet · 2 stale · 1 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: no message since tracking began on <t:1767225600:D>\n\n**Stale**, oldest first — page 1 of 1\n<#11> — <t:2000:R>\n<#12> — <t:5000:R>'
           components_contains: '"custom_id": "templates-ca:quiet:1:b"'
       interaction_responses: []
       deletions:
@@ -123,6 +123,81 @@ tests:
         - { channel_id: 99 }
 
 
+
+  # the entry point opens on the first bucket with channels, in the order stale, quiet,
+  # never seen, active (channel_activity passes "first", which no bucket is)
+  - name: "channel_activity: stale empty, quiet non-empty: opens on Quiet"
+    template: "../../../commands/channels/channel_activity.gohtml"
+    context:
+      clock: 2026-01-01T00:00:00Z
+    setup_db:
+      - { user_id: 11, key: "Last Active", value: 1766361600 } # 10 days: quiet
+      # 12 and 14 are eligible but never tracked: never seen
+    assertions:
+      sent_messages:
+        - channel_id: 99
+          embed_title: "Channel activity"
+          embed_contains: '3 channels: 0 active · 1 quiet · 0 stale · 2 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: no message since tracking began on <t:1767225600:D>\n\n**Quiet**, oldest first — page 1 of 1\n<#11> — <t:1766361600:R>'
+
+  # stale and quiet both have channels: stale comes first in the order, whatever the values
+  - name: "channel_activity: stale and quiet both non-empty: opens on Stale"
+    template: "../../../commands/channels/channel_activity.gohtml"
+    context:
+      clock: 2026-01-01T00:00:00Z
+    setup_db:
+      - { user_id: 11, key: "Last Active", value: 1000 } # stale
+      - { user_id: 12, key: "Last Active", value: 1766361600 } # 10 days: quiet
+      # 14 is eligible but never tracked: never seen
+    assertions:
+      sent_messages:
+        - channel_id: 99
+          embed_title: "Channel activity"
+          embed_contains: '3 channels: 0 active · 1 quiet · 1 stale · 1 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: no message since tracking began on <t:1767225600:D>\n\n**Stale**, oldest first — page 1 of 1\n<#11> — <t:1000:R>'
+
+  - name: "channel_activity: only never-seen channels and an ineligible tracked entry: opens on Never seen"
+    template: "../../../commands/channels/channel_activity.gohtml"
+    context:
+      clock: 2026-01-01T00:00:00Z
+    setup_db:
+      # 22 (excluded-channel) is tracked but ineligible: it still proves tracking began
+      - { user_id: 22, key: "Last Active", value: 1000, created_at: 2025-12-01T00:00:00Z }
+      # 11, 12 and 14 are eligible and never tracked
+    assertions:
+      sent_messages:
+        - channel_id: 99
+          embed_title: "Channel activity"
+          embed_contains: '3 channels: 0 active · 0 quiet · 0 stale · 3 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: no message since tracking began on <t:1764547200:D>\n\n**Never seen**, in channel order — page 1 of 1\n_Bot and webhook posts aren''t seen, nor channels where YAGPDB can''t send._\n<#11>\n<#12>\n<#14>'
+
+  - name: "channel_activity: only active channels (none untracked): opens on Active"
+    template: "../../../commands/channels/channel_activity.gohtml"
+    context:
+      clock: 2026-01-01T00:00:00Z
+    setup_db:
+      - { user_id: 11, key: "Last Active", value: 1766966400 } # 3 days: active
+      - { user_id: 12, key: "Last Active", value: 1766880000 } # 4 days: active
+      - { user_id: 14, key: "Last Active", value: 1766793600 } # 5 days: active
+    assertions:
+      sent_messages:
+        - channel_id: 99
+          embed_title: "Channel activity"
+          embed_contains: '3 channels: 3 active · 0 quiet · 0 stale · 0 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: no message since tracking began on <t:1767225600:D>\n\n**Active**, oldest first — page 1 of 1\n<#14> — <t:1766793600:R>\n<#12> — <t:1766880000:R>\n<#11> — <t:1766966400:R>'
+
+  # the tracking date is the EARLIEST created_at over every tracked entry, ineligible ones
+  # included. 11 has the earliest created_at but is the last entry in value order, so a
+  # date taken from the first entry (or the last written one) would miss it
+  - name: "channel_activity: tracking date is the earliest created_at, not the first in value order"
+    template: "../../../commands/channels/channel_activity.gohtml"
+    context:
+      clock: 2026-01-01T00:00:00Z
+    setup_db:
+      - { user_id: 14, key: "Last Active", value: 1766793600 } # created at the clock
+      - { user_id: 12, key: "Last Active", value: 1766880000, created_at: 2025-12-08T00:00:00Z }
+      - { user_id: 11, key: "Last Active", value: 1766966400, created_at: 2025-12-01T00:00:00Z }
+    assertions:
+      sent_messages:
+        - channel_id: 99
+          embed_title: "Channel activity"
+          embed_contains: 'Never seen: no message since tracking began on <t:1764547200:D>\n\n**Active**, oldest first — page 1 of 1\n<#14> — <t:1766793600:R>\n<#12> — <t:1766880000:R>\n<#11> — <t:1766966400:R>'
 
   # channel_activity_pager, clicked directly. The clicked message is the bot's earlier page
   # (a real click carries the page state in the button's custom ID, not in the message)
@@ -190,7 +265,7 @@ tests:
     assertions:
       interaction_responses:
         - kind: update
-          embed_contains: '3 channels: 0 active · 0 quiet · 2 stale · 1 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: none recorded\n\n**Never seen**, in channel order — page 1 of 1\n_Bot and webhook posts aren''t seen, nor channels where YAGPDB can''t send._\n<#14>'
+          embed_contains: '3 channels: 0 active · 0 quiet · 2 stale · 1 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: no message since tracking began on <t:1767225600:D>\n\n**Never seen**, in channel order — page 1 of 1\n_Bot and webhook posts aren''t seen, nor channels where YAGPDB can''t send._\n<#14>'
           components_contains: '"label": "Never seen (1)"'
 
   - name: "channel_activity_pager: a click deletes nothing (the cleanup is channel_activity's)"
@@ -314,6 +389,7 @@ tests:
     template: "../../../commands/channels/channel_activity.gohtml"
     snapshot: true
     context:
+      clock: 2026-01-01T00:00:00Z # the legend's tracking date is the entries' created_at
       guild:
         channels:
           - { id: 600000001, name: "d1", type: 0 }
@@ -729,6 +805,7 @@ tests:
     template: "../../../commands/channels/channel_activity.gohtml"
     snapshot: true
     context:
+      clock: 2026-01-01T00:00:00Z # the legend's tracking date is the entries' created_at
       guild:
         channels:
           - { id: 700000201, name: "untracked-eligible", type: 0 }
@@ -1037,7 +1114,7 @@ tests:
       sent_messages:
         - channel_id: 99
           embed_title: "Channel activity"
-          embed_contains: '151 channels: 0 active · 0 quiet · 150 stale · 1 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: none recorded\n\n**Stale**, oldest first — page 1 of 10'
+          embed_contains: '151 channels: 0 active · 0 quiet · 150 stale · 1 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: no message since tracking began on <t:1767225600:D>\n\n**Stale**, oldest first — page 1 of 10'
           components_contains: "\"label\": \"Never seen (1)\",\n      \"style\": 2,\n      \"disabled\": false"
 
   - name: "channel_activity: deleted-channel cleanup deletes exactly 6 of 8 stale entries, oldest first"
@@ -1142,6 +1219,19 @@ tests:
     assertions:
       interaction_responses:
         - { kind: update, embed_contains: '**Stale**, oldest first — page 1 of 2\n<#500000001> — <t:1001:R>', components_contains: "\"label\": \"Stale (17)\",\n      \"style\": 1" }
+
+  # a bucket button for an existing bucket that is empty shows that bucket, not the fallback
+  - name: "channel_activity_pager: a click on an empty bucket (ca:quiet:1:b) shows Nothing here."
+    template: "../../../commands/channels/channel_activity_pager.gohtml"
+    context:
+      clock: 2026-01-01T00:00:00Z
+      messages: [{ id: 7, channel_id: 99, author_id: 1234567890, embeds: [{ title: "Channel activity" }] }]
+      interaction: { type: component, custom_id: "ca:quiet:1:b", message_id: 7 }
+    setup_db:
+      - { user_id: 11, key: "Last Active", value: 1000 } # stale: quiet stays empty
+    assertions:
+      interaction_responses:
+        - { kind: update, embed_contains: '**Quiet**, oldest first — page 1 of 1\nNothing here.' }
 
   - name: "channel_activity_pager: a page past the end (ca:stale:99) clamps to the last page"
     template: "../../../commands/channels/channel_activity_pager.gohtml"

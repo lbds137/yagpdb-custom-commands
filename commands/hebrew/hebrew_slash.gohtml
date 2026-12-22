@@ -14,11 +14,12 @@
   refusals are ephemeral sendResponses of this run, never alongside the execCC.
 
   A pyramid of several words answers the interaction itself FIRST (a public message with
-  the word count, plus the skipped-words warning), then schedules one delayed run of this
-  command per word (ExecData `Description`, `AuthorID`, `ChannelID`; the Commands key
-  `hebrew_slash`). The stored interaction was responded to by then, so each delayed run's
-  embed is a followup. A delayed run restores `.Interaction` but not `.IsSlashCommand`,
-  `.SubCommand` or `.Options`, so the ExecData is checked before them.
+  the word count, the skipped-words warning, and a line for the words left out because they
+  have no gematria letter), then runs one IMMEDIATE execCC to gematria per kept word, all from
+  this run, so each embed is a followup of that answer. Immediate execCCs have no per-channel
+  rate limit, unlike delayed runs, which YAGPDB drops past one. The embeds' order isn't
+  guaranteed: YAGPDB runs each execCC in a goroutine, and runs of one command wait for each
+  other on a lock with no queue.
 
   Slash subcommand: `atbash atbash cipher of Hebrew, Greek, Arabic, Latin, runes and digits`
   Slash option: `atbash.text string! the text to encipher`
@@ -33,28 +34,25 @@
 
 {{ $commandsDict := (dbGet 0 "Commands").Value }}
 {{ $gematria := toInt ($commandsDict.Get "gematria") }}
-{{ $hebrewSlash := toInt ($commandsDict.Get "hebrew_slash") }}
 {{ $globalDict := (dbGet 0 "Global").Value }}
 {{ $gematriaDict := (dbGet 0 "Gematria").Value }}
 {{ $sofitDict := $gematriaDict.Get "Final Letters" }}
-{{/* the pyramid's per-word delayed execCCs are clamped to YAGPDB's 10-per-run premium
-	cap, as pyramid.gohtml clamps them */}}
+{{/* a pyramid's kept words are the first of its words with a pyramid, up to this: the
+	server's ExecCC Limit, clamped to YAGPDB's cap of 10 execCCs per run (premium) */}}
 {{ $execCCLimit := toInt (min (toInt ($globalDict.Get "ExecCC Limit")) 10) }}
 
-{{/* a delayed run (a pyramid word scheduled below) is told by its ExecData, which comes
-	before .IsSlashCommand: handle_timed.go restores .Interaction but not the handler's keys */}}
-{{ $delayedWord := .ExecData.Description }}
 {{ $subcommand := "" }}
-{{ if $delayedWord }}
-	{{ $subcommand = "pyramid" }}
-{{ else if .IsSlashCommand }}
+{{ if .IsSlashCommand }}
 	{{ $subcommand = .SubCommand }}
 {{ end }}
 
-{{ $userID := or .ExecData.AuthorID .User.ID }}
-{{ $channelID := or .ExecData.ChannelID .Channel.ID }}
+{{ $userID := .User.ID }}
+{{ $channelID := .Channel.ID }}
 {{ $refusal := "" }}
 {{ $result := sdict }}
+{{/* the pyramid cards to post, each one execCC to gematria: the one-word and the several-word
+	paths both end in the same build below */}}
+{{ $toSend := cslice }}
 
 {{ if eq $subcommand "atbash" }}
 	{{ $text := .Options.text }}
@@ -210,30 +208,52 @@
 	{{ end }}
 {{ else if eq $subcommand "pyramid" }}
 	{{/* trimmed, so a leading or trailing space isn't an empty word */}}
-	{{ $text := "" }}
-	{{ if $delayedWord }}
-		{{ $text = trimSpace $delayedWord }}
-	{{ else }}
-		{{ $text = trimSpace .Options.text }}
-	{{ end }}
+	{{ $text := trimSpace .Options.text }}
 	{{ $valuesDict := $gematriaDict.Get "Values" }}
 	{{ $words := reSplit "[[:space:]]+" $text }}
-	{{ if $delayedWord }}
-		{{/* a scheduled run is always one word */}}
-		{{ $words = cslice $text }}
-	{{ end }}
-	{{ if gt (len $words) 1 }}
-		{{/* answer the interaction first, so every scheduled run's stored frame is
-			responded to and its embed is a followup */}}
+	{{/* each word's pyramid, in order. A word with no gematria letter has none, so it is left
+		out here, before the limit below counts anything */}}
+	{{ $pyramids := cslice }}
+	{{- range $word := $words -}}
+		{{- $pyramidString := "" -}}
+		{{- $prevLine := "" -}}
+		{{- range $letter := split $word "" -}}
+			{{- if $valuesDict.Get $letter -}}
+				{{- $curLine := joinStr "" $prevLine $letter -}}
+				{{- /* a line of 2+ letters ends in its final form, as atbash's words do; the
+					next line builds on the plain letter */ -}}
+				{{- $shownLine := $curLine -}}
+				{{- $sofitLetter := index $sofitDict $letter -}}
+				{{- if and $prevLine $sofitLetter -}}
+					{{- $shownLine = joinStr "" $prevLine $sofitLetter -}}
+				{{- end -}}
+				{{- $pyramidString = joinStr "\n" $pyramidString $shownLine -}}
+				{{- $prevLine = $curLine -}}
+			{{- end -}}
+		{{- end -}}
+		{{- if $pyramidString -}}
+			{{- $pyramids = $pyramids.Append (sdict "Word" $word "Pyramid" $pyramidString) -}}
+		{{- end -}}
+	{{- end -}}
+	{{ if eq (len $words) 1 }}
+		{{ if eq (len $pyramids) 0 }}
+			{{ $refusal = "⚠️ That word has no letters with a gematria value, so there is no pyramid to build." }}
+		{{ else }}
+			{{ $toSend = $pyramids }}
+		{{ end }}
+	{{ else if eq (len $pyramids) 0 }}
+		{{ $refusal = "⚠️ None of those words has a letter with a gematria value, so there is no pyramid to build." }}
+	{{ else }}
 		{{ $kept := cslice }}
 		{{ $skippedCount := 0 }}
-		{{- range $i, $word := $words -}}
+		{{- range $i, $pyramid := $pyramids -}}
 			{{- if lt $i $execCCLimit -}}
-				{{- $kept = $kept.Append $word -}}
+				{{- $kept = $kept.Append $pyramid -}}
 			{{- else -}}
 				{{- $skippedCount = add 1 $skippedCount -}}
 			{{- end -}}
 		{{- end -}}
+		{{ $leftOut := sub (len $words) (len $pyramids) }}
 		{{ $keptNoun := "words" }}
 		{{ if eq 1 (len $kept) }}
 			{{ $keptNoun = "word" }}
@@ -253,43 +273,21 @@
 				"⚠️ Warning:" $skippedCount $subjectAndVerb "not processed because only" $execCCLimit $limitNoun "can be processed at a time."
 			) }}
 		{{ end }}
-		{{/* no announcement is promised when the words can't be rendered: the final
-			refusal below answers instead */}}
-		{{ if or (le $gematria 0) (le $hebrewSlash 0) }}
+		{{ if gt $leftOut 0 }}
+			{{ $leftNoun := "words" }}
+			{{ if eq 1 $leftOut }}
+				{{ $leftNoun = "word" }}
+			{{ end }}
+			{{ $lines = $lines.Append (joinStr " " "⚠️" $leftOut $leftNoun
+				"left out: no letters with a gematria value.") }}
+		{{ end }}
+		{{/* no announcement is promised when the execCCs can't run: the final refusal below
+			answers instead */}}
+		{{ if le $gematria 0 }}
 			{{ $refusal = "⚠️ This command isn't set up on this server yet." }}
 		{{ else }}
 			{{ sendResponse nil (complexMessage "content" (joinStr "\n" $lines.StringSlice)) }}
-			{{- range $word := $kept -}}
-				{{- execCC $hebrewSlash $channelID 1 (sdict
-					"AuthorID" $userID
-					"ChannelID" $channelID
-					"Description" $word
-				) -}}
-			{{- end -}}
-		{{ end }}
-	{{ else }}
-		{{ $pyramidString := "" }}
-		{{ $prevLine := "" }}
-		{{- range $letter := split (index $words 0) "" -}}
-			{{- if $valuesDict.Get $letter -}}
-				{{- $curLine := joinStr "" $prevLine $letter -}}
-				{{- /* a line of 2+ letters ends in its final form, as atbash's words do; the
-					next line builds on the plain letter */ -}}
-				{{- $shownLine := $curLine -}}
-				{{- $sofitLetter := index $sofitDict $letter -}}
-				{{- if and $prevLine $sofitLetter -}}
-					{{- $shownLine = joinStr "" $prevLine $sofitLetter -}}
-				{{- end -}}
-				{{- $pyramidString = joinStr "\n" $pyramidString $shownLine -}}
-				{{- $prevLine = $curLine -}}
-			{{- end -}}
-		{{- end -}}
-		{{ if $pyramidString }}
-			{{ $result.Set "Title" "Pyramid Gematria" }}
-			{{ $result.Set "Description" $pyramidString }}
-			{{ $result.Set "Fields" (cslice (sdict "name" "Word" "value" $text "inline" false)) }}
-		{{ else }}
-			{{ $refusal = "⚠️ That word has no letters with a gematria value, so there is no pyramid to build." }}
+			{{ $toSend = $kept }}
 		{{ end }}
 	{{ end }}
 {{ else if eq $subcommand "random" }}
@@ -332,26 +330,46 @@ Use /hebrew as a slash command: atbash, alefbet, pyramid or random
 
 {{ if $refusal }}
 	{{ sendResponse nil (complexMessage "content" $refusal "ephemeral" true) }}
-{{ else if $result.Title }}
-	{{ $result.Set "AuthorID" $userID }}
-	{{ $result.Set "ChannelID" $channelID }}
-	{{ $result.Set "Respond" true }}
-	{{ if le $gematria 0 }}
-		{{ sendResponse nil (complexMessage
-			"content" "⚠️ This command isn't set up on this server yet."
-			"ephemeral" true) }}
-	{{ else }}
-		{{/* an execCC error (a stale id, a disabled handler) would otherwise leave the
-			interaction unanswered: YAGPDB sends no response for a run that errors.
-			The refusal sits in a silent try: a late one (10062) would post its error
-			publicly */}}
-		{{ try }}
-			{{ execCC $gematria $channelID 0 $result }}
-		{{ catch }}
-			{{ try }}{{ sendResponse nil (complexMessage
+{{ else }}
+	{{/* one card per execCC to gematria: the root's own result, or one pyramid card per
+		kept word. The same keys either way, so the shared fields are set once here */}}
+	{{ $cards := cslice }}
+	{{ if $result.Title }}
+		{{ $result.Set "AuthorID" $userID }}
+		{{ $result.Set "ChannelID" $channelID }}
+		{{ $result.Set "Respond" true }}
+		{{ $cards = $cards.Append $result }}
+	{{ end }}
+	{{ range $pyramid := $toSend }}
+		{{ $cards = $cards.Append (sdict
+			"Title" "Pyramid Gematria"
+			"Description" ($pyramid.Get "Pyramid")
+			"Fields" (cslice (sdict "name" "Word" "value" ($pyramid.Get "Word") "inline" false))
+			"AuthorID" $userID
+			"ChannelID" $channelID
+			"Respond" true
+		) }}
+	{{ end }}
+	{{ if gt (len $cards) 0 }}
+		{{ if le $gematria 0 }}
+			{{ sendResponse nil (complexMessage
 				"content" "⚠️ This command isn't set up on this server yet."
 				"ephemeral" true) }}
-			{{ catch }}{{ end }}
+		{{ else }}
+			{{/* an execCC error (a stale id, a disabled handler) would otherwise leave the
+				interaction unanswered: YAGPDB sends no response for a run that errors. The
+				first error ends the loop, and the refusal sits in a silent try: a late one
+				(10062) would post its error publicly */}}
+			{{ try }}
+				{{ range $card := $cards }}
+					{{ execCC $gematria $channelID 0 $card }}
+				{{ end }}
+			{{ catch }}
+				{{ try }}{{ sendResponse nil (complexMessage
+					"content" "⚠️ This command isn't set up on this server yet."
+					"ephemeral" true) }}
+				{{ catch }}{{ end }}
+			{{ end }}
 		{{ end }}
 	{{ end }}
 {{ end }}

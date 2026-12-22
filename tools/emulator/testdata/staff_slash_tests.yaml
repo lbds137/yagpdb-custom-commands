@@ -322,6 +322,51 @@ tests:
         - { kind: followup, ephemeral: false, embed_title: "Server defaults saved" }
         - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
+  # ---- bootstrap on a new server: the Commands dict is empty until config_sync's first run,
+  # so the refusal names the text trigger, which works there; other subcommands keep their text
+  - name: "staff_slash bootstrap: no Commands entry is an ephemeral refusal naming the text trigger, nothing runs"
+    template: "../../../commands/members/staff_slash.gohtml"
+    snapshot: true
+    context:
+      interaction: { type: slash, subcommand: bootstrap, options: { staff_role: 111111111111111111 } }
+    setup_db:
+      - user_id: 0
+        key: "Commands"
+        value: { embed_exec: "1", staff_roles: "2" }
+    assertions:
+      db_checks:
+        - { user_id: 0, key: "Roles", value_equals: { Staff: "222222222222222222" } }
+      execs: []
+      deletions: []
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_equals: "⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the bot channel instead." }
+
+  - name: "staff_slash bootstrap: a failed execCC replaces the ack with the text-trigger refusal"
+    template: "../../../commands/members/staff_slash.gohtml"
+    snapshot: true
+    context:
+      interaction: { type: slash, subcommand: bootstrap }
+    command_status:
+      5: disabled
+    assertions:
+      db_checks:
+        - { user_id: 0, key: "Roles", value_equals: { Staff: "222222222222222222" } }
+      deletions: []
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
+        - { kind: edit, ephemeral: true, content_equals: "⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the bot channel instead." }
+
+  - name: "staff_slash bump_reset: a missing handler keeps the old 'isn't installed' text"
+    template: "../../../commands/members/staff_slash.gohtml"
+    snapshot: true
+    context:
+      interaction: { type: slash, subcommand: bump_reset }
+    setup_db:
+      - { user_id: 0, key: "Commands", value: { embed_exec: "1" } }
+    assertions:
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_equals: "⚠️ Part of this command isn't installed on this server yet. Please tell an admin." }
+
   # ---- the router's own refusals
   - name: "staff_slash: a handler missing from the Commands dict is an ephemeral refusal with no execCC"
     template: "../../../commands/members/staff_slash.gohtml"
