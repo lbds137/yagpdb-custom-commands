@@ -471,6 +471,11 @@
     status(text, true);
   }
 
+  // The endpoint itself is wrong: no later save can work.
+  function stopGone(e) {
+    stop("not saving — the Deck has nowhere to save this page (" + e.message + "); tell Claude");
+  }
+
   // One write at a time: edits made while a save is in flight wait in
   // `pending` and go out when it settles. A failure never retries on its own
   // (beyond one retry for a transient "unavailable"); the next edit does.
@@ -505,7 +510,7 @@
           status("not saved — the Deck refused it (" + e.message + "); tell Claude", true);
           if (!isEmpty(pending)) scheduleSave();
         } else if (code === "gone") {
-          stop("not saving — the Deck has nowhere to save this page (" + e.message + "); tell Claude");
+          stopGone(e);
         } else {
           // Put the failed edits back under any newer ones; the next edit resends them.
           pending = {
@@ -616,9 +621,9 @@
     }
     return fetch(API, opts).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        // The Deck sends {} when nothing is saved, so a null doc is a malformed answer.
-        if (r.ok && j && j.doc) return j;
-        var msg = (j && j.error) || ("HTTP " + r.status);
+        // The Deck sends {} when nothing is saved, so any other doc is a malformed answer.
+        if (r.ok && j && j.doc && typeof j.doc === "object" && !Array.isArray(j.doc)) return j;
+        var msg = (j && j.error) || (r.ok ? "malformed answer" : "HTTP " + r.status);
         // 400/413/422: this content is refused, resending can't help. 403/404/
         // 405/415: the endpoint itself is wrong. Anything else (507 full queue,
         // 408, 429, 5xx) clears up on its own, so the next edit retries.
@@ -689,8 +694,10 @@
         if (stopped) return;
         if (e.code === "unavailable" && tries < 3) {
           setTimeout(function () { first(tries + 1); }, 1500 * tries);
+        } else if (e.code === "gone") {
+          stopGone(e);
         } else {
-          stop("not saving — the Deck didn't answer (" + e.message + ")");
+          stop("not saving — the Deck gave no usable answer (" + e.message + ")");
         }
       });
     };

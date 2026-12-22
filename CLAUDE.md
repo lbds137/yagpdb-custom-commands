@@ -21,15 +21,14 @@ Every deployed command lives in one tree, `commands/<topic>/`, with a folder per
 (the planned slash-command roots); a folder mixes both panel groups:
 
 - `bump/` (bump_check, bump_remind, bump_reset), `rules/` (rule_slash, rules, rules_pager),
-  `gematria/` (gematria, gematria_bootstrap), `hebrew/` (alefbet, atbash, pyramid,
-  rand_hebrew), `cipher/` (cipher_slash, cipher_old: its execCC child; main only),
+  `gematria/` (gematria, gematria_slash, gematria_bootstrap), `hebrew/` (hebrew_slash,
+  alefbet, atbash, pyramid, rand_hebrew), `cipher/` (cipher_slash, cipher_old: its execCC child; main only),
   `color/` (color_slash, hex_to_int; contrast and rand_color
   disabled on main, kept for lotv), `db/`
   (db_get_embed, db_get_text, db_slash, simple_db_lookup), `edit/` (edit_slash,
   edit_modal, edit_confirm, edit_pick), `members/` (staff_slash, hiatus_slash,
-  unhiatus_slash, inactivity,
-  inactivity_prune_pick, staff_roles, staff_roles_pick, role_ping_slash,
-  batch_delrep), `channels/`
+  unhiatus_slash, inactivity, inactivity_prune_pick, staff_roles, staff_roles_pick,
+  role_ping_slash, batch_delrep), `channels/`
   (channel_activity, channel_activity_pager, channel_tracker, directory, channel_link,
   message_pointer, pointer_slash), `knowledge/` (define_slash), `general/` (avatar_menu, avatar_viewer,
   dismiss, emoji_menu, hugemoji, prompt, prompt_post, timestamp_slash; timestamp is
@@ -300,8 +299,8 @@ The following operations should be discussed before executing:
       four conditions. Anywhere else, ask first.
 
 ### Delegation
-Implementation over ~5 lines goes through the harness `delegation` skill: a
-`harness:implementer` worker edits in a worktree, and the driver reads the full diff,
+Implementation over ~5 lines goes through the `seyag:delegation` skill: a
+`seyag:implementer` worker edits in a worktree, and the driver reads the full diff,
 commits and runs the suite in the cloud (below). This repo's gates, ceilings and landmines are in
 `.claude/skills/yagpdb-delegation/SKILL.md`.
 

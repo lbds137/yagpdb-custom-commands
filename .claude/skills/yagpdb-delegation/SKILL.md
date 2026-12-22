@@ -1,12 +1,12 @@
 ---
 name: yagpdb-delegation
-description: Delegation in this repo - gates, ceilings, landmines, and the dispatch folder for harness:implementer workers
+description: Delegation in this repo - gates, ceilings, landmines, and the dispatch folder for seyag:implementer workers
 ---
 
 # Delegation in this repo
 
-This repo uses the harness `delegation` skill (adopted 2026-09-25, Lila's yes): the driver
-grounds and specs each unit, a `harness:implementer` worker edits in its own worktree, and
+This repo uses the `seyag:delegation` skill (adopted 2026-09-25, Lila's yes): the driver
+grounds and specs each unit, a `seyag:implementer` worker edits in its own worktree, and
 the driver reads the full diff, transfers it, runs the gates and commits. This file fills
 the skill's PROJECT slots; the skill has the spec template and the transfer steps.
 
@@ -61,12 +61,9 @@ checks as separate plain commands, same four conditions.
 - `make ci` fails on stale snapshot entries: after removing or renaming a snapshotted test,
   run `make prune-snapshots`; after an intended output change, `make update-snapshots`,
   then read the snapshot diff.
-- The Bash tool's `grep` is ugrep (`$` in a pattern is an anchor, counts can mislead):
-  use `/usr/bin/grep` or `git grep` for anything a claim rests on. `vendor/` is
-  gitignored, so `git grep` never searches it: use `/usr/bin/grep -rn` there.
+- `vendor/` is gitignored, so `git grep` never searches it: use `/usr/bin/grep -rn` there.
 - Every YAGPDB function, argument or key a spec names is checked in vendor before
   dispatch (a spec once said `complexMessage "embeds"`; YAGPDB only takes `"embed"`).
-- Interpreter rewrites of files (python heredocs) are blocked: edit with the Edit tool.
 - Never `rm -r`/`rm -rf`, even a scratch directory: make a new directory each time.
   Workers broke this twice on 2026-09-27 despite the spec; say it in the dispatch prompt too.
 - Long fixture strings (thousands of characters) are generated with the shell
