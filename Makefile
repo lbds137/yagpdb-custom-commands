@@ -1,6 +1,6 @@
 # Shamash - Development Tools
 
-.PHONY: help lint lint-shell lint-verbose build-emulator build-yagmin clean test test-verbose test-race update-snapshots prune-snapshots test-go watch ci test-templates changed-since-deploy mark-deployed deploy-manifest test-deploy config-sync vendor-drift minify minify-check test-minified
+.PHONY: help lint lint-shell lint-verbose build-emulator build-yagmin clean test test-verbose test-race update-snapshots prune-snapshots test-go watch ci test-templates changed-since-deploy mark-deployed deploy-manifest test-deploy config-sync vendor-drift minify minify-check test-minified analyze
 
 LINTER := python3 tools/linter/yagpdb_lint.py
 YAGTEST_FLAGS := -schema db_schema.yaml
@@ -27,7 +27,7 @@ lint: lint-shell ## Run linter on all .gohtml commands, and shellcheck
 lint-shell: ## Run shellcheck on every tracked .sh file (warnings and errors)
 	@if shellcheck --version >/dev/null 2>&1; then \
 		echo "🔍 Running shellcheck..."; \
-		git ls-files -z '*.sh' | xargs -0 shellcheck -S warning; \
+		git ls-files -z '*.sh' | xargs -0 -r shellcheck -S warning; \
 	elif [ -n "$$GITHUB_ACTIONS" ]; then \
 		echo "❌ shellcheck is missing on the CI runner"; exit 1; \
 	else \
@@ -96,7 +96,7 @@ test-minified: build-yagmin ## Equivalence proof: the whole YAML suite passes on
 	@cd tools/emulator && ../../bin/yagmin prove \
 		-commands ../../commands -testdata testdata -schema ../../db_schema.yaml
 
-analyze: build-emulator ## Report template functions the emulator doesn't model (yagtest check; fails on one, not on static warnings; not in ci)
+analyze: build-emulator ## Report template functions the emulator doesn't model (yagtest check; fails on one, and on a parse error or unreadable file, not on static warnings; not in ci)
 	@./bin/yagtest check commands/*/*.gohtml
 
 # Create bin directory if it doesn't exist
@@ -147,7 +147,7 @@ deploy-manifest: build-yagmin ## Print the deploy manifest for SERVER=<main|lotv
 	@test -n "$(SERVER)" || (echo "Usage: make deploy-manifest SERVER=main" && exit 1)
 	@python3 scripts/deploy-manifest.py $(SERVER)
 
-test-deploy: build-yagmin ## Node parity tests for deploy.js + the panel.json/manifest/config_sync checks
+test-deploy: build-yagmin ## Node parity tests for deploy.js + the panel.json/manifest/config_sync checks + the cloud setup test
 	@echo "🧪 Running deploy tooling tests..."
 	@node --test deploy/deploy.test.js
 	@python3 scripts/deploy_panel_check.py

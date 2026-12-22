@@ -25,7 +25,7 @@ make prune-snapshots   # only remove the entries of renamed/deleted tests (make 
 ./bin/yagtest check commands/*/*.gohtml                   # parse + static warnings
 ./bin/yagtest test tools/emulator/testdata/db_tests.yaml tools/emulator/testdata/pings_tests.yaml  # several suites
 make test-templates                # smoke-run every command with no args on a bootstrapped DB (in make ci)
-make analyze                       # yagtest check on every command: names each function the emulator doesn't model (exit 1 on one; a static warning alone passes; not in make ci)
+make analyze                       # yagtest check on every command: names each function the emulator doesn't model (exit 1 on one, or on a parse error or unreadable file; a static warning alone passes; not in make ci)
 ```
 
 Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
