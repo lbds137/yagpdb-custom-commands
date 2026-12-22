@@ -64,6 +64,10 @@ type SnapshotResponse struct {
 	Title    snapText `yaml:"title,omitempty"`
 	CustomID snapText `yaml:"custom_id,omitempty"`
 	Fields   []string `yaml:"fields,omitempty"`
+	// FieldValues and Placeholders are the text inputs' prefilled values and placeholders,
+	// by field ID (only the non-empty ones)
+	FieldValues  map[string]snapText `yaml:"field_values,omitempty"`
+	Placeholders map[string]snapText `yaml:"placeholders,omitempty"`
 }
 
 // SnapshotFile is a file attached to a sent message (complexMessage's "file").
@@ -115,7 +119,8 @@ func takeSnapshot(output string, ctx *runtime.ExecutionContext, db *state.MockDB
 	}
 	for _, r := range ctx.InteractionResponses {
 		sr := SnapshotResponse{Kind: r.Kind, Ephemeral: r.Ephemeral, Content: snapText(r.Content),
-			Title: snapText(r.Title), CustomID: snapText(r.CustomID), Fields: r.Fields}
+			Title: snapText(r.Title), CustomID: snapText(r.CustomID), Fields: r.Fields,
+			FieldValues: snapTexts(r.FieldValues), Placeholders: snapTexts(r.Placeholders)}
 		if r.Kind != runtime.ResponseModal {
 			id := r.MessageID
 			sr.MessageID = &id
@@ -304,6 +309,18 @@ func saveSnapshots(path string, snaps map[string]Snapshot) error {
 		return err
 	}
 	return nil
+}
+
+// snapTexts is a text map as snapshot text, nil for a nil map (so omitempty leaves it out).
+func snapTexts(m map[string]string) map[string]snapText {
+	if m == nil {
+		return nil
+	}
+	out := make(map[string]snapText, len(m))
+	for k, v := range m {
+		out[k] = snapText(v)
+	}
+	return out
 }
 
 // snapText is text in a snapshot. yaml.v3 writes some text as a block scalar that

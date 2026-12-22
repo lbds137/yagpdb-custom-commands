@@ -7,6 +7,8 @@
           fields:
             - rule_text
             - reason
+          placeholders:
+            reason: why the change
 'The submission: .Values in field order, .ModalValues by ID, .CustomID/.CmdArgs, the source .Message; an ephemeral reply':
     output: |-
         modal=true id=edit:rule:3 now cmd=edit:rule: args=[3 now] stripped=3 now

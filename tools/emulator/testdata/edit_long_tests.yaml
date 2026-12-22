@@ -1,8 +1,8 @@
 name: "/edit: a rule too long to prefill"
 
 # Rule #9's text is 4001 runes (seeded by shell: a modal's value caps at 4000, so the
-# spawner must open the form without a prefill instead of silently truncating it — the
-# engine records only the modal's shape, so the case pins that the modal still opens).
+# spawner must open the form without a value instead of silently truncating it, and
+# says why in the placeholder; the case pins both, field_values and placeholders).
 defaults:
   user: { id: 111111111111111111, username: "Invoker" }
   channel: { id: 222222222222222222, name: "test-channel" }
@@ -22,7 +22,8 @@ tests:
     assertions:
       interaction_responses:
         - { kind: modal, title: "Edit rule 9", custom_id: "edit:rule:9:1767366245",
-            fields: ["rule_text"] }
+            fields: ["rule_text"], field_values: { rule_text: "" },
+            placeholders: { rule_text: "current text is too long for this box; type a replacement" } }
 
 setup_db:
   - { user_id: 0, key: "Roles", value: { Staff: 888888888 } }

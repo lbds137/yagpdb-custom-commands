@@ -90,11 +90,17 @@ type InteractionResponse struct {
 	Title    string
 	CustomID string
 	Fields   []string
+	// FieldValues is each text input's prefilled value, and Placeholders each one's
+	// placeholder, both by custom ID without the templates- prefix. Only non-empty texts
+	// are in the maps; a map with no entry stays nil.
+	FieldValues  map[string]string
+	Placeholders map[string]string
 }
 
 func (r InteractionResponse) String() string {
 	if r.Kind == ResponseModal {
-		return fmt.Sprintf("modal %q (custom_id %q) with fields %q", r.Title, r.CustomID, r.Fields)
+		return fmt.Sprintf("modal %q (custom_id %q) with fields %q, values %q, placeholders %q",
+			r.Title, r.CustomID, r.Fields, r.FieldValues, r.Placeholders)
 	}
 	s := r.Kind
 	if r.Ephemeral {

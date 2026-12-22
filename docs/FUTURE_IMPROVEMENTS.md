@@ -559,12 +559,6 @@ gets a failing test first.
   two UTF-16 units. If so, an emoji-heavy title or description near the limit would still
   be rejected, and the emulator couldn't show it. Promote on a live rejection of an
   emoji-heavy embed, or on a Discord doc or source that settles how it counts.
-- A modal interaction response records its shape only — kind, title, custom_id, field
-  ids (runtime SnapshotResponse) — not each text input's value/placeholder/required/
-  style. /edit's prefill behavior (edit_tests.yaml) is therefore pinned by modal shape
-  alone; a prefill regression passes the suite. Promote before any unit needs to
-  assert a modal field's value or placeholder: record the fields in the response and
-  expose them to yaml assertions and snapshots (expect snapshot churn in modal tests).
 - The mock user factory (runtime/context.go:644) hardcodes a no-avatar user
   (MockUser/0), so avatar URL assertions only exercise the computed default-avatar path
   (`embed/avatars/N.png?size=1024` — size passthrough pinned by avatar_menu_tests); a

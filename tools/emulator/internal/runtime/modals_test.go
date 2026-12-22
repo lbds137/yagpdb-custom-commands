@@ -320,6 +320,41 @@ func TestSetInteractionModal(t *testing.T) {
 	}
 }
 
+// sendModal records each text input's prefilled value and placeholder by field ID, in the
+// action-row form and the label form; a map with no entry stays nil
+func TestSendModalRecordsPrefills(t *testing.T) {
+	trigger := Trigger{Type: "Component", Text: "^open$"}
+	rowForm := `{{ sendModal (cmodal "title" "Edit" "custom_id" "edit:1" "fields" (cslice ` +
+		`(sdict "custom_id" "a" "label" "A" "value" "be kind") ` +
+		`(sdict "custom_id" "b" "label" "B" "placeholder" "type here"))) }}`
+	labelForm := `{{ sendModal (cmodal "title" "Edit" "custom_id" "edit:1" "components" (cslice ` +
+		`(clabel "label" "A" "component" (ctextInput "custom_id" "a" "value" "be kind")) ` +
+		`(clabel "label" "B" "component" (ctextInput "custom_id" "b" "placeholder" "type here")))) }}`
+	for name, src := range map[string]string{"action row": rowForm, "label": labelForm} {
+		ctx := componentCtx(t, trigger, "open", DeferModeNone)
+		if _, err := run(t, ctx, src); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		r := ctx.InteractionResponses[0]
+		wantValues, wantPlaceholders := map[string]string{"a": "be kind"}, map[string]string{"b": "type here"}
+		if !reflect.DeepEqual(r.Fields, []string{"a", "b"}) || !reflect.DeepEqual(r.FieldValues, wantValues) ||
+			!reflect.DeepEqual(r.Placeholders, wantPlaceholders) {
+			t.Errorf("%s: fields %q, values %q, placeholders %q", name, r.Fields, r.FieldValues, r.Placeholders)
+		}
+	}
+
+	// No input with a value or a placeholder: both maps stay nil
+	ctx := componentCtx(t, trigger, "open", DeferModeNone)
+	bare := `{{ sendModal (cmodal "title" "Edit" "custom_id" "edit:1" ` +
+		`"fields" (cslice (sdict "custom_id" "a" "label" "A"))) }}`
+	if _, err := run(t, ctx, bare); err != nil {
+		t.Fatal(err)
+	}
+	if r := ctx.InteractionResponses[0]; r.FieldValues != nil || r.Placeholders != nil {
+		t.Errorf("no prefill: values %#v, placeholders %#v", r.FieldValues, r.Placeholders)
+	}
+}
+
 // sendModal (context_interactions.go:258-305): its checks in vendor order, and what
 // Discord refuses
 func TestSendModal(t *testing.T) {

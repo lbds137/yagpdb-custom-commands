@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -1012,11 +1013,33 @@ func checkInteractionResponses(responses []runtime.InteractionResponse, checks *
 			failures = append(failures, fmt.Sprintf("interaction response %d: the modal doesn't match "+
 				"(title, custom_id and fields exactly; unset = any): %s", i, r))
 		}
+		failures = append(failures, checkModalTexts(i, r, "value", c.FieldValues, r.FieldValues)...)
+		failures = append(failures, checkModalTexts(i, r, "placeholder", c.Placeholders, r.Placeholders)...)
 		msg := runtime.SentMessage{ID: r.MessageID, ChannelID: r.ChannelID, Content: r.Content, Embeds: r.Embeds, Components: r.Components}
 		check := MessageCheck{ContentContains: c.ContentContains, EmbedTitle: c.EmbedTitle,
 			EmbedContains: c.EmbedContains, ComponentsContains: c.ComponentsContains}
 		for _, f := range (&Runner{}).checkMessages([]runtime.SentMessage{msg}, []MessageCheck{check}, "interaction response") {
 			failures = append(failures, fmt.Sprintf("interaction response %d: %s", i, f))
+		}
+	}
+	return failures
+}
+
+// checkModalTexts checks a modal's prefilled values or placeholders (what is "value" or
+// "placeholder") against the listed field IDs, in sorted order. A listed ID that isn't a
+// field of the modal fails on its own, so a typo can't pass as "".
+func checkModalTexts(i int, r runtime.InteractionResponse, what string, want, got map[string]string) []string {
+	var failures []string
+	for _, id := range slices.Sorted(maps.Keys(want)) {
+		if !slices.Contains(r.Fields, id) {
+			failures = append(failures, fmt.Sprintf(
+				"interaction response %d: %s lists field %q, which isn't a field of the modal (fields %q)",
+				i, what, id, r.Fields))
+			continue
+		}
+		if actual := got[id]; actual != want[id] {
+			failures = append(failures, fmt.Sprintf("interaction response %d: field %q %s is %q, want %q",
+				i, id, what, actual, want[id]))
 		}
 	}
 	return failures
