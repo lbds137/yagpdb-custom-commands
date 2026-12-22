@@ -40,7 +40,7 @@ picks, then the minifier.
 - Shipped 2026-12-22 (TASK-4), channel_activity polish: it opens on the first non-empty
   bucket (stale, quiet, never seen, active) instead of an empty Stale page, and says since
   when it tracks: the earliest created_at of the Last Active entries it read, which moves
-  later if that channel is deleted.
+  later if that channel is deleted. At the 200-entry cap it gives no date.
 - Add to channel_activity's browse view (Lila 2026-09-27, relayed: "a download button to
   save channel stats"): a "Download" button whose handler replies with a CSV file
   (complexMessage "file"/"filename", text/plain, max 100,000 chars, vendor general.go:
