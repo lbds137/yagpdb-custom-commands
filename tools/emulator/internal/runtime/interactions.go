@@ -571,13 +571,15 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 	}
 	content, embeds, components := change.Content, change.Embeds, change.Components
 	var unknown string
-	clicked := false // the original is the clicked message; it changes only once the checks pass
+	clicked := false   // the original is the clicked message; it changes only once the checks pass
+	var refusal string // the detail when a delay-0 delete removed the target
 	if prev != nil && prev.Deleted {
 		// a delete with delay 0 removed it (deleteInteractionResponse): nothing to edit
 		unknown = "response"
 		if !resolved {
 			unknown = fmt.Sprintf("followup %d", id)
 		}
+		refusal = deletedDetail(resolved, id, "edit")
 	} else if prev != nil {
 		// the message as the latest edit left it, whichever run sent it
 		id, ephemeral = prev.MessageID, prev.Ephemeral
@@ -600,8 +602,11 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 	// else: an original no run recorded (a deferral, or the delayed shape): the payload
 	// alone, and a visibility nothing here knows
 	if unknown != "" {
-		if err := e.ctx.discordRefuses(fn, errUnknownMessage, fmt.Sprintf(
-			"the interaction has no %s to edit", unknown)); err != nil {
+		detail := refusal
+		if detail == "" {
+			detail = fmt.Sprintf("the interaction has no %s to edit", unknown)
+		}
+		if err := e.ctx.discordRefuses(fn, errUnknownMessage, detail); err != nil {
 			return "", err
 		}
 		return "", nil
@@ -756,6 +761,9 @@ func (e *Engine) getResponse(interactionToken, msgID interface{}) (*types.CtxMes
 		if id != 0 && (prev == nil || !prev.Original) {
 			detail = fmt.Sprintf("the interaction has no followup %d to read", id)
 		}
+		if prev != nil && prev.Deleted {
+			detail = deletedDetail(prev.Original, id, "read")
+		}
 		if err := e.ctx.discordRefuses("getResponse", errUnknownMessage, detail); err != nil {
 			return nil, err
 		}
@@ -796,6 +804,15 @@ func (e *Engine) responseMessage(id int64, content string, embeds []interface{},
 	msg.Embeds = types.EmbedStructs(embeds)
 	msg.Components = components
 	return copyMessage(&msg)
+}
+
+// deletedDetail is the refusal's detail for a message a delay-0 delete removed: the original
+// response, or the followup the call named by id. verb is "read" or "edit".
+func deletedDetail(original bool, id int64, verb string) string {
+	if original {
+		return "the interaction's response was deleted, so there is nothing to " + verb
+	}
+	return fmt.Sprintf("the interaction's followup %d was deleted, so there is nothing to %s", id, verb)
 }
 
 // originalDeleted reports whether a delete with delay 0 removed the original response.

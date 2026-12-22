@@ -1254,6 +1254,27 @@ tests:
             "Message Threshold": "5"
             "Minute Threshold": "30"
 
+  # a name outside the menu's five is refused before the section is read or written
+  - name: "submit pick: a name that isn't one of the menu's five is refused, nothing written"
+    template: "../../../commands/edit/edit_modal.gohtml"
+    setup_db: *prune_all
+    context:
+      user: { roles: [888888888] }
+      interaction: { type: modal, custom_id: "edit:entry:pick:Nonsense:1767366245",
+                     message_id: 7, fields: { value: "x" } }
+    assertions:
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_contains: "⚠️ `Nonsense` isn't one of this menu's settings. Run /edit entry again." }
+      db_checks:
+        - user_id: 0
+          key: "Inactivity Prune"
+          value_equals:
+            "Opening Announcement": "Welcome back"
+            "Closing Announcement": "See you"
+            "Reminder": "Come back soon"
+            "Message Threshold": "5"
+            "Minute Threshold": "30"
+
   # ---------- the confirm buttons (edit_confirm) ----------
   - name: "confirm go: a rule is deleted, record consumed, ack replaces the confirm"
     template: "../../../commands/edit/edit_confirm.gohtml"

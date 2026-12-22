@@ -66,12 +66,15 @@
 	{{ $handlerID := toInt ($commandsDict.Get (toString ($handlers.Get $subcommand))) }}
 
 	{{/* the "isn't installed" refusal: bootstrap's names its text trigger, which works on a new
-		server, where this route can't reach its handler yet */}}
+		server, where this route can't reach its handler yet. Its failed-execCC text (a disabled
+		handler, whose text trigger is off too) adds what to do next */}}
 	{{ $notInstalled := "⚠️ Part of this command isn't installed on this server yet. Please tell an admin." }}
+	{{ $failedText := $notInstalled }}
 	{{ if eq $subcommand "bootstrap" }}
 		{{ $notInstalled = joinStr ""
 			"⚠️ /staff bootstrap isn't ready on this server yet. Type `"
-			.ServerPrefix "bootstrap` in the bot channel instead." }}
+			.ServerPrefix "bootstrap` in the channel you want as the bot channel instead." }}
+		{{ $failedText = joinStr "" $notInstalled " If that does nothing, tell an admin." }}
 	{{ end }}
 
 	{{/* the options, as primitives: the handlers read plain values on both of their
@@ -146,7 +149,7 @@
 				{{ execCC $handlerID .Channel.ID 0 $execData }}
 			{{ catch }}
 				{{ try }}{{ editResponse nil 0 (complexMessage
-					"content" $notInstalled) }}{{ catch }}{{ end }}
+					"content" $failedText) }}{{ catch }}{{ end }}
 			{{ end }}
 		{{ end }}
 	{{ end }}

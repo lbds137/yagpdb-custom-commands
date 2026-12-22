@@ -166,6 +166,7 @@
                 {{ execCC $prunePick .Channel.ID 0 (sdict
                     "User" $userArg.ID
                     "Spawner" .Member.User.ID
+                    "DeleteAck" $staff
                 ) }}
             {{ else }}
                 {{ execCC $embed_exec $yagpdbChannelID 0 (sdict

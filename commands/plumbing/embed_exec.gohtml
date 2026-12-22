@@ -114,7 +114,9 @@
         {{ $message.Set "ephemeral" true }}
     {{ end }}
     {{/* a late answer (Discord 10062, the 3-second window passed) is dropped quietly: an
-      error here would post publicly. Any other failure still surfaces. */}}
+      error here would post publicly. Any other failure is sent again: as a followup that
+      can post twice; as a first response the retry fails with YAGPDB's "cannot respond to an
+      interaction > 1 time", the error that shows. */}}
     {{ $response := complexMessage $message }}
     {{ try }}{{ sendResponse nil $response }}
     {{ catch }}

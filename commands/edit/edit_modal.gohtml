@@ -91,15 +91,22 @@
 			rides in the id, so the category and key fields are not there to read */}}
 		{{ $categoryArg := "" }}
 		{{ $typedKey := "" }}
+		{{ $refused := "" }}
 		{{ if eq (index $parts 2) "pick" }}
 			{{ $categoryArg = "Inactivity Prune" }}
 			{{ $typedKey = index $parts 3 }}
+			{{/* the same five names are in edit_slash's menu and edit_pick: change them together */}}
+			{{ $offered := cslice "Opening Announcement" "Closing Announcement" "Reminder"
+				"Message Threshold" "Minute Threshold" }}
+			{{ if not (in $offered $typedKey) }}
+				{{ $refused = joinStr "" "⚠️ `" $typedKey "` isn't one of this menu's settings. Run /edit entry again." }}
+			{{ end }}
 		{{ else }}
 			{{ $categoryArg = .ModalValues.category.value }}
 			{{ $typedKey = .ModalValues.key.value }}
 		{{ end }}
 		{{ $value := .ModalValues.value.value }}
-		{{ if eq $value "(nil)" }}
+		{{ if and (eq $value "(nil)") (not $refused) }}
 			{{ sendResponse nil (complexMessage
 				"content" "⚠️ To delete, use `/edit delete_entry`." "ephemeral" true) }}
 		{{ else }}
@@ -112,7 +119,6 @@
 			{{ if gt (len (toRune $catShown)) 500 }}
 				{{ $catShown = joinStr "" (slice (split $catShown "") 0 499) "…" }}
 			{{ end }}
-			{{ $refused := "" }}
 			{{ if and $create (reFind "(?i)\\A\\s*new:" $categoryArg) }}
 				{{ $refused = "⚠️ Leave out `new:` — the `create` option does that now." }}
 			{{ end }}

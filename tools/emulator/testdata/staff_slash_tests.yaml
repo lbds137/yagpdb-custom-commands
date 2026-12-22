@@ -339,7 +339,7 @@ tests:
       execs: []
       deletions: []
       interaction_responses:
-        - { kind: message, ephemeral: true, content_equals: "⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the bot channel instead." }
+        - { kind: message, ephemeral: true, content_equals: "⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the channel you want as the bot channel instead." }
 
   - name: "staff_slash bootstrap: a failed execCC replaces the ack with the text-trigger refusal"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -354,7 +354,7 @@ tests:
       deletions: []
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
-        - { kind: edit, ephemeral: true, content_equals: "⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the bot channel instead." }
+        - { kind: edit, ephemeral: true, content_equals: "⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the channel you want as the bot channel instead. If that does nothing, tell an admin." }
 
   - name: "staff_slash bump_reset: a missing handler keeps the old 'isn't installed' text"
     template: "../../../commands/members/staff_slash.gohtml"

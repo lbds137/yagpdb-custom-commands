@@ -22,8 +22,8 @@
 			"ephemeral" true) }}
 	{{ else }}
 		{{ $name := index .Values 0 }}
-		{{/* the names edit_slash's menu offers, all in Inactivity Prune (edit_modal's pick branch
-			fixes the same section): change them together */}}
+		{{/* the names edit_slash's menu offers, all in Inactivity Prune: edit_modal's pick branch
+			refuses any other name with the same list, so change them together */}}
 		{{ $offered := cslice "Opening Announcement" "Closing Announcement" "Reminder"
 			"Message Threshold" "Minute Threshold" }}
 		{{ $sectionEntry := dbGet 0 "Inactivity Prune" }}

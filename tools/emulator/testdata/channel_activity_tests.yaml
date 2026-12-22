@@ -800,6 +800,8 @@ tests:
           embed_contains: "200+ channels: 0 active · 0 quiet · 200 stale · ? never seen"
           components_contains: "\"label\": \"Never seen (?)\",\n      \"style\": 2,\n      \"disabled\": true"
         - { channel_id: 99, embed_contains: "Only the oldest 200 tracked channels were checked" }
+        # past the cap an entry may be older than the 200 read, so the legend names no date
+        - { channel_id: 99, embed_contains: "Never seen: none recorded" }
 
   - name: "channel_activity: second call ran (100-199 entries) and never seen is still counted"
     template: "../../../commands/channels/channel_activity.gohtml"

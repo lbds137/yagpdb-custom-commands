@@ -294,6 +294,19 @@ tests:
           embed_contains: "isn't marked inactive (no Inactive role, or they also have the Active role), so they can't be pruned."
           components_contains: '"disabled": true'
 
+  # DeleteAck is what has the picker delete the root's ack. Without it the confirm is the
+  # interaction's followup and nothing is deleted (a caller whose root sent no ack).
+  - name: "inactivity_prune_pick: the ExecData path with an answered interaction and no DeleteAck deletes nothing"
+    template: "../../../commands/members/inactivity_prune_pick.gohtml"
+    context:
+      member_roles: { 700000000000000001: [444444444444444444] }
+      exec_data: { User: 700000000000000001, Spawner: 600000000000000001 }
+      interaction: { type: slash, delayed: true, responded_to: true }
+    assertions:
+      deletions: []
+      interaction_responses:
+        - { kind: followup, ephemeral: false, embed_contains: "from the server?", components_contains: "templates-ip:600000000000000001:kick" }
+
   - name: "inactivity_prune_pick: the /staff path's non-staff refusal replaces the router's ack"
     template: "../../../commands/members/inactivity_prune_pick.gohtml"
     context:
