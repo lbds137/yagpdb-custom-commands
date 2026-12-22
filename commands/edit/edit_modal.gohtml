@@ -1,7 +1,7 @@
 {{- /*
   Author: Vladlena Costescu (@lbds137)
   Trigger type: `Modal Submission`
-  Trigger: `^edit:(rule:\d+|entry(?::new)?):\d+$`
+  Trigger: `^edit:(rule:\d+|entry(?::new|:pick:[A-Za-z ]+)?):\d+$`
   Group: `Staff Utility`
   Defer mode: `None`
 
@@ -87,8 +87,17 @@
 					"description" $description "fields" $fields)) }}
 		{{ end }}
 	{{ else }}
-		{{ $categoryArg := .ModalValues.category.value }}
-		{{ $typedKey := .ModalValues.key.value }}
+		{{/* edit:entry:pick:<name>:<stamp> is edit_pick's form: the section is fixed and the name
+			rides in the id, so the category and key fields are not there to read */}}
+		{{ $categoryArg := "" }}
+		{{ $typedKey := "" }}
+		{{ if eq (index $parts 2) "pick" }}
+			{{ $categoryArg = "Inactivity Prune" }}
+			{{ $typedKey = index $parts 3 }}
+		{{ else }}
+			{{ $categoryArg = .ModalValues.category.value }}
+			{{ $typedKey = .ModalValues.key.value }}
+		{{ end }}
 		{{ $value := .ModalValues.value.value }}
 		{{ if eq $value "(nil)" }}
 			{{ sendResponse nil (complexMessage

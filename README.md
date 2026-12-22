@@ -52,6 +52,7 @@ folder mixes both. Staff-group commands are marked below.
   prefilled modal, or delete one behind a confirm
 - **`edit_modal.gohtml`** (staff) - The `/edit` modal's submit handler
 - **`edit_confirm.gohtml`** (staff) - The `/edit delete_rule` and `delete_entry` confirm's buttons
+- **`edit_pick.gohtml`** (staff) - The pick from a bare `/edit entry`'s menu of the Inactivity Prune settings; opens the setting's text in a form
 
 #### Gematria (`commands/gematria/`)
 - **`gematria.gohtml`** - Advanced gematria calculator with tarot associations: the

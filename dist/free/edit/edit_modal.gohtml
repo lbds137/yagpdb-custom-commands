@@ -1,0 +1,185 @@
+{{- /*
+  Author: Vladlena Costescu (@lbds137)
+  Trigger type: `Modal Submission`
+  Trigger: `^edit:(rule:\d+|entry(?::new|:pick:[A-Za-z ]+)?):\d+$`
+  Group: `Staff Utility`
+  Defer mode: `None`
+
+  The /edit forms' writer (edit_slash opens them): the engines are retired/rule_edit's and
+  simple_db_edit's, copied minus their `(nil)` delete branches — deletes go through
+  the /edit delete_rule and delete_entry confirm (edit_confirm). Acks are ephemeral
+  sendResponses, no public embed_exec post.
+*/ -}}
+{{if .IsModal}}{{$I := ((dbGet 0 "Roles")).Value}}{{$J := toInt ($I.Get "Staff")}}{{$D := toInt (((dbGet 0 "Global")).Value.Get "Embed Color")}}{{$k := split .CustomID ":"}}{{$K := index $k 1}}{{$L := toInt (index $k (sub (len $k) 1))}}{{if not (hasRoleID $J)}}{{sendResponse nil (complexMessage "content" "⚠️ Staff only." "ephemeral" true)}}{{else}}{{if not (lt (sub currentTime.Unix $L) 3600)}}{{sendResponse nil (complexMessage "content" "⚠️ This form expired — it's older than an hour. Run /edit again." "ephemeral" true)}}{{else}}{{if eq $K "rule"}}{{$A := toInt (index $k 2)}}{{$l := .ModalValues.rule_text.value}}{{if or (lt $A 1) (gt $A 9999)}}{{sendResponse nil (complexMessage "content" "⚠️ Rule numbers run from 1 to 9999." "ephemeral" true)}}{{else}}{{if eq $l "(nil)"}}{{sendResponse nil (complexMessage "content" "⚠️ To delete, use `/edit delete_rule`." "ephemeral" true)}}{{else}}{{$a := joinStr "" "Rule #" $A}}{{$p := or ((dbGet 0 "Rules")).Value sdict}}{{$s := $p.HasKey $a}}{{$i := ""}}{{if $s}}{{$i = $p.Get $a}}{{end}}{{$E := eq "string" (printf "%T" $i)}}{{$t := false}}{{if $E}}{{$t = eq $i $l}}{{end}}{{$e := ""}}{{$c := ""}}{{$b := cslice}}{{if not $s}}{{$p.Set $a $l}}
+				{{dbSet 0 "Rules" $p}}
+				{{$e = joinStr "" $a " added"}}
+				{{$c = $l}}
+			{{else}}{{if $t}}
+				{{$e = joinStr "" $a " unchanged"}}
+				{{$c = $l}}
+			{{else}}
+				{{$p.Set $a $l}}
+				{{dbSet 0 "Rules" $p}}
+				{{$e = joinStr "" $a " updated"}}
+				{{$c = $l}}
+				{{$d := $i}}
+				{{if $E}}
+					{{if gt (len (toRune $d)) 1024}}
+						{{$g := slice (split $d "") 0 1023}}
+						{{$d = joinStr "" $g "…"}}
+					{{end}}
+				{{else}}
+					
+					{{$u := json $d true}}
+					{{$F := sub 1024 8}}
+					{{if gt (len (toRune $u)) $F}}
+						{{$g := slice (split $u "") 0 (sub $F 1)}}
+						{{$u = joinStr "" $g "…"}}
+					{{end}}
+					{{$d = joinStr "" "```\n" $u "\n```"}}
+				{{end}}
+				{{$b = $b.Append (sdict "name" "Was" "value" $d)}}
+			{{end}}{{end}}
+			{{sendResponse nil (complexMessage "ephemeral" true "embed" (cembed "title" $e "color" $D "description" $c "fields" $b))}}
+		{{end}}{{end}}
+	{{else}}
+		
+		{{$v := ""}}
+		{{$m := ""}}
+		{{if eq (index $k 2) "pick"}}
+			{{$v = "Inactivity Prune"}}
+			{{$m = index $k 3}}
+		{{else}}
+			{{$v = .ModalValues.category.value}}
+			{{$m = .ModalValues.key.value}}
+		{{end}}
+		{{$n := .ModalValues.value.value}}
+		{{if eq $n "(nil)"}}
+			{{sendResponse nil (complexMessage "content" "⚠️ To delete, use `/edit delete_entry`." "ephemeral" true)}}
+		{{else}}
+			{{$M := "map[string]interface {}"}}
+			
+			{{$G := eq (index $k 2) "new"}}
+			{{$o := title $v}}
+			
+			{{$q := $o}}
+			{{if gt (len (toRune $q)) 500}}
+				{{$q = joinStr "" (slice (split $q "") 0 499) "…"}}
+			{{end}}
+			{{$h := ""}}
+			{{if and $G (reFind "(?i)\\A\\s*new:" $v)}}
+				{{$h = "⚠️ Leave out `new:` — the `create` option does that now."}}
+			{{end}}
+			{{$w := ""}}
+			{{if not $h}}
+				{{$w = dbGet 0 $o}}
+				{{if and (not $G) (not $w)}}
+					{{$h = joinStr "" "⚠️ There is no section called `" $q "`. Check the spelling, or set `create` to True to start a new one."}}
+				{{end}}
+			{{end}}
+			{{$f := sdict}}
+			{{if not $h}}
+				{{if $w}}
+					{{$x := $w.Value}}
+					{{if eq $M (printf "%T" $x)}}
+						{{$f = sdict $x}}
+					{{else}}{{if eq "map" (kindOf $x true)}}
+						{{$f = $x}}
+					{{else}}
+						{{$h = joinStr "" "⚠️ `" $q "` can't be edited by name: " "it holds a single value or a list. An admin can change it with /db."}}
+					{{end}}{{end}}
+				{{end}}
+			{{end}}
+			
+			{{if not $h}}
+				{{$y := $m}}
+				{{if ne $o "Commands"}}
+					{{$y = title $m}}
+				{{end}}
+				{{if $f.HasKey $y}}
+					{{if ne "string" (printf "%T" ($f.Get $y))}}
+						{{$z := joinStr " › " $q $y}}
+						{{if gt (len (toRune $z)) 500}}
+							{{$z = joinStr "" (slice (split $z "") 0 499) "…"}}
+						{{end}}
+						{{$h = joinStr "" "⚠️ `" $z "` holds a list or a group of settings, not text, so it can't be edited here. An admin can change it with /db."}}
+					{{end}}
+				{{end}}
+			{{end}}
+			{{if $h}}
+				{{sendResponse nil (complexMessage "content" $h "ephemeral" true)}}
+			{{else}}
+				{{$a := $m}}
+				{{if ne $o "Commands"}}
+					{{$a = title $m}}
+				{{end}}
+				{{$B := ne $a $m}}
+				{{$s := $f.HasKey $a}}
+				{{$i := ""}}
+				{{if $s}}
+					{{$i = $f.Get $a}}
+				{{end}}
+				
+				{{$t := eq $i $n}}
+				
+				{{$r := joinStr " › " $o $a}}
+				{{if gt (len (toRune $r)) 246}}
+					{{$r = joinStr "" (slice (split $r "") 0 245) "…"}}
+				{{end}}
+				
+				
+				{{$j := reReplace "\x60" $a "'"}}
+				{{if gt (len (toRune $j)) 982}}
+					{{$g := slice (split $j "") 0 981}}
+					{{$j = joinStr "" $g "…"}}
+				{{end}}
+				{{$j = joinStr "" "`" $j "` (first letters are capitalised for you)"}}
+				{{$e := ""}}
+				{{$c := ""}}
+				{{$b := cslice}}
+				{{if not $s}}
+					{{$f.Set $a $n}}
+					{{dbSet 0 $o $f}}
+					{{$e = joinStr " " $r "added"}}
+					{{$c = $n}}
+					{{if $B}}
+						{{$b = $b.Append (sdict "name" "Saved as" "value" $j)}}
+					{{end}}
+				{{else}}{{if $t}}
+					{{$e = joinStr " " $r "unchanged"}}
+					{{$c = $n}}
+					{{if $B}}
+						{{$b = $b.Append (sdict "name" "Saved as" "value" $j)}}
+					{{end}}
+				{{else}}
+					{{$f.Set $a $n}}
+					{{dbSet 0 $o $f}}
+					{{$e = joinStr " " $r "updated"}}
+					{{$c = $n}}
+					{{$d := $i}}
+					{{if gt (len (toRune $d)) 1024}}
+						{{$g := slice (split $d "") 0 1023}}
+						{{$d = joinStr "" $g "…"}}
+					{{end}}
+					{{$b = $b.Append (sdict "name" "Was" "value" $d)}}
+					{{if $B}}
+						{{$b = $b.Append (sdict "name" "Saved as" "value" $j)}}
+					{{end}}
+				{{end}}{{end}}
+				
+				{{$C := len (toRune $e)}}
+				{{range $b}}
+					{{$C = add $C (len (toRune .name)) (len (toRune .value))}}
+				{{end}}
+				{{$H := toInt (min 4096 (sub 6000 $C))}}
+				{{if gt (len (toRune $c)) $H}}
+					{{$g := slice (split $c "") 0 (sub $H 1)}}
+					{{$c = joinStr "" $g "…"}}
+				{{end}}
+				{{sendResponse nil (complexMessage "ephemeral" true "embed" (cembed "title" $e "color" $D "description" $c "fields" $b))}}
+			{{end}}
+		{{end}}
+	{{end}}{{end}}{{end}}
+{{else}}
+Reached by submitting an /edit form; use /edit as a slash command.
+{{end}}

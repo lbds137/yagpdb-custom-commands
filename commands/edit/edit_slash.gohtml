@@ -9,7 +9,8 @@
   The modal front end for rule_edit and simple_db_edit (both in retired/ now): /edit
   opens a prefilled modal (the engines live in edit_modal, the delete confirm's buttons
   in edit_confirm). Defer None is mandatory, not a choice: sendModal IS the interaction's
-  one response, and a deferral would eat the slot.
+  one response, and a deferral would eat the slot. A bare `entry` (no section, name or create)
+  opens a menu of the Inactivity Prune settings instead; its pick is edit_pick.
 
   Slash subcommand: `rule edit a rule's text`
   Slash option: `rule.rule integer! rule number (a number that doesn't exist yet adds a new rule)`
@@ -112,8 +113,43 @@
 					"`. Check the spelling, or set `create` to True to start a new one." }}
 			{{ end }}
 		{{ end }}
+		{{/* bare /edit entry (no section, name or create): the menu of the prune settings that
+			hold text, answered by edit_pick; with none to offer, the blank form below */}}
+		{{ $menu := cslice }}
+		{{ if and (not $categoryArg) (not $keyArg) (not $create) }}
+			{{ $pruneDict := sdict }}
+			{{ $pruneEntry := dbGet 0 "Inactivity Prune" }}
+			{{ if $pruneEntry }}
+				{{ $pruneValue := $pruneEntry.Value }}
+				{{ if eq "map[string]interface {}" (printf "%T" $pruneValue) }}
+					{{ $pruneDict = sdict $pruneValue }}
+				{{ else if eq "map" (kindOf $pruneValue true) }}
+					{{ $pruneDict = $pruneValue }}
+				{{ end }}
+			{{ end }}
+			{{ $choices := cslice
+				(sdict "label" "Prune opening announcement" "value" "Opening Announcement")
+				(sdict "label" "Prune closing announcement" "value" "Closing Announcement")
+				(sdict "label" "Prune reminder" "value" "Reminder")
+				(sdict "label" "Messages needed to stay active" "value" "Message Threshold")
+				(sdict "label" "Minutes needed to stay active" "value" "Minute Threshold")
+			}}
+			{{ range $choice := $choices }}
+				{{ if $pruneDict.HasKey $choice.value }}
+					{{ if eq "string" (printf "%T" ($pruneDict.Get $choice.value)) }}
+						{{ $menu = $menu.Append $choice }}
+					{{ end }}
+				{{ end }}
+			{{ end }}
+		{{ end }}
 		{{ if $refused }}
 			{{ sendResponse nil (complexMessage "content" $refused "ephemeral" true) }}
+		{{ else if gt (len $menu) 0 }}
+			{{ $menuRow := cslice (cmenu "custom_id" (print "editpick:" currentTime.Unix)
+				"placeholder" "Pick a setting…" "options" $menu) }}
+			{{ sendResponse nil (complexMessage
+				"content" "Pick a setting to edit. For anything else, run `/edit entry` with `section` and `name`."
+				"ephemeral" true "components" (cslice $menuRow)) }}
 		{{ else }}
 			{{ if $categoryEntry }}
 				{{ $categoryValue := $categoryEntry.Value }}

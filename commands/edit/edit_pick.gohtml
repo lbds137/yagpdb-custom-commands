@@ -1,0 +1,64 @@
+{{- /*
+  Author: Vladlena Costescu (@lbds137)
+  Trigger type: `Message Component`
+  Trigger: `^editpick:\d+$`
+  Group: `Staff Utility`
+  Defer mode: `None`
+
+  The bare /edit entry menu's pick (edit_slash sends the menu with the stamp in its custom
+  id): the chosen Inactivity Prune setting opens its text in a form, edit_modal writes it.
+  Defer None: sendModal IS the interaction's one response, and a deferral would eat the slot.
+*/ -}}
+{{ if .Interaction }}
+	{{ $rolesDict := (dbGet 0 "Roles").Value }}
+	{{ $staffRoleID := toInt ($rolesDict.Get "Staff") }}
+	{{ $parts := split .CustomID ":" }}
+	{{ $stamp := toInt (index $parts 1) }}
+	{{ if not (hasRoleID $staffRoleID) }}
+		{{ sendResponse nil (complexMessage "content" "⚠️ Staff only." "ephemeral" true) }}
+	{{ else if not (lt (sub currentTime.Unix $stamp) 3600) }}
+		{{ sendResponse nil (complexMessage
+			"content" "⚠️ This menu expired — it's older than an hour. Run /edit entry again."
+			"ephemeral" true) }}
+	{{ else }}
+		{{ $name := index .Values 0 }}
+		{{ $sectionEntry := dbGet 0 "Inactivity Prune" }}
+		{{ $sectionDict := sdict }}
+		{{ if $sectionEntry }}
+			{{ $sectionValue := $sectionEntry.Value }}
+			{{ if eq "map[string]interface {}" (printf "%T" $sectionValue) }}
+				{{ $sectionDict = sdict $sectionValue }}
+			{{ else if eq "map" (kindOf $sectionValue true) }}
+				{{ $sectionDict = $sectionValue }}
+			{{ end }}
+		{{ end }}
+		{{ if not ($sectionDict.HasKey $name) }}
+			{{ sendResponse nil (complexMessage
+				"content" (joinStr "" "⚠️ There is no entry called `" $name "` in `Inactivity Prune` any more.")
+				"ephemeral" true) }}
+		{{ else if not (eq "string" (printf "%T" ($sectionDict.Get $name))) }}
+			{{ sendResponse nil (complexMessage
+				"content" (joinStr "" "⚠️ `Inactivity Prune › " $name "` holds a list or a group of settings, not text, so it can't be edited here. An admin can change it with /db.")
+				"ephemeral" true) }}
+		{{ else }}
+			{{ $text := $sectionDict.Get $name }}
+			{{ $valueField := sdict "label" "New text" "custom_id" "value" "style" 2 "required" true
+				"placeholder" "the new text" }}
+			{{/* a text input holds 4000: past that the prefill is skipped, never cut (a cut
+				prefill would save the truncation) */}}
+			{{ if gt (len (toRune $text)) 4000 }}
+				{{ $valueField.Set "placeholder"
+					"current text is too long for this box; type a replacement" }}
+			{{ else }}
+				{{ $valueField.Set "value" $text }}
+			{{ end }}
+			{{ sendModal (cmodal
+				"title" (joinStr "" "Edit " $name)
+				"custom_id" (print "edit:entry:pick:" $name ":" currentTime.Unix)
+				"fields" (cslice $valueField)
+			) }}
+		{{ end }}
+	{{ end }}
+{{ else }}
+Reached by a pick from the /edit entry menu; use /edit entry as a slash command.
+{{ end }}

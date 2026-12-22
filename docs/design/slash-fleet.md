@@ -357,8 +357,9 @@ disabled.
 | · | user2 to user5 | user | — | up to four more members |
 | bootstrap | staff_role | role | — | the staff role (omit to keep the current one) |
 
-Renamed per Lila (inactivity_ prefix, AUQ; approved 2026-12-18, built 2026-12-21): announce → inactivity_announce,
-prune → inactivity_prune, prune_date → inactivity_date. Option names are unchanged.
+Renamed per Lila (inactivity_ prefix, AUQ; approved 2026-12-18, built 2026-12-21):
+announce → inactivity_announce, prune → inactivity_prune, prune_date → inactivity_date.
+Option names are unchanged by that rename.
 
 Slash description: `Staff tools`.
 
