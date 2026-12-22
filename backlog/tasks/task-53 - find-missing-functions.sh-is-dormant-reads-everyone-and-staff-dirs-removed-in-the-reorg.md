@@ -23,5 +23,5 @@ scripts/find-missing-functions.sh greps $PROJECT_ROOT/everyone and $PROJECT_ROOT
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-2026-12-22: done in PR #70. `make analyze` runs `yagtest check` over commands/, which exits 1 and names any function the emulator does not model. The script itself now has no caller; deleting it waits for the owner's yes.
+2026-12-22: done in PR #70. `make analyze` runs `yagtest check` over commands/, which exits 1 and names any function the emulator does not model. The script is deleted in PR #71 (owner approved 2026-12-22).
 <!-- SECTION:NOTES:END -->
