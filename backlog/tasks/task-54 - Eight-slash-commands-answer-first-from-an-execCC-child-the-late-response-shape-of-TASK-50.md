@@ -3,9 +3,10 @@ id: TASK-54
 title: >-
   Eight slash commands answer first from an execCC child: the late-response
   shape of TASK-50
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T23:40:00Z'
+updated_date: '2026-12-22T05:34:00Z'
 labels:
   - commands
 dependencies: []
@@ -25,3 +26,15 @@ To do:
 - If an error leaks publicly, wrap the catch's sendResponse in a silent try (and the child's answer, in embed_exec / gematria / rules_pager). Consider an ack or a Defer mode only if a late answer is actually seen: it changes what users see.
 - Or record here why the shape is safe.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Shipped 2026-12-22: PR #69 (908414e), deployed to main (12 commands) and rose (10); the deployed tag moved.
+
+Pinned first with the emulator's `expired: true`: on the old commands every late answer or refusal leaked a 10062 template error publicly. Now an answer's catch drops only 10062 and re-sends on any other error; fixed-text refusals sit in a silent try. Changed: the eight slash roots, plus embed_exec, gematria, cipher_old and rules_pager, which answer for them.
+
+Limits: emulator evidence only, since a late answer can't be forced on live YAGPDB. No Defer mode was added: a user whose answer is late still sees Discord's own failed interaction, and none has been seen on these eight. A slash root that answers directly has the same exposure in principle, but it answers at once.
+
+The four review lows are in docs/local/next-pr-lows.md.
+<!-- SECTION:NOTES:END -->
