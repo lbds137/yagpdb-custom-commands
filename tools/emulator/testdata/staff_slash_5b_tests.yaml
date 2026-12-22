@@ -69,7 +69,7 @@ command_map:
 tests:
   # ---- handlers refuse up front when the ids they execCC are missing from Commands
   # (the handler itself is present: the router finds it, it refuses)
-  - name: "staff_slash inactivity prune: only inactivity_prune_pick missing from Commands refuses up front"
+  - name: "staff_slash inactivity_prune: only inactivity_prune_pick missing from Commands refuses up front"
     template: "../../../commands/members/staff_slash.gohtml"
     snapshot: true
     context:
@@ -85,7 +85,7 @@ tests:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: edit, ephemeral: true, content_contains: "Part of this command isn't installed on this server yet. Please tell an admin." }
 
-  - name: "staff_slash inactivity date: still works with inactivity_prune_pick missing from Commands"
+  - name: "staff_slash inactivity_date: still works with inactivity_prune_pick missing from Commands"
     template: "../../../commands/members/staff_slash.gohtml"
     context:
       interaction: { type: slash, subcommand: inactivity_date, options: { date: "2026-12-01" } }
@@ -226,7 +226,7 @@ tests:
       interaction_responses:
         - { kind: edit, content_contains: "Posted the Opening Announcement." }
 
-  - name: "staff_slash inactivity start: the announcement and the Member ping are channel posts, ack is ephemeral"
+  - name: "staff_slash inactivity_announce start: the announcement and the Member ping are channel posts, ack is ephemeral"
     template: "../../../commands/members/staff_slash.gohtml"
     context:
       interaction: { type: slash, subcommand: inactivity_announce, options: { which: "start" } }
@@ -241,7 +241,7 @@ tests:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: edit, ephemeral: true, content_contains: "Posted the Opening Announcement." }
 
-  - name: "staff_slash inactivity end: the Closing Announcement pings the Member role"
+  - name: "staff_slash inactivity_announce end: the Closing Announcement pings the Member role"
     template: "../../../commands/members/staff_slash.gohtml"
     context:
       interaction: { type: slash, subcommand: inactivity_announce, options: { which: "end" } }
@@ -254,7 +254,7 @@ tests:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: edit, ephemeral: true, content_contains: "Posted the Closing Announcement." }
 
-  - name: "staff_slash inactivity remind: the Reminder pings the Inactive role"
+  - name: "staff_slash inactivity_announce remind: the Reminder pings the Inactive role"
     template: "../../../commands/members/staff_slash.gohtml"
     context:
       interaction: { type: slash, subcommand: inactivity_announce, options: { which: "remind" } }
@@ -268,7 +268,7 @@ tests:
         - { kind: edit, ephemeral: true, content_contains: "Posted the Reminder." }
 
   # ---- inactivity: date
-  - name: "staff_slash inactivity date: the dict is written directly (Previous Date = the old Next Date), result public"
+  - name: "staff_slash inactivity_date: the dict is written directly (Previous Date = the old Next Date), result public"
     template: "../../../commands/members/staff_slash.gohtml"
     snapshot: true
     context:
@@ -300,7 +300,7 @@ tests:
         - { kind: followup, ephemeral: true, embed_title: "Date needed" }
 
   # ---- inactivity: prune
-  - name: "staff_slash inactivity prune <inactive user>: the confirm panel is the public interaction response"
+  - name: "staff_slash inactivity_prune <inactive user>: the confirm panel is the public interaction response"
     template: "../../../commands/members/staff_slash.gohtml"
     snapshot: true
     context:
@@ -314,7 +314,7 @@ tests:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_contains: "Kick <@700000000000000001> from the server?", components_contains: "templates-ip:600000000000000001:kick" }
 
-  - name: "staff_slash inactivity prune <active user>: the verdict has Kick disabled"
+  - name: "staff_slash inactivity_prune <active user>: the verdict has Kick disabled"
     template: "../../../commands/members/staff_slash.gohtml"
     context:
       member_roles: { 700000000000000001: [333333333333333333] }
@@ -324,7 +324,7 @@ tests:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_contains: "isn't marked inactive (no Inactive role, or they also have the Active role), so they can't be pruned.", components_contains: '"disabled": true' }
 
-  - name: "staff_slash inactivity prune <unknown user>: ephemeral refusal"
+  - name: "staff_slash inactivity_prune <unknown user>: ephemeral refusal"
     template: "../../../commands/members/staff_slash.gohtml"
     context:
       interaction: { type: slash, subcommand: inactivity_prune, options: { user: 999999999999999999 } }
@@ -334,7 +334,7 @@ tests:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: true, embed_title: "Member not found" }
 
-  - name: "staff_slash inactivity prune (no user): the picker panel is the public response"
+  - name: "staff_slash inactivity_prune (no user): the picker panel is the public response"
     template: "../../../commands/members/staff_slash.gohtml"
     snapshot: true
     context:

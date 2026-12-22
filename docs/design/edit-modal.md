@@ -35,6 +35,8 @@ delete confirm's buttons to a Message Component trigger. A CC has one trigger ty
 | `edit:entry:<stamp>` | /edit entry | the category/key/value form |
 | `editdel:<uid>:<stamp>:go` | /edit delete | confirm button |
 | `editdel:<uid>:<stamp>:no` | /edit delete | dismiss button |
+| `editpick:<stamp>` | /edit entry (bare) | the prune-settings menu's pick (edit_pick) |
+| `edit:entry:pick:<name>:<stamp>` | edit_pick | the text form of Inactivity Prune's `<name>` (edit_modal) |
 
 - `<stamp>` = `currentTime.Unix` at spawn (unix seconds, digits only). Handlers
   refuse anything older than **1 hour** (`lt (sub (currentTime.Unix) $stamp) 3600`)
@@ -334,6 +336,18 @@ disabled. (No rows.)
 4. Transition (her call, no schedule): when she's confident, rule_edit and
    simple_db_edit move to retired/, she deletes their panel commands,
    config-sync, ci, deploy.
+
+## 2026-12-21: bare `/edit entry` opens a menu (TASK-6)
+
+A staff member who types `/edit entry` with no options got a blank form. Now, with `section`,
+`name` and `create` all absent, edit_slash reads `Inactivity Prune` and offers a select menu of
+the prune settings that hold text (Opening/Closing Announcement, Reminder, Message/Minute
+Threshold), each by its stored name. Nothing to offer keeps the blank form. The pick
+(`editpick:<stamp>`, edit_pick) opens a form titled `Edit <name>` with the setting's text in
+one field; its submit is edit_modal's `edit:entry:pick:<name>:<stamp>` branch, which writes
+under the fixed `Inactivity Prune` section. The menu's stamp is an hour's limit only; the form
+gets a fresh stamp of its own. Tests: `edit_tests.yaml` (menu, pick, submit) and
+`edit_long_tests.yaml` (a 4001-rune Reminder).
 
 ## Out of scope (recorded, not here)
 

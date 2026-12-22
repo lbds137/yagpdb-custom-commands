@@ -331,6 +331,24 @@
 
   <section>
     <details open>
+      <summary>/edit entry: the prune settings menu <span class="where">Gay Night House or The Rose, after its deploy</span><span class="chip" data-chip-for="editmenu">0/6</span></summary>
+      <div class="secbody">
+        <p class="hint">Bare <code>/edit entry</code> offers whichever of the five prune settings are stored as text on that server. Pick one you don't mind touching; step 4 puts it back.</p>
+        <ol class="steps">
+          <li><label class="step"><input type="checkbox" data-step="editmenu-1"><code>/edit entry</code> with no options: a private message, &ldquo;Pick a setting to edit&rdquo;, with a menu of up to five: Prune opening announcement, Prune closing announcement, Prune reminder, Messages needed to stay active, Minutes needed to stay active. If a form opens instead, none of the five is stored as text on that server: note which server.</label></li>
+          <li><label class="step"><input type="checkbox" data-step="editmenu-2">Pick &ldquo;Prune reminder&rdquo;: a form titled &ldquo;Edit Reminder&rdquo; opens with the current text already in it.</label></li>
+          <li><label class="step"><input type="checkbox" data-step="editmenu-3">Dismiss that form without submitting, then pick &ldquo;Prune reminder&rdquo; again from the same menu. Does the form open a second time? Discord may ignore picking the option that is already selected; if it does, say so in the notes (five buttons instead of a menu would fix it).</label></li>
+          <li><label class="step"><input type="checkbox" data-step="editmenu-4">Add a word, submit: a private &ldquo;Inactivity Prune &rsaquo; Reminder updated&rdquo; with the old text under &ldquo;Was&rdquo;. Then open it again and take the word back out.</label></li>
+          <li><label class="step"><input type="checkbox" data-step="editmenu-5">Pick a different setting from the same menu: its own text opens, so the menu is reusable.</label></li>
+          <li><label class="step"><input type="checkbox" data-step="editmenu-6"><code>/edit entry section:Inactivity Prune name:Reminder</code>: the old three-field form still opens.</label></li>
+        </ol>
+        <label class="note"><span>Notes &mdash; especially step 3</span><textarea data-note="editmenu"></textarea></label>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <details open>
       <summary>/cipher <span class="where">Gay Night House only &middot; live 10-11</span><span class="chip" data-chip-for="cipher">0/6</span></summary>
       <div class="secbody">
         <p class="hint">The Vigen&egrave;re toy: encode posts publicly, decode and crack reply privately (&ldquo;Only you can see this&rdquo;). Steps 4&ndash;6 use ready-made inputs from the 2009 Java runs (regenerable from cipher-experiments-2009 if ever needed).</p>

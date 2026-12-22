@@ -166,6 +166,202 @@
         - user_id: 111111111111111111
           key: Edit Pending
           value: '{"kind":"rule","rule":3,"stamp":1767366245}'
+'edit entry menu: a text entry is offered, a number entry is not':
+    output: ""
+    messages:
+        - channel_id: 222222222222222222
+          content: Pick a setting to edit. For anything else, run `/edit entry` with `section` and `name`.
+          components:
+            - |-
+              {
+                "components": [
+                  {
+                    "custom_id": "templates-editpick:1767366245",
+                    "placeholder": "Pick a setting…",
+                    "options": [
+                      {
+                        "label": "Prune reminder",
+                        "value": "Reminder",
+                        "description": "",
+                        "default": false
+                      }
+                    ],
+                    "disabled": false,
+                    "required": false,
+                    "type": 3
+                  }
+                ],
+                "type": 1
+              }
+          ephemeral: true
+    interaction_responses:
+        - kind: message
+          ephemeral: true
+          message_id: 1100000000000000001
+          content: Pick a setting to edit. For anything else, run `/edit entry` with `section` and `name`.
+          components:
+            - |-
+              {
+                "components": [
+                  {
+                    "custom_id": "templates-editpick:1767366245",
+                    "placeholder": "Pick a setting…",
+                    "options": [
+                      {
+                        "label": "Prune reminder",
+                        "value": "Reminder",
+                        "description": "",
+                        "default": false
+                      }
+                    ],
+                    "disabled": false,
+                    "required": false,
+                    "type": 3
+                  }
+                ],
+                "type": 1
+              }
+    db:
+        - user_id: 0
+          key: Admin
+          value: '{"Greeting":"hello","Motd":"stay golden"}'
+        - user_id: 0
+          key: Commands
+          value: '{"embed_exec":"123"}'
+        - user_id: 0
+          key: Global
+          value: '{"Embed Color":9807270}'
+        - user_id: 0
+          key: Inactivity Prune
+          value: '{"Minute Threshold":30,"Reminder":"Come back soon"}'
+        - user_id: 0
+          key: Roles
+          value: '{"Staff":888888888}'
+        - user_id: 0
+          key: Rules
+          value: '{"Rule #3":"be kind","Rule #4":{"note":"a dict, not text"}}'
+'edit entry menu: all five prune settings seeded as text, offered in order':
+    output: ""
+    messages:
+        - channel_id: 222222222222222222
+          content: Pick a setting to edit. For anything else, run `/edit entry` with `section` and `name`.
+          components:
+            - |-
+              {
+                "components": [
+                  {
+                    "custom_id": "templates-editpick:1767366245",
+                    "placeholder": "Pick a setting…",
+                    "options": [
+                      {
+                        "label": "Prune opening announcement",
+                        "value": "Opening Announcement",
+                        "description": "",
+                        "default": false
+                      },
+                      {
+                        "label": "Prune closing announcement",
+                        "value": "Closing Announcement",
+                        "description": "",
+                        "default": false
+                      },
+                      {
+                        "label": "Prune reminder",
+                        "value": "Reminder",
+                        "description": "",
+                        "default": false
+                      },
+                      {
+                        "label": "Messages needed to stay active",
+                        "value": "Message Threshold",
+                        "description": "",
+                        "default": false
+                      },
+                      {
+                        "label": "Minutes needed to stay active",
+                        "value": "Minute Threshold",
+                        "description": "",
+                        "default": false
+                      }
+                    ],
+                    "disabled": false,
+                    "required": false,
+                    "type": 3
+                  }
+                ],
+                "type": 1
+              }
+          ephemeral: true
+    interaction_responses:
+        - kind: message
+          ephemeral: true
+          message_id: 1100000000000000001
+          content: Pick a setting to edit. For anything else, run `/edit entry` with `section` and `name`.
+          components:
+            - |-
+              {
+                "components": [
+                  {
+                    "custom_id": "templates-editpick:1767366245",
+                    "placeholder": "Pick a setting…",
+                    "options": [
+                      {
+                        "label": "Prune opening announcement",
+                        "value": "Opening Announcement",
+                        "description": "",
+                        "default": false
+                      },
+                      {
+                        "label": "Prune closing announcement",
+                        "value": "Closing Announcement",
+                        "description": "",
+                        "default": false
+                      },
+                      {
+                        "label": "Prune reminder",
+                        "value": "Reminder",
+                        "description": "",
+                        "default": false
+                      },
+                      {
+                        "label": "Messages needed to stay active",
+                        "value": "Message Threshold",
+                        "description": "",
+                        "default": false
+                      },
+                      {
+                        "label": "Minutes needed to stay active",
+                        "value": "Minute Threshold",
+                        "description": "",
+                        "default": false
+                      }
+                    ],
+                    "disabled": false,
+                    "required": false,
+                    "type": 3
+                  }
+                ],
+                "type": 1
+              }
+    db:
+        - user_id: 0
+          key: Admin
+          value: '{"Greeting":"hello","Motd":"stay golden"}'
+        - user_id: 0
+          key: Commands
+          value: '{"embed_exec":"123"}'
+        - user_id: 0
+          key: Global
+          value: '{"Embed Color":9807270}'
+        - user_id: 0
+          key: Inactivity Prune
+          value: '{"Closing Announcement":"See you","Message Threshold":"5","Minute Threshold":"30","Opening Announcement":"Welcome back","Reminder":"Come back soon"}'
+        - user_id: 0
+          key: Roles
+          value: '{"Staff":888888888}'
+        - user_id: 0
+          key: Rules
+          value: '{"Rule #3":"be kind","Rule #4":{"note":"a dict, not text"}}'
 'edit entry: a known category and key open the entry modal':
     output: ""
     interaction_responses:

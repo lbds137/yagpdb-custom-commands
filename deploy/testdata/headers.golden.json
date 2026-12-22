@@ -453,6 +453,12 @@
       "slashDescription": null,
       "slash": null
     },
+    "commands/edit/edit_pick.gohtml": {
+      "deferMode": 0,
+      "interval": null,
+      "slashDescription": null,
+      "slash": null
+    },
     "commands/edit/edit_slash.gohtml": {
       "deferMode": 0,
       "interval": null,

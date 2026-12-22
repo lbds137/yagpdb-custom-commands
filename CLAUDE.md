@@ -26,7 +26,8 @@ Every deployed command lives in one tree, `commands/<topic>/`, with a folder per
   `color/` (color_slash, hex_to_int; contrast and rand_color
   disabled on main, kept for lotv), `db/`
   (db_get_embed, db_get_text, db_slash, simple_db_lookup), `edit/` (edit_slash,
-  edit_modal, edit_confirm), `members/` (staff_slash, hiatus_slash, unhiatus_slash, inactivity,
+  edit_modal, edit_confirm, edit_pick), `members/` (staff_slash, hiatus_slash,
+  unhiatus_slash, inactivity,
   inactivity_prune_pick, staff_roles, staff_roles_pick, role_ping_slash,
   batch_delrep), `channels/`
   (channel_activity, channel_activity_pager, channel_tracker, directory, channel_link,
@@ -282,7 +283,8 @@ The following operations should be discussed before executing:
 1. **Git Operations**
     - Every change lands by PR, never straight to `main` (backlog-only pushes excepted, next
       bullet): branch → push → PR. Open it as the owner and not as a draft, because
-      `automerge` only fires for those. The `claude-review` job reviews it, and `automerge` rebase-merges once the review passes and `test` is green.
+      `automerge` only fires for those. The `claude-review` job reviews it, and `automerge`
+      rebase-merges once the review passes and `test` is green.
       Never merge by hand: a hand merge skips the review gate. The one exception is a PR that
       changes `.github/workflows/claude-code-review.yml`. The action skips its own review there,
       so the owner reads it and merges it by hand. (Owner ruling 2026-10-27.) The `main`

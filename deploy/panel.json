@@ -11,6 +11,7 @@
     "commands/edit/edit_slash.gohtml": {"main": 91, "rose": 38, "lotv": 41},
     "commands/edit/edit_modal.gohtml": {"main": 92, "rose": 39, "lotv": 42},
     "commands/edit/edit_confirm.gohtml": {"main": 93, "rose": 40, "lotv": 43},
+    "commands/edit/edit_pick.gohtml": {"main": 116, "rose": 41},
     "commands/general/avatar_menu.gohtml": {"main": 94},
     "commands/general/emoji_menu.gohtml": {"main": 95},
     "commands/general/dismiss.gohtml": {"main": 96},

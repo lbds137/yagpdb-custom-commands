@@ -203,285 +203,6 @@
         - user_id: 12
           key: Last Active
           value: "5000"
-'staff_slash inactivity date: the dict is written directly (Previous Date = the old Next Date), result public':
-    output: ""
-    messages:
-        - channel_id: 123456789012345678
-          content: ⏳ On it. If nothing replaces this, the answer is below.
-          ephemeral: true
-        - channel_id: 999999999
-          embeds:
-            - |-
-              {
-                "author": {
-                  "icon_url": "https://example.com/a.png",
-                  "name": "Test Server",
-                  "url": "https://example.com"
-                },
-                "color": 3447003,
-                "description": "**Previous:** 2026-10-01\n**Next:** 2026-11-01",
-                "image": {},
-                "thumbnail": {},
-                "title": "Next prune date updated"
-              }
-    interaction_responses:
-        - kind: message
-          ephemeral: true
-          message_id: 1100000000000000001
-          content: ⏳ On it. If nothing replaces this, the answer is below.
-        - kind: followup
-          message_id: 1100000000000000002
-          embeds:
-            - |-
-              {
-                "author": {
-                  "icon_url": "https://example.com/a.png",
-                  "name": "Test Server",
-                  "url": "https://example.com"
-                },
-                "color": 3447003,
-                "description": "**Previous:** 2026-10-01\n**Next:** 2026-11-01",
-                "image": {},
-                "thumbnail": {},
-                "title": "Next prune date updated"
-              }
-    db:
-        - user_id: 0
-          key: Channels
-          value: '{"YAGPDB":999999999}'
-        - user_id: 0
-          key: Commands
-          value: '{"channel_activity":"21","channel_activity_pager":"22","embed_exec":"1","inactivity":"20","inactivity_prune_pick":"24","rules":"23"}'
-        - user_id: 0
-          key: Directory
-          value: '{"Exclude Categories":[],"Exclude Channels":[]}'
-        - user_id: 0
-          key: Global
-          value: '{"Default Avatar":"https://example.com/a.png","Delete Response Delay":10,"Delete Trigger Delay":5,"Embed Color":3447003,"Guild Premium Tier":0,"Server URL":"https://example.com"}'
-        - user_id: 0
-          key: Inactivity Prune
-          value: '{"Closing Announcement":"Prune closed.","Message Threshold":"0","Minute Threshold":"100","Next Date":"2026-11-01","Opening Announcement":"Prune opens #{next_date} (last #{previous_date}).","Previous Date":"2026-10-01","Reminder":"Stay active: #{minute_threshold} minutes."}'
-        - user_id: 0
-          key: Roles
-          value: '{"Active":"333333333333333333","Inactive":"444444444444444444","Member":"555555555555555555","Staff":"111111111111111111"}'
-        - user_id: 0
-          key: Rules
-          value: '{"Rule #1":"Be kind.","Rule #2":"No spam.","Rule #3":"Stay on topic."}'
-'staff_slash inactivity prune (no user): the picker panel is the public response':
-    output: ""
-    messages:
-        - channel_id: 123456789012345678
-          content: ⏳ On it. If nothing replaces this, the answer is below.
-          ephemeral: true
-        - channel_id: 999999999
-          embeds:
-            - |-
-              {
-                "author": {
-                  "icon_url": "https://cdn.discordapp.com/embed/avatars/1.png?size=128",
-                  "name": "Staffer#0001",
-                  "url": "https://discordapp.com/users/600000000000000001"
-                },
-                "description": "Previous prune: 2026-09-01\nNext prune: 2026-10-01\n\nPick a member to review for pruning.",
-                "image": {},
-                "thumbnail": {},
-                "title": "Inactivity Prune"
-              }
-          components:
-            - |-
-              {
-                "components": [
-                  {
-                    "custom_id": "templates-ip:600000000000000001",
-                    "placeholder": "Pick a member to review…",
-                    "max_values": 1,
-                    "disabled": false,
-                    "required": false,
-                    "type": 5
-                  }
-                ],
-                "type": 1
-              }
-    interaction_responses:
-        - kind: message
-          ephemeral: true
-          message_id: 1100000000000000001
-          content: ⏳ On it. If nothing replaces this, the answer is below.
-        - kind: followup
-          message_id: 1100000000000000002
-          embeds:
-            - |-
-              {
-                "author": {
-                  "icon_url": "https://cdn.discordapp.com/embed/avatars/1.png?size=128",
-                  "name": "Staffer#0001",
-                  "url": "https://discordapp.com/users/600000000000000001"
-                },
-                "description": "Previous prune: 2026-09-01\nNext prune: 2026-10-01\n\nPick a member to review for pruning.",
-                "image": {},
-                "thumbnail": {},
-                "title": "Inactivity Prune"
-              }
-          components:
-            - |-
-              {
-                "components": [
-                  {
-                    "custom_id": "templates-ip:600000000000000001",
-                    "placeholder": "Pick a member to review…",
-                    "max_values": 1,
-                    "disabled": false,
-                    "required": false,
-                    "type": 5
-                  }
-                ],
-                "type": 1
-              }
-    db:
-        - user_id: 0
-          key: Channels
-          value: '{"YAGPDB":999999999}'
-        - user_id: 0
-          key: Commands
-          value: '{"channel_activity":"21","channel_activity_pager":"22","embed_exec":"1","inactivity":"20","inactivity_prune_pick":"24","rules":"23"}'
-        - user_id: 0
-          key: Directory
-          value: '{"Exclude Categories":[],"Exclude Channels":[]}'
-        - user_id: 0
-          key: Global
-          value: '{"Default Avatar":"https://example.com/a.png","Delete Response Delay":10,"Delete Trigger Delay":5,"Embed Color":3447003,"Guild Premium Tier":0,"Server URL":"https://example.com"}'
-        - user_id: 0
-          key: Inactivity Prune
-          value: '{"Closing Announcement":"Prune closed.","Message Threshold":"0","Minute Threshold":"100","Next Date":"2026-10-01","Opening Announcement":"Prune opens #{next_date} (last #{previous_date}).","Previous Date":"2026-09-01","Reminder":"Stay active: #{minute_threshold} minutes."}'
-        - user_id: 0
-          key: Roles
-          value: '{"Active":"333333333333333333","Inactive":"444444444444444444","Member":"555555555555555555","Staff":"111111111111111111"}'
-        - user_id: 0
-          key: Rules
-          value: '{"Rule #1":"Be kind.","Rule #2":"No spam.","Rule #3":"Stay on topic."}'
-'staff_slash inactivity prune <inactive user>: the confirm panel is the public interaction response':
-    output: ""
-    messages:
-        - channel_id: 123456789012345678
-          content: ⏳ On it. If nothing replaces this, the answer is below.
-          ephemeral: true
-        - channel_id: 123456789012345678
-          embeds:
-            - "{\n  \"color\": 3447003,\n  \"description\": \"\U0001F97E Kick <@700000000000000001> from the server? Press Kick to confirm, or Cancel.\",\n  \"thumbnail\": {\n    \"url\": \"https://cdn.discordapp.com/embed/avatars/1.png?size=128\"\n  },\n  \"title\": \"Inactivity Prune\"\n}"
-          components:
-            - |-
-              {
-                "components": [
-                  {
-                    "label": "Kick",
-                    "style": 4,
-                    "disabled": false,
-                    "custom_id": "templates-ip:600000000000000001:kick",
-                    "type": 2
-                  },
-                  {
-                    "label": "Cancel",
-                    "style": 2,
-                    "disabled": false,
-                    "custom_id": "templates-ip:600000000000000001:cancel",
-                    "type": 2
-                  }
-                ],
-                "type": 1
-              }
-    interaction_responses:
-        - kind: message
-          ephemeral: true
-          message_id: 1100000000000000001
-          content: ⏳ On it. If nothing replaces this, the answer is below.
-        - kind: followup
-          message_id: 1100000000000000002
-          embeds:
-            - "{\n  \"color\": 3447003,\n  \"description\": \"\U0001F97E Kick <@700000000000000001> from the server? Press Kick to confirm, or Cancel.\",\n  \"thumbnail\": {\n    \"url\": \"https://cdn.discordapp.com/embed/avatars/1.png?size=128\"\n  },\n  \"title\": \"Inactivity Prune\"\n}"
-          components:
-            - |-
-              {
-                "components": [
-                  {
-                    "label": "Kick",
-                    "style": 4,
-                    "disabled": false,
-                    "custom_id": "templates-ip:600000000000000001:kick",
-                    "type": 2
-                  },
-                  {
-                    "label": "Cancel",
-                    "style": 2,
-                    "disabled": false,
-                    "custom_id": "templates-ip:600000000000000001:cancel",
-                    "type": 2
-                  }
-                ],
-                "type": 1
-              }
-    db:
-        - user_id: 0
-          key: Channels
-          value: '{"YAGPDB":999999999}'
-        - user_id: 0
-          key: Commands
-          value: '{"channel_activity":"21","channel_activity_pager":"22","embed_exec":"1","inactivity":"20","inactivity_prune_pick":"24","rules":"23"}'
-        - user_id: 0
-          key: Directory
-          value: '{"Exclude Categories":[],"Exclude Channels":[]}'
-        - user_id: 0
-          key: Global
-          value: '{"Default Avatar":"https://example.com/a.png","Delete Response Delay":10,"Delete Trigger Delay":5,"Embed Color":3447003,"Guild Premium Tier":0,"Server URL":"https://example.com"}'
-        - user_id: 0
-          key: Inactivity Prune
-          value: '{"Closing Announcement":"Prune closed.","Message Threshold":"0","Minute Threshold":"100","Next Date":"2026-10-01","Opening Announcement":"Prune opens #{next_date} (last #{previous_date}).","Previous Date":"2026-09-01","Reminder":"Stay active: #{minute_threshold} minutes."}'
-        - user_id: 0
-          key: Roles
-          value: '{"Active":"333333333333333333","Inactive":"444444444444444444","Member":"555555555555555555","Staff":"111111111111111111"}'
-        - user_id: 0
-          key: Rules
-          value: '{"Rule #1":"Be kind.","Rule #2":"No spam.","Rule #3":"Stay on topic."}'
-'staff_slash inactivity prune: only inactivity_prune_pick missing from Commands refuses up front':
-    output: ""
-    messages:
-        - channel_id: 123456789012345678
-          content: ⏳ On it. If nothing replaces this, the answer is below.
-          ephemeral: true
-    edits:
-        - channel_id: 123456789012345678
-          content: ⚠️ Part of this command isn't installed on this server yet. Please tell an admin.
-          ephemeral: true
-    interaction_responses:
-        - kind: message
-          ephemeral: true
-          message_id: 1100000000000000001
-          content: ⏳ On it. If nothing replaces this, the answer is below.
-        - kind: edit
-          ephemeral: true
-          message_id: 1100000000000000001
-          content: ⚠️ Part of this command isn't installed on this server yet. Please tell an admin.
-    db:
-        - user_id: 0
-          key: Channels
-          value: '{"YAGPDB":999999999}'
-        - user_id: 0
-          key: Commands
-          value: '{"embed_exec":"1","inactivity":"20"}'
-        - user_id: 0
-          key: Directory
-          value: '{"Exclude Categories":[],"Exclude Channels":[]}'
-        - user_id: 0
-          key: Global
-          value: '{"Default Avatar":"https://example.com/a.png","Delete Response Delay":10,"Delete Trigger Delay":5,"Embed Color":3447003,"Guild Premium Tier":0,"Server URL":"https://example.com"}'
-        - user_id: 0
-          key: Inactivity Prune
-          value: '{"Closing Announcement":"Prune closed.","Message Threshold":"0","Minute Threshold":"100","Next Date":"2026-10-01","Opening Announcement":"Prune opens #{next_date} (last #{previous_date}).","Previous Date":"2026-09-01","Reminder":"Stay active: #{minute_threshold} minutes."}'
-        - user_id: 0
-          key: Roles
-          value: '{"Active":"333333333333333333","Inactive":"444444444444444444","Member":"555555555555555555","Staff":"111111111111111111"}'
-        - user_id: 0
-          key: Rules
-          value: '{"Rule #1":"Be kind.","Rule #2":"No spam.","Rule #3":"Stay on topic."}'
 'staff_slash inactivity: every execCC id missing from Commands refuses up front, no announcement':
     output: ""
     messages:
@@ -607,6 +328,285 @@
         - user_id: 0
           key: Commands
           value: '{"channel_activity":"21","channel_activity_pager":"22","embed_exec":"1","inactivity":"20","inactivity_prune_pick":"24","rules":"23"}'
+        - user_id: 0
+          key: Directory
+          value: '{"Exclude Categories":[],"Exclude Channels":[]}'
+        - user_id: 0
+          key: Global
+          value: '{"Default Avatar":"https://example.com/a.png","Delete Response Delay":10,"Delete Trigger Delay":5,"Embed Color":3447003,"Guild Premium Tier":0,"Server URL":"https://example.com"}'
+        - user_id: 0
+          key: Inactivity Prune
+          value: '{"Closing Announcement":"Prune closed.","Message Threshold":"0","Minute Threshold":"100","Next Date":"2026-10-01","Opening Announcement":"Prune opens #{next_date} (last #{previous_date}).","Previous Date":"2026-09-01","Reminder":"Stay active: #{minute_threshold} minutes."}'
+        - user_id: 0
+          key: Roles
+          value: '{"Active":"333333333333333333","Inactive":"444444444444444444","Member":"555555555555555555","Staff":"111111111111111111"}'
+        - user_id: 0
+          key: Rules
+          value: '{"Rule #1":"Be kind.","Rule #2":"No spam.","Rule #3":"Stay on topic."}'
+'staff_slash inactivity_date: the dict is written directly (Previous Date = the old Next Date), result public':
+    output: ""
+    messages:
+        - channel_id: 123456789012345678
+          content: ⏳ On it. If nothing replaces this, the answer is below.
+          ephemeral: true
+        - channel_id: 999999999
+          embeds:
+            - |-
+              {
+                "author": {
+                  "icon_url": "https://example.com/a.png",
+                  "name": "Test Server",
+                  "url": "https://example.com"
+                },
+                "color": 3447003,
+                "description": "**Previous:** 2026-10-01\n**Next:** 2026-11-01",
+                "image": {},
+                "thumbnail": {},
+                "title": "Next prune date updated"
+              }
+    interaction_responses:
+        - kind: message
+          ephemeral: true
+          message_id: 1100000000000000001
+          content: ⏳ On it. If nothing replaces this, the answer is below.
+        - kind: followup
+          message_id: 1100000000000000002
+          embeds:
+            - |-
+              {
+                "author": {
+                  "icon_url": "https://example.com/a.png",
+                  "name": "Test Server",
+                  "url": "https://example.com"
+                },
+                "color": 3447003,
+                "description": "**Previous:** 2026-10-01\n**Next:** 2026-11-01",
+                "image": {},
+                "thumbnail": {},
+                "title": "Next prune date updated"
+              }
+    db:
+        - user_id: 0
+          key: Channels
+          value: '{"YAGPDB":999999999}'
+        - user_id: 0
+          key: Commands
+          value: '{"channel_activity":"21","channel_activity_pager":"22","embed_exec":"1","inactivity":"20","inactivity_prune_pick":"24","rules":"23"}'
+        - user_id: 0
+          key: Directory
+          value: '{"Exclude Categories":[],"Exclude Channels":[]}'
+        - user_id: 0
+          key: Global
+          value: '{"Default Avatar":"https://example.com/a.png","Delete Response Delay":10,"Delete Trigger Delay":5,"Embed Color":3447003,"Guild Premium Tier":0,"Server URL":"https://example.com"}'
+        - user_id: 0
+          key: Inactivity Prune
+          value: '{"Closing Announcement":"Prune closed.","Message Threshold":"0","Minute Threshold":"100","Next Date":"2026-11-01","Opening Announcement":"Prune opens #{next_date} (last #{previous_date}).","Previous Date":"2026-10-01","Reminder":"Stay active: #{minute_threshold} minutes."}'
+        - user_id: 0
+          key: Roles
+          value: '{"Active":"333333333333333333","Inactive":"444444444444444444","Member":"555555555555555555","Staff":"111111111111111111"}'
+        - user_id: 0
+          key: Rules
+          value: '{"Rule #1":"Be kind.","Rule #2":"No spam.","Rule #3":"Stay on topic."}'
+'staff_slash inactivity_prune (no user): the picker panel is the public response':
+    output: ""
+    messages:
+        - channel_id: 123456789012345678
+          content: ⏳ On it. If nothing replaces this, the answer is below.
+          ephemeral: true
+        - channel_id: 999999999
+          embeds:
+            - |-
+              {
+                "author": {
+                  "icon_url": "https://cdn.discordapp.com/embed/avatars/1.png?size=128",
+                  "name": "Staffer#0001",
+                  "url": "https://discordapp.com/users/600000000000000001"
+                },
+                "description": "Previous prune: 2026-09-01\nNext prune: 2026-10-01\n\nPick a member to review for pruning.",
+                "image": {},
+                "thumbnail": {},
+                "title": "Inactivity Prune"
+              }
+          components:
+            - |-
+              {
+                "components": [
+                  {
+                    "custom_id": "templates-ip:600000000000000001",
+                    "placeholder": "Pick a member to review…",
+                    "max_values": 1,
+                    "disabled": false,
+                    "required": false,
+                    "type": 5
+                  }
+                ],
+                "type": 1
+              }
+    interaction_responses:
+        - kind: message
+          ephemeral: true
+          message_id: 1100000000000000001
+          content: ⏳ On it. If nothing replaces this, the answer is below.
+        - kind: followup
+          message_id: 1100000000000000002
+          embeds:
+            - |-
+              {
+                "author": {
+                  "icon_url": "https://cdn.discordapp.com/embed/avatars/1.png?size=128",
+                  "name": "Staffer#0001",
+                  "url": "https://discordapp.com/users/600000000000000001"
+                },
+                "description": "Previous prune: 2026-09-01\nNext prune: 2026-10-01\n\nPick a member to review for pruning.",
+                "image": {},
+                "thumbnail": {},
+                "title": "Inactivity Prune"
+              }
+          components:
+            - |-
+              {
+                "components": [
+                  {
+                    "custom_id": "templates-ip:600000000000000001",
+                    "placeholder": "Pick a member to review…",
+                    "max_values": 1,
+                    "disabled": false,
+                    "required": false,
+                    "type": 5
+                  }
+                ],
+                "type": 1
+              }
+    db:
+        - user_id: 0
+          key: Channels
+          value: '{"YAGPDB":999999999}'
+        - user_id: 0
+          key: Commands
+          value: '{"channel_activity":"21","channel_activity_pager":"22","embed_exec":"1","inactivity":"20","inactivity_prune_pick":"24","rules":"23"}'
+        - user_id: 0
+          key: Directory
+          value: '{"Exclude Categories":[],"Exclude Channels":[]}'
+        - user_id: 0
+          key: Global
+          value: '{"Default Avatar":"https://example.com/a.png","Delete Response Delay":10,"Delete Trigger Delay":5,"Embed Color":3447003,"Guild Premium Tier":0,"Server URL":"https://example.com"}'
+        - user_id: 0
+          key: Inactivity Prune
+          value: '{"Closing Announcement":"Prune closed.","Message Threshold":"0","Minute Threshold":"100","Next Date":"2026-10-01","Opening Announcement":"Prune opens #{next_date} (last #{previous_date}).","Previous Date":"2026-09-01","Reminder":"Stay active: #{minute_threshold} minutes."}'
+        - user_id: 0
+          key: Roles
+          value: '{"Active":"333333333333333333","Inactive":"444444444444444444","Member":"555555555555555555","Staff":"111111111111111111"}'
+        - user_id: 0
+          key: Rules
+          value: '{"Rule #1":"Be kind.","Rule #2":"No spam.","Rule #3":"Stay on topic."}'
+'staff_slash inactivity_prune <inactive user>: the confirm panel is the public interaction response':
+    output: ""
+    messages:
+        - channel_id: 123456789012345678
+          content: ⏳ On it. If nothing replaces this, the answer is below.
+          ephemeral: true
+        - channel_id: 123456789012345678
+          embeds:
+            - "{\n  \"color\": 3447003,\n  \"description\": \"\U0001F97E Kick <@700000000000000001> from the server? Press Kick to confirm, or Cancel.\",\n  \"thumbnail\": {\n    \"url\": \"https://cdn.discordapp.com/embed/avatars/1.png?size=128\"\n  },\n  \"title\": \"Inactivity Prune\"\n}"
+          components:
+            - |-
+              {
+                "components": [
+                  {
+                    "label": "Kick",
+                    "style": 4,
+                    "disabled": false,
+                    "custom_id": "templates-ip:600000000000000001:kick",
+                    "type": 2
+                  },
+                  {
+                    "label": "Cancel",
+                    "style": 2,
+                    "disabled": false,
+                    "custom_id": "templates-ip:600000000000000001:cancel",
+                    "type": 2
+                  }
+                ],
+                "type": 1
+              }
+    interaction_responses:
+        - kind: message
+          ephemeral: true
+          message_id: 1100000000000000001
+          content: ⏳ On it. If nothing replaces this, the answer is below.
+        - kind: followup
+          message_id: 1100000000000000002
+          embeds:
+            - "{\n  \"color\": 3447003,\n  \"description\": \"\U0001F97E Kick <@700000000000000001> from the server? Press Kick to confirm, or Cancel.\",\n  \"thumbnail\": {\n    \"url\": \"https://cdn.discordapp.com/embed/avatars/1.png?size=128\"\n  },\n  \"title\": \"Inactivity Prune\"\n}"
+          components:
+            - |-
+              {
+                "components": [
+                  {
+                    "label": "Kick",
+                    "style": 4,
+                    "disabled": false,
+                    "custom_id": "templates-ip:600000000000000001:kick",
+                    "type": 2
+                  },
+                  {
+                    "label": "Cancel",
+                    "style": 2,
+                    "disabled": false,
+                    "custom_id": "templates-ip:600000000000000001:cancel",
+                    "type": 2
+                  }
+                ],
+                "type": 1
+              }
+    db:
+        - user_id: 0
+          key: Channels
+          value: '{"YAGPDB":999999999}'
+        - user_id: 0
+          key: Commands
+          value: '{"channel_activity":"21","channel_activity_pager":"22","embed_exec":"1","inactivity":"20","inactivity_prune_pick":"24","rules":"23"}'
+        - user_id: 0
+          key: Directory
+          value: '{"Exclude Categories":[],"Exclude Channels":[]}'
+        - user_id: 0
+          key: Global
+          value: '{"Default Avatar":"https://example.com/a.png","Delete Response Delay":10,"Delete Trigger Delay":5,"Embed Color":3447003,"Guild Premium Tier":0,"Server URL":"https://example.com"}'
+        - user_id: 0
+          key: Inactivity Prune
+          value: '{"Closing Announcement":"Prune closed.","Message Threshold":"0","Minute Threshold":"100","Next Date":"2026-10-01","Opening Announcement":"Prune opens #{next_date} (last #{previous_date}).","Previous Date":"2026-09-01","Reminder":"Stay active: #{minute_threshold} minutes."}'
+        - user_id: 0
+          key: Roles
+          value: '{"Active":"333333333333333333","Inactive":"444444444444444444","Member":"555555555555555555","Staff":"111111111111111111"}'
+        - user_id: 0
+          key: Rules
+          value: '{"Rule #1":"Be kind.","Rule #2":"No spam.","Rule #3":"Stay on topic."}'
+'staff_slash inactivity_prune: only inactivity_prune_pick missing from Commands refuses up front':
+    output: ""
+    messages:
+        - channel_id: 123456789012345678
+          content: ⏳ On it. If nothing replaces this, the answer is below.
+          ephemeral: true
+    edits:
+        - channel_id: 123456789012345678
+          content: ⚠️ Part of this command isn't installed on this server yet. Please tell an admin.
+          ephemeral: true
+    interaction_responses:
+        - kind: message
+          ephemeral: true
+          message_id: 1100000000000000001
+          content: ⏳ On it. If nothing replaces this, the answer is below.
+        - kind: edit
+          ephemeral: true
+          message_id: 1100000000000000001
+          content: ⚠️ Part of this command isn't installed on this server yet. Please tell an admin.
+    db:
+        - user_id: 0
+          key: Channels
+          value: '{"YAGPDB":999999999}'
+        - user_id: 0
+          key: Commands
+          value: '{"embed_exec":"1","inactivity":"20"}'
         - user_id: 0
           key: Directory
           value: '{"Exclude Categories":[],"Exclude Channels":[]}'
