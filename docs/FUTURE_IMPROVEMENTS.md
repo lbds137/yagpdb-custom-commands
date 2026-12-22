@@ -37,12 +37,10 @@ picks, then the minifier.
   ID (e.g. `ca:stale:2`); the handler rebuilds the page from it. Patterns from Tzurot's
   .claude/rules/04-discord.md: browse, not dump; summary first; ephemeral for staff tools
   where the trigger allows it; acknowledge within 3 s; last-page "next" disabled.
-- channel_activity polish (found live 2026-09-27, first run: 217 never seen, 0 tracked
-  eligible — the tracker had only seen Lila's own command in the excluded #yagpdb; a
-  deleted trigger message still counts): (1) open on the first non-empty bucket instead
-  of an empty Stale page; (2) show "tracking since <date>" (earliest Last Active
-  created_at, or a date stored by channel_tracker's first run) so "never seen" reads as
-  "not yet". Pager is at 9,913 of 10,000 chars: needs the minifier or a trim first.
+- Shipped 2026-12-22 (TASK-4), channel_activity polish: it opens on the first non-empty
+  bucket (stale, quiet, never seen, active) instead of an empty Stale page, and says since
+  when it tracks: the earliest created_at of the Last Active entries it read, which moves
+  later if that channel is deleted.
 - Add to channel_activity's browse view (Lila 2026-09-27, relayed: "a download button to
   save channel stats"): a "Download" button whose handler replies with a CSV file
   (complexMessage "file"/"filename", text/plain, max 100,000 chars, vendor general.go:
@@ -363,11 +361,11 @@ gets a failing test first.
   .gohtml joins $pruneCategory with a heading that already contains it). The /staff path
   now replies "Next prune date updated" with previous/next; the text path keeps db_slash's
   receipt, titled "Inactivity Prune Date Editing" (tests on both paths).
-- Found 2026-10-04 (unit 5a review), deferred: `/staff bootstrap` goes through the router,
-  which needs `Commands.bootstrap`, and only config_sync fills Commands (hourly, for the
-  servers in panel.json). So on a brand-new server the slash path can't bootstrap; only
-  the text `bootstrap` can. Trigger: unit 5's twin retirement — keep bootstrap's text
-  trigger (or give the router a fallback) before switching it to type None.
+- Resolved 2026-12-22 (TASK-11): `/staff bootstrap` goes through the router, which needs
+  `Commands.bootstrap`, and only config_sync fills Commands (hourly, for the servers in
+  panel.json), so on a brand-new server only the text `bootstrap` works. bootstrap keeps its
+  text trigger for good (the twin retirement skips it), and until config_sync has run,
+  `/staff bootstrap` answers with the text command to type.
 - Found 2026-10-04 (unit 5), DECIDED (Lila, 2026-10-04): message_pointer (Utility, open
   to everyone) fetches the linked message with the bot's access and shows the channel's
   NAME, so a member can link a message in a channel they can't see and learn its name.
@@ -392,16 +390,11 @@ gets a failing test first.
     in the handler (a goroutine) with no answer; wrapping its ~15 execCC sites wasn't
     worth it while config_sync rewrites the ids hourly. Trigger: a stale id seen live,
     or config_sync stops running on a server.
-  - the multi-word /hebrew pyramid's delayed self-execCCs aren't caught: a stale
-    hebrew_slash id errors after the public announcement. Trigger: same, or the next
-    pyramid change (see the rate-limit item below).
-- Found 2026-10-04 (unit 2 review), deferred: a multi-word `/hebrew pyramid` answers
-  "N words follows" and then schedules N delayed runs, but YAGPDB rate-limits delayed runs
-  per channel (vendor customcommands/bot.go:48, burst 10, 0.1/s) and DROPS a refused run
-  without retry (handle_timed.go:66-69). A second 10-word pyramid in one channel within
-  ~100 s promises embeds that never come. The text pyramid shares the limit but promised
-  nothing. Trigger: Lila sees it live, or the next pyramid change (e.g. say "up to" in the
-  reply, or build all pyramids in one gematria call).
+- Fixed 2026-12-22 (TASK-14): a multi-word `/hebrew pyramid` scheduled one delayed run per
+  word, and YAGPDB drops delayed runs past a per-channel rate limit, so it could promise
+  embeds that never came. Each word is now an immediate execCC to gematria, which has no
+  such limit, and a failing one is caught (docs/design/slash-fleet.md, "The multi-word
+  pyramid"). The text pyramid still schedules delayed runs, but promises nothing.
 - Found 2026-10-01 (grounding the context-menu unit), Lila's call — the color is
   user-visible: avatar_viewer.gohtml's role-color loop (lines 170-178) computes `$color`
   from the TARGET member's top colored role but never passes it to embed_exec, so the

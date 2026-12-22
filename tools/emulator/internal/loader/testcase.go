@@ -535,6 +535,9 @@ type DBEntry struct {
 	UserID int64       `yaml:"user_id"`
 	Key    string      `yaml:"key"`
 	Value  interface{} `yaml:"value"`
+	// CreatedAt is when the entry was first written (YAML like clock:); unset, it's the run's
+	// clock at setup
+	CreatedAt *TestClock `yaml:"created_at"`
 }
 
 // ExpectedResult defines expected output.

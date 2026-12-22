@@ -6,7 +6,7 @@
             - |-
               {
                 "color": 3447003,
-                "description": "3 channels: 0 active · 0 quiet · 2 stale · 1 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: none recorded\n\n**Stale**, oldest first — page 1 of 1\n<#11> — <t:2000:R>\n<#12> — <t:5000:R>",
+                "description": "3 channels: 0 active · 0 quiet · 2 stale · 1 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: no message since tracking began on <t:1767225600:D>\n\n**Stale**, oldest first — page 1 of 1\n<#11> — <t:2000:R>\n<#12> — <t:5000:R>",
                 "title": "Channel activity"
               }
           components:
@@ -94,7 +94,7 @@
             - |-
               {
                 "color": 3447003,
-                "description": "3 channels: 0 active · 0 quiet · 2 stale · 1 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: none recorded\n\n**Stale**, oldest first — page 1 of 1\n<#11> — <t:2000:R>\n<#12> — <t:5000:R>",
+                "description": "3 channels: 0 active · 0 quiet · 2 stale · 1 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: no message since tracking began on <t:1767225600:D>\n\n**Stale**, oldest first — page 1 of 1\n<#11> — <t:2000:R>\n<#12> — <t:5000:R>",
                 "title": "Channel activity"
               }
           components:

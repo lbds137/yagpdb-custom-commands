@@ -114,6 +114,9 @@ func (r *Runner) RunTest(tc *TestCase) *TestResult {
 			result.Error = fmt.Errorf("setup_db %q: %w", entry.Key, err)
 			return result
 		}
+		if entry.CreatedAt != nil {
+			db.SetCreatedAt(entry.UserID, key, time.Time(*entry.CreatedAt))
+		}
 	}
 
 	for _, path := range tc.SetupTemplates {

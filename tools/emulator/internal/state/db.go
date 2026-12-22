@@ -95,6 +95,16 @@ func (m *MockDB) Set(userID int64, key string, value interface{}) (*types.LightD
 	return m.SetWithExpiry(userID, key, value, 0)
 }
 
+// SetCreatedAt sets an existing entry's creation time, for a fixture's created_at:. A key
+// that isn't stored is left alone.
+func (m *MockDB) SetCreatedAt(userID int64, key string, createdAt time.Time) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if e, ok := m.entries[makeKey(userID, key)]; ok {
+		e.CreatedAt = createdAt
+	}
+}
+
 // SetWithExpiry stores a value with an expiration time (in seconds, 0 = no expiry).
 func (m *MockDB) SetWithExpiry(userID int64, key string, value interface{}, ttlSeconds int) (*types.LightDBEntry, error) {
 	serialized, err := serializeValue(value)

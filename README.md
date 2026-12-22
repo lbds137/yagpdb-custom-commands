@@ -236,6 +236,9 @@ Use the `bootstrap.gohtml` command to initialize the system:
 
 The staff role ID is optional: without it, a rerun keeps the Staff role already set.
 
+On a new server type it as text: `/staff bootstrap` works only once `config_sync` has run
+(hourly), and until then it answers with the text command to use.
+
 This sets up:
 - Global configuration defaults
 - The Staff role and the YAGPDB channel (the one it runs in)

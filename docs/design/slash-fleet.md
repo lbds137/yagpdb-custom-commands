@@ -57,8 +57,8 @@ text form and context menus (no slash root: the menus already are the discoverab
 ## Unit order
 
 1. `/color` (smallest chain: no gematria; proves the embed_exec shared block).
-2. `/hebrew` + `/gematria` (gematria's renderer check; pyramid's delayed self-execCC
-   targets the root with ExecData).
+2. `/hebrew` + `/gematria` (gematria's renderer check; pyramid's delayed self-execCC,
+   since replaced, targets the root with ExecData).
 3. `/rule`, `/timestamp`, `/define` (single-option roots).
 4. `/hiatus` + `/unhiatus` (Night House message: member commands going real slash).
 5. `/staff` (largest; may split if over 10 free subcommands).
@@ -150,29 +150,25 @@ gematria count an empty first word; the slash form has none).
 
 ### The multi-word pyramid
 
-A word is one execCC to gematria. Several words cannot be answered by the delayed runs
-alone: nobody would answer the interaction within Discord's 3 seconds. So the run answers
-FIRST with a public sendResponse (`Pyramid gematria of **N** words follows, one embed per
-word.`, plus pyramid.gohtml's skipped-words warning as a second line when `ExecCC Limit`
-cut words), THEN schedules one delayed self-execCC (delay 1) per kept word to its own CC
-(Commands key `hebrew_slash`), with ExecData `Description`, `AuthorID`, `ChannelID`.
+A word is one execCC to gematria. Several words are answered FIRST with a public
+sendResponse (`Pyramid gematria of **N** words follows, one embed per word.`, plus a line
+for words past `ExecCC Limit` and one for words with no gematria letter), THEN the run makes
+one immediate execCC to gematria per kept word (TASK-14, 2026-12-22).
 
-- A delayed execCC (and scheduleUniqueCC) stores the caller's CurrentFrame, its Interaction
-  and RespondedTo serialized at SCHEDULE time (tmplextensions.go:256-282; :344 for
-  scheduleUniqueCC). Because the response went first, each stored frame has
-  RespondedTo=true.
-- The delayed run restores it (customcommands/handle_timed.go:102-117): `.Interaction` is
-  set, but NOT `.IsSlashCommand`, `.SubCommand` or `.Options` (only set in
-  handle_slashcommand.go:118-160). The root therefore dispatches on `.ExecData.Description`
-  BEFORE `.IsSlashCommand`.
-- The run's sendResponse follows tokenArg (common/templates/context_interactions.go:
-  414-450): already responded -> followup, so each word's embed is a followup of the
-  interaction.
+- It was one DELAYED self-execCC per word until then. YAGPDB rate-limits delayed runs per
+  channel (customcommands/bot.go:48, burst 10, then one per 10 s) and drops a refused one
+  without a retry (handle_timed.go:66-69), so a second long pyramid lost embeds it had
+  promised. Immediate execCCs never reach that limiter.
+- The child inherits the interaction. Its sendResponse follows tokenArg (common/templates/
+  context_interactions.go:414-450): already responded -> followup, so each word's embed is a
+  followup of the interaction.
+- Depth: hebrew_slash, gematria, embed_exec is YAGPDB's limit of 2 nested execCCs.
 - Cap: one immediate execCC on free servers, 10 on premium (the runcc counter,
-  tmplextensions.go:185): the delayed execCCs are counted in the root's run, so the kept
-  words are clamped to 10 as in pyramid.gohtml.
+  tmplextensions.go:185), so the kept words are clamped to 10.
+- Order isn't guaranteed: each execCC is a goroutine, and runs of one command wait on a
+  lock that is polled, not queued (common/keylock). Each embed names its word.
 
-Emulator support (this unit): `scheduled_runs` takes `interaction: none|pending|responded`
+Emulator support (from the delayed design, still there): `scheduled_runs` takes `interaction: none|pending|responded`
 (the state at schedule time), and a test runs the delayed half with
 `interaction: { type: slash, delayed: true, responded_to: true }` plus `exec_data`.
 - Retired on main 2026-10-04 after Lila's live check: atbash (68), alefbet (83), pyramid

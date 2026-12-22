@@ -6,6 +6,9 @@
   Dependencies: none
 
   The Commands dict (command IDs) is config_sync's: it fills it from deploy/panel.json.
+  It keeps its text trigger on purpose: on a new server the Commands dict is empty until
+  config_sync's first run, so /staff bootstrap can't reach it yet, and the text trigger is
+  the only way in.
 */ -}}
 
 {{- /* the /staff path (staff_slash execCCs this with ExecData.Staff): the staff role is

@@ -97,6 +97,7 @@ Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
     # the test
   setup_db:
     - { user_id: 0, key: "Global", value: { Delete Trigger Delay: 5 } }
+    # an entry takes created_at: 2025-12-01T00:00:00Z (YAML like clock:) for its CreatedAt; absent, the run's clock
   setup_templates: ["../../../commands/gematria/gematria_bootstrap.gohtml"]  # run first, same DB
   command_map: { 1: "../../../commands/plumbing/embed_exec.gohtml" }  # execCC targets; a target's
                                       # output is a sent message in its channel, as in YAGPDB
