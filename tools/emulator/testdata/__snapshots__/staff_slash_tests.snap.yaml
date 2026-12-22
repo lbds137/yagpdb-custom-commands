@@ -6,7 +6,7 @@
           ephemeral: true
     edits:
         - channel_id: 123456789012345678
-          content: ⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the bot channel instead.
+          content: ⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the channel you want as the bot channel instead. If that does nothing, tell an admin.
           ephemeral: true
     interaction_responses:
         - kind: message
@@ -16,7 +16,7 @@
         - kind: edit
           ephemeral: true
           message_id: 1100000000000000001
-          content: ⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the bot channel instead.
+          content: ⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the channel you want as the bot channel instead. If that does nothing, tell an admin.
     db:
         - user_id: 0
           key: Channels
@@ -37,13 +37,13 @@
     output: ""
     messages:
         - channel_id: 123456789012345678
-          content: ⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the bot channel instead.
+          content: ⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the channel you want as the bot channel instead.
           ephemeral: true
     interaction_responses:
         - kind: message
           ephemeral: true
           message_id: 1100000000000000001
-          content: ⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the bot channel instead.
+          content: ⚠️ /staff bootstrap isn't ready on this server yet. Type `-bootstrap` in the channel you want as the bot channel instead.
     db:
         - user_id: 0
           key: Channels

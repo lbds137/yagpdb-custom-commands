@@ -11,7 +11,8 @@
   file, and channel_activity execCCs this with ExecData (Bucket, Page, DeleteAck) for the first page.
   A bucket with no key of its own (an unknown name, or channel_activity's "first") opens on the
   first bucket with channels: stale, quiet, never seen, active; all empty: stale. The legend's
-  never-seen clause gives the date tracking began: the earliest CreatedAt of any tracked entry.
+  never-seen clause gives the date tracking began: the earliest CreatedAt of the Last Active
+  entries read. Past the 200-entry cap an entry unread may be older, so it gives no date.
   Defer mode stays None: under Update Message Response an updateMessage is refused
   (Discord 40060) and the CSV reply would have to fill the deferral instead. */ -}}
 
@@ -60,8 +61,8 @@
 {{ $all = $all.AppendSlice $entries }}
 {{ $all = $all.AppendSlice $entries2 }}
 
-{{/* the tracking date: the earliest CreatedAt over every tracked entry, ineligible ones
-  included (they also prove tracking was on); 0 when nothing is tracked */}}
+{{/* the tracking date: the earliest CreatedAt of the Last Active entries read, ineligible
+  ones included (they also prove tracking was on); 0 when nothing is tracked */}}
 {{ $trackedSince := 0 }}
 {{- range $entry := $all -}}
   {{- if or (eq $trackedSince 0) (lt $entry.CreatedAt.Unix $trackedSince) -}}
@@ -213,7 +214,7 @@
   {{- if eq $bucket "never" -}}{{- $order = "in channel order" -}}{{- end -}}
   {{ $legendAges := "Active: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days" }}
   {{ $legend := printf "%s · Never seen: none recorded" $legendAges }}
-  {{- if gt (len $all) 0 -}}
+  {{- if and (gt (len $all) 0) (not $capHit) -}}
     {{- $legend = printf "%s · Never seen: no message since tracking began on <t:%d:D>"
       $legendAges $trackedSince -}}
   {{- end -}}

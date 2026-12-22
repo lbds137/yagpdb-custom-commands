@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Test .claude/cloud/setup.sh's refusals and version floors, run in `make ci`.
 
-Runs the real script in throwaway directories (left in place, like the other script tests)
-with stub go/node/python3/make first on PATH, so no version here is this machine's.
+Runs the real script in one throwaway directory per case, with stub go/node/python3/make
+first on PATH, so no version here is this machine's. A passing case removes its directory;
+a failing one keeps it and prints its path.
 """
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -37,7 +39,8 @@ def stub(path, body):
     os.chmod(path, 0o755)
 
 
-def run(versions, local_host="no-such-host"):
+def run(versions, local_host="no-such-host", env_extra=None):
+    """Returns (the case's directory, exit code, output)."""
     root = tempfile.mkdtemp(prefix="yagpdb-cloud-setup-test-")
     tools = os.path.join(root, "tools")
     os.makedirs(tools)
@@ -49,8 +52,9 @@ def run(versions, local_host="no-such-host"):
     stub(os.path.join(root, "bin", "yagtest"), "exit 0")
     env = dict(os.environ, PATH=tools + os.pathsep + os.environ["PATH"],
                CLOUD_SETUP_LOCAL_HOST=local_host, CLOUD_SETUP_OWNER_USER="no-such-user")
+    env.update(env_extra or {})
     done = subprocess.run(["bash", SETUP], cwd=root, env=env, capture_output=True, text=True)
-    return done.returncode, done.stdout + done.stderr
+    return root, done.returncode, done.stdout + done.stderr
 
 
 def main() -> int:
@@ -58,11 +62,19 @@ def main() -> int:
              for change, code, text in VERSIONS]
     cases.append(("the dev machine's hostname", run(OK, local_host=os.uname().nodename),
                   2, "refusing on the dev machine"))
+    # the owner's home as the working directory: the script reads it through pwd -P, so an
+    # exported pwd function stands in for the builtin and nothing is written under the home
+    cases.append(("a path under the owner's home",
+                  run(OK, env_extra={"BASH_FUNC_pwd%%": "() { echo /home/no-such-user/checkout; }"}),
+                  2, "refusing a path under the owner's home"))
     failures = 0
-    for name, (code, output), want_code, want_text in cases:
+    for name, (root, code, output), want_code, want_text in cases:
         if code != want_code or want_text not in output:
             failures += 1
-            print(f"FAIL: {name}: want exit {want_code} with {want_text!r}, got {code}:\n{output}")
+            print(f"FAIL: {name}: want exit {want_code} with {want_text!r}, got {code}:\n{output}"
+                  f"\nkept for inspection: {root}")
+        else:
+            shutil.rmtree(root)
     print(f"cloud_setup_test: {len(cases) - failures}/{len(cases)} passed")
     return 1 if failures else 0
 

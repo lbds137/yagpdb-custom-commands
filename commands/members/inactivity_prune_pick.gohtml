@@ -11,8 +11,10 @@
   Kick disabled. Kick RE-CHECKS membership and the Inactive role at press time (the
   select can be stale), then execs the kick, restores the picker state and posts the
   result embed publicly. inactivity prune <user> execCCs this with ExecData
-  (User, Spawner) so the text path lands on the same confirm — one mechanism, no
-  bypass. The gate is staff, in every mode. Defer mode stays None.
+  (User, Spawner, and DeleteAck on the /staff path) so the text path lands on the same
+  confirm — one mechanism, no bypass. DeleteAck is set only by a caller whose root already
+  sent an ack; the picker deletes that ack beside its answer. The gate is staff, in every
+  mode. Defer mode stays None.
 */ -}}
 
 {{ $globalDict := (dbGet 0 "Global").Value }}
@@ -189,8 +191,9 @@
         {{- updateMessage $confirmMsg -}}
     {{- else if .Interaction -}}
         {{- sendResponse nil $confirmMsg -}}
-        {{- /* the /staff answer is this followup: delete the router's ack in this run */ -}}
-        {{- deleteInteractionResponse nil 0 0 -}}
+        {{- /* the /staff answer is this followup: DeleteAck (inactivity passes it)
+          deletes the router's ack in this run */ -}}
+        {{- if .ExecData.DeleteAck -}}{{- deleteInteractionResponse nil 0 0 -}}{{- end -}}
     {{- else -}}
         {{- sendMessage nil $confirmMsg -}}
     {{- end -}}
@@ -199,8 +202,9 @@
         {{- updateMessage $verdictMsg -}}
     {{- else if .Interaction -}}
         {{- sendResponse nil $verdictMsg -}}
-        {{- /* the /staff answer is this followup: delete the router's ack in this run */ -}}
-        {{- deleteInteractionResponse nil 0 0 -}}
+        {{- /* the /staff answer is this followup: DeleteAck (inactivity passes it)
+          deletes the router's ack in this run */ -}}
+        {{- if .ExecData.DeleteAck -}}{{- deleteInteractionResponse nil 0 0 -}}{{- end -}}
     {{- else -}}
         {{- sendMessage nil $verdictMsg -}}
     {{- end -}}

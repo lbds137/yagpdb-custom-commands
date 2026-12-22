@@ -105,6 +105,8 @@
 {{ $closeButton := cbutton "emoji" (sdict "name" "🗑") "label" "Dismiss"
     "style" "secondary" "custom_id" $closeID }}
 
+{{/* built per branch, sent once below; the dismiss branch answers itself */}}
+{{- $msg := "" -}}
 {{- if and (eq $action "close") (ge (len $parts) 3) -}}
     {{- if eq (toString .User.ID) (index $parts 2) -}}
         {{- deleteMessage .Channel.ID .Message.ID 0 -}}
@@ -115,7 +117,7 @@
             "ephemeral" true) -}}
     {{- end -}}
 {{- else if eq $count 0 -}}
-    {{- $msg := complexMessage
+    {{- $msg = complexMessage
         "embed" (cembed
             "title" "Rules"
             "description" "No rules are configured yet."
@@ -124,21 +126,6 @@
             "image" (sdict "url" "")
             "thumbnail" (sdict "url" ""))
         "components" (cslice (cslice $closeButton)) -}}
-    {{- if $isClick -}}
-        {{- updateMessage $msg -}}
-    {{- else if .Interaction -}}
-        {{- /* a late answer (10062, the 3-second window passed) is dropped quietly: an
-            error here would post publicly. Any other failure still surfaces. */ -}}
-        {{- try -}}
-            {{- sendResponse nil $msg -}}
-        {{- catch -}}
-            {{- if not (in (toString .Error) "10062") -}}
-                {{- sendResponse nil $msg -}}
-            {{- end -}}
-        {{- end -}}
-    {{- else -}}
-        {{- sendMessage nil $msg -}}
-    {{- end -}}
 {{- else -}}
     {{/* resolve a jump to the nearest existing rule at or after it (the last page when
       that rule was deleted between renders), then clamp any page into range */}}
@@ -206,14 +193,19 @@
             "custom_id" (printf "rules:%d:%s" (add $page 1) $opener) "disabled" (ge $page $count))
         $closeButton
     }}
-    {{ $msg := complexMessage
+    {{ $msg = complexMessage
         "embed" (cembed "title" $title "description" $description "color" $embedColor
             "author" $author "image" (sdict "url" "") "thumbnail" (sdict "url" ""))
         "components" (cslice $row1 $row2)
     }}
+{{- end -}}
+{{- if $msg -}}
     {{- if $isClick -}}
         {{- updateMessage $msg -}}
     {{- else if .Interaction -}}
+        {{- /* a late answer (10062) is dropped quietly. Any other failure is sent again: as a
+          followup it can post twice; as a first response the retry fails with "cannot
+          respond to an interaction > 1 time", the error that shows. */ -}}
         {{- try -}}
             {{- sendResponse nil $msg -}}
         {{- catch -}}

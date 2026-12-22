@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -697,14 +698,14 @@ func TestDeleteInteractionResponseThenEdit(t *testing.T) {
 	}
 	if _, err := e.editResponse("editResponse", true, nil, 0, "x"); err == nil ||
 		!strings.Contains(explain(err), errUnknownMessage.Error()) ||
-		!strings.Contains(explain(err), "has no response to edit") {
+		!strings.Contains(explain(err), "the interaction's response was deleted, so there is nothing to edit") {
 		t.Errorf("an edit of the deleted original: %v", err)
 	}
 	if _, err := e.deleteInteractionResponse(nil, followupID, 0); err != nil {
 		t.Fatalf("delete of the followup: %v", err)
 	}
 	if _, err := e.editResponse("editResponse", true, nil, followupID, "x"); err == nil ||
-		!strings.Contains(explain(err), "has no followup") {
+		!strings.Contains(explain(err), fmt.Sprintf("the interaction's followup %v was deleted, so there is nothing to edit", followupID)) {
 		t.Errorf("an edit of the deleted followup: %v", err)
 	}
 	if n := len(gone.EditedMessages); n != 0 {
@@ -899,7 +900,7 @@ func TestEditAndDeleteByTheOriginalsID(t *testing.T) {
 	if _, err := e.editResponse("editResponse", true, nil, 0, "gone"); err != nil {
 		t.Fatalf("lenient edit of the deleted original: %v", err)
 	}
-	if w := kinds(ctx, KindLimit); len(w) != 1 || !strings.Contains(w[0], "has no response to edit") ||
+	if w := kinds(ctx, KindLimit); len(w) != 1 || !strings.Contains(w[0], "the interaction's response was deleted, so there is nothing to edit") ||
 		len(ctx.InteractionResponses) != responses {
 		t.Errorf("an edit of the deleted original is refused with a warning: %q", w)
 	}
@@ -1037,6 +1038,40 @@ func TestGetResponseRecordsNothing(t *testing.T) {
 	}
 }
 
+// TestDeletedTargetRefusalsSayDeleted: a read or an edit of a message a delay-0 delete removed
+// says it was deleted, for a followup by its ID and for the original read by its own ID.
+func TestDeletedTargetRefusalsSayDeleted(t *testing.T) {
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	ctx.Strict = true
+	e := NewEngine(ctx)
+	ackID, err := e.sendResponse("sendResponseRetID", true, true, nil, "Working…")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.sendResponse("sendResponse", true, false, nil, "more"); err != nil {
+		t.Fatalf("followup: %v", err)
+	}
+	followupID := ctx.InteractionResponses[1].MessageID
+	if _, err := e.deleteInteractionResponse(nil, followupID, 0); err != nil {
+		t.Fatalf("delete of the followup: %v", err)
+	}
+	if _, err := e.getResponse(nil, followupID); err == nil ||
+		!strings.Contains(explain(err), fmt.Sprintf("the interaction's followup %v was deleted, so there is nothing to read", followupID)) {
+		t.Errorf("a read of the deleted followup: %v / %s", err, explain(err))
+	}
+	if _, err := e.editResponse("editResponse", true, nil, followupID, "x"); err == nil ||
+		!strings.Contains(explain(err), fmt.Sprintf("the interaction's followup %v was deleted, so there is nothing to edit", followupID)) {
+		t.Errorf("an edit of the deleted followup: %v / %s", err, explain(err))
+	}
+	if _, err := e.deleteInteractionResponse(nil, 0, 0); err != nil {
+		t.Fatalf("delete of the original: %v", err)
+	}
+	if _, err := e.getResponse(nil, ackID); err == nil ||
+		!strings.Contains(explain(err), "the interaction's response was deleted, so there is nothing to read") {
+		t.Errorf("a read of the original by its own ID after the delete by 0: %v / %s", err, explain(err))
+	}
+}
+
 // TestGetResponseRefusals pins what Discord refuses: a deleted original, an original never
 // responded to, and an ID the interaction never had. Strict is an error; lenient is a warning
 // and a nil message.
@@ -1051,7 +1086,7 @@ func TestGetResponseRefusals(t *testing.T) {
 			if out, err := run(t, ctx, ackWithEmbed+"\n{{ deleteInteractionResponse nil 0 0 }}"); err != nil || out != "" {
 				t.Fatalf("setup: out %q err %v", out, err)
 			}
-		}, 0, "the interaction has no response to read"},
+		}, 0, "the interaction's response was deleted, so there is nothing to read"},
 		{"never responded", func(*testing.T, *ExecutionContext) {}, 0,
 			"the interaction has no response to read"},
 		{"unknown ID", func(t *testing.T, ctx *ExecutionContext) {
