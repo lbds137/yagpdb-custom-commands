@@ -218,7 +218,7 @@
           <li><label class="step"><input type="checkbox" data-step="u5-ack-1"><code>/staff inactivity_prune</code> again, watching the private &ldquo;&#9203; On it.&rdquo; note: it disappears by itself once the public panel is up, and the panel stays and still works. Note how the line above the panel looks once the note is gone.</label></li>
           <li><label class="step"><input type="checkbox" data-step="u5-ann-4"><code>/staff inactivity_prune user:&lt;a member&gt;</code>: the public confirm (or &ldquo;active, Kick disabled&rdquo; verdict); press Cancel. Don't press Kick unless you mean it.</label></li>
           <li><label class="step"><input type="checkbox" data-step="u5-ann-5"><code>/staff inactivity_announce which:nonsense</code>: a private &ldquo;&#9888;&#65039; Unknown announcement: choose start, end or remind.&rdquo; refusal.</label></li>
-          <li><label class="step"><input type="checkbox" data-step="u5-ann-6">Only if you actually want to post one: <code>/staff inactivity_announce which:start</code>, <code>end</code> or <code>remind</code> posts the announcement and pings the role as normal channel messages, and you get a private &ldquo;Posted the &hellip;&rdquo; confirmation. Check the ping notified.</label></li>
+          <li><label class="step"><input type="checkbox" data-step="u5-ann-6">In a staff-only channel the Inactive role can't see (so the ping reaches nobody): <code>/staff inactivity_announce which:remind</code>. A private &ldquo;&#9203; On it.&rdquo; shows within about 3 seconds and turns into &ldquo;Posted the Reminder.&rdquo;; the reminder and the role ping post as normal channel messages, with no error in the channel. Delete the posted messages after.</label></li>
         </ol>
         <h3>/staff activity</h3>
         <ol class="steps">
@@ -273,8 +273,7 @@
           <li><label class="step"><input type="checkbox" data-step="prompt-3"><code>/prompt</code> inline into a test channel: the message is pinned in that channel.</label></li>
           <li><label class="step"><input type="checkbox" data-step="prompt-4">If a channel's pins are full (or you remove the bot's Pin Messages permission in a test channel): the prompt still posts, and the private confirmation ends &ldquo;(couldn't pin it: the pin list may be full, or I can't pin there)&rdquo;.</label></li>
           <li><label class="step"><input type="checkbox" data-step="prompt-5">Forum check worth a look: step 1 relies on a forum post's first message having the post's own ID (Discord's documented behaviour, not yet seen live). If the post isn't pinned while steps 2&ndash;3 work, tell me.</label></li>
-          <li><label class="step"><input type="checkbox" data-step="prompt-6">After the next deploy round: <code>/prompt</code> in thread mode with a role: the ping in the channel you ran it from shows the thread link on the first line and the prompt's text as a quote below it, a long prompt cut at a word with &ldquo;…&rdquo; (about 300 characters), line breaks kept, and the role is notified.</label></li>
-          <li><label class="step"><input type="checkbox" data-step="prompt-7">After the next deploy round, on that same run: the post goes through at all (it now asks YAGPDB's server for Eastern time, which only the live bot can prove) and the thread title starts with today's date in Eastern time.</label></li>
+          <li><label class="step"><input type="checkbox" data-step="prompt-6"><code>/prompt</code> in thread mode with a role, using a prompt over 300 characters that has line breaks: in the channel you ran it from, the quote under the thread link is cut at a word with &ldquo;…&rdquo; (about 300 characters) and keeps its line breaks. (A short prompt already passed in November.)</label></li>
         </ol>
         <label class="note"><span>Notes &mdash; anything odd, especially on step 5</span><textarea data-note="prompt"></textarea></label>
       </div>
@@ -504,7 +503,7 @@
           status("not saved — the Deck refused it (" + e.message + "); tell Claude", true);
           if (!isEmpty(pending)) scheduleSave();
         } else if (code === "gone") {
-          stop("not saving — the Deck's sync endpoint is missing (" + e.message + "); tell Claude");
+          stop("not saving — the Deck has nowhere to save this page (" + e.message + "); tell Claude");
         } else {
           // Put the failed edits back under any newer ones; the next edit resends them.
           pending = {
@@ -615,7 +614,8 @@
     }
     return fetch(API, opts).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (r.ok && j && j.doc !== undefined) return j;
+        // The Deck sends {} when nothing is saved, so a null doc is a malformed answer.
+        if (r.ok && j && j.doc) return j;
         var msg = (j && j.error) || ("HTTP " + r.status);
         // 400/413/422: this content is refused, resending can't help. 403/404/
         // 405/415: the endpoint itself is wrong. Anything else (507 full queue,
@@ -688,7 +688,7 @@
         if (e.code === "unavailable" && tries < 3) {
           setTimeout(function () { first(tries + 1); }, 1500 * tries);
         } else {
-          stop("not saving — the Deck's sync endpoint didn't answer (" + e.message + ")");
+          stop("not saving — the Deck didn't answer (" + e.message + ")");
         }
       });
     };
