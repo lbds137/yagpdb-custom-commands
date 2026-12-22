@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-07T03:32:00Z'
-updated_date: '2026-12-21T23:22:00Z'
+updated_date: '2026-12-22T01:26:00Z'
 labels:
   - bug
   - staff
@@ -44,4 +44,6 @@ Per seyag discord-design-language: the 3-second ack window.
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-21: fixed. staff_slash acks at once (ephemeral), the handlers' text replies are editResponse edits of that ack, and an ack that fails ends the run: no handler runs and no template error posts. Every response in the router is in a silent try. Sweep: the seven /staff handlers and inactivity_prune_pick. Emulator: editResponse, and interaction expired: true for the closed 3-second window (both regression tests red on the previous router). Live behaviour is not yet verified: it needs one /staff announce after the deploy.
+
+2026-12-21, Lila live: /staff inactivity_prune works (the ack and the reusable public menu both appear). The inactivity_announce check is still open.
 <!-- SECTION:NOTES:END -->

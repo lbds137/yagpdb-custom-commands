@@ -1,10 +1,10 @@
 ---
 id: TASK-6
-title: 'Bare /edit entry opens a menu of staff-editable settings (staff-lens F7)'
-status: To Do
+title: Bare /edit entry opens a menu of staff-editable settings (staff-lens F7)
+status: In Progress
 assignee: []
 created_date: '2026-11-19T21:55:00Z'
-updated_date: '2026-12-21T23:55:00Z'
+updated_date: '2026-12-22T00:57:00Z'
 labels:
   - ux
 dependencies: []
@@ -37,4 +37,6 @@ name mapped in code), then the form with only the text field, prefilled. Needs o
 Component handler (a new panel command). The audit's "all sections" advanced select was not part
 of what she approved. Check first: `/edit entry` edits only string values, so confirm the live
 thresholds are stored as text.
+
+Threshold type (2026-12-21): inactivity.gohtml:95-98 runs all four reReplace calls on every announcement and a non-string threshold errors there (yagtest probe: 'wrong type for value; expected string; got int64'), so any live announcement that posts proves both thresholds are text. The pending live check of /staff inactivity_announce answers it. Design change: the menu value is the entry's own name, no slug map; the menu lists only the entries that hold text.
 <!-- SECTION:NOTES:END -->
