@@ -98,10 +98,13 @@ func (e *Engine) BuildFuncMap() template.FuncMap {
 		"deleteMessageReaction":     e.deleteMessageReaction,
 		"deleteAllMessageReactions": e.deleteAllMessageReactions,
 
-		// Interaction responses (context_interactions.go:17-30; getResponse isn't modelled yet)
+		// Interaction responses (context_interactions.go:17-30, 233-254). Reads and edits name a
+		// message by ID or 0 for the original; a token of another interaction is refused
+		// (warned, nothing done), as the run has no other interaction to reach
 		"editResponse":              e.editResponseFunc("editResponse", true),
 		"editResponseNoEscape":      e.editResponseFunc("editResponseNoEscape", false),
 		"deleteInteractionResponse": e.deleteInteractionResponse,
+		"getResponse":               e.getResponse,
 		"sendResponse":              e.sendResponseFunc("sendResponse", true, false),
 		"sendResponseNoEscape":      e.sendResponseFunc("sendResponseNoEscape", false, false),
 		"sendResponseNoEscapeRetID": e.sendResponseFunc("sendResponseNoEscapeRetID", false, true),
@@ -518,10 +521,16 @@ func (e *Engine) getMessage(channel, msgID interface{}) *types.CtxMessage {
 	if known == nil {
 		return nil
 	}
-	fetched := *known
-	fetched.Attachments = append([]interface{}(nil), known.Attachments...)
-	fetched.Embeds = types.EmbedStructs(types.EmbedMaps(known.Embeds)) // new embeds, not shared ones
-	fetched.Components = types.CloneComponents(known.Components)
+	return copyMessage(known)
+}
+
+// copyMessage is a fresh copy of a stored message as getMessage hands one out: its attachments,
+// embeds and components are new, so changing the copy doesn't change the stored message.
+func copyMessage(m *types.CtxMessage) *types.CtxMessage {
+	fetched := *m
+	fetched.Attachments = append([]interface{}(nil), m.Attachments...)
+	fetched.Embeds = types.EmbedStructs(types.EmbedMaps(m.Embeds)) // new embeds, not shared ones
+	fetched.Components = types.CloneComponents(m.Components)
 	return &fetched
 }
 

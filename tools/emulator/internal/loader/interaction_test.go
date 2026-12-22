@@ -306,3 +306,51 @@ func TestApplicationCommandNeedsItsTrigger(t *testing.T) {
 		t.Errorf("err=%v failures=%q output=%q", res.Error, res.Failures, res.Output)
 	}
 }
+
+// TestContentEqualsOnAnInteractionResponse: content_equals is exact on a message response
+// ("" asserts there is no content), and a set one on a modal fails, since a modal has none.
+func TestContentEqualsOnAnInteractionResponse(t *testing.T) {
+	r := NewRunner(RunnerConfig{BaseDir: t.TempDir()})
+	const header = "{{/* Trigger type: `Slash Command`\nTrigger: `probe` */}}"
+	tc := &TestCase{Name: "a message's content", TemplateSource: header + `{{ sendResponse nil "Posted." }}`,
+		Context:  ContextDef{Interaction: &InteractionDef{Type: "slash"}},
+		Expected: ExpectedResult{OutputEquals: str("")}}
+	tc.applyDefaults()
+	setCheck := func(c InteractionResponseCheck) {
+		tc.Assertions.InteractionResponses = &[]InteractionResponseCheck{c}
+	}
+
+	setCheck(InteractionResponseCheck{Kind: "message", ContentEquals: str("Posted.")})
+	if res := r.RunTest(tc); !res.Passed {
+		t.Errorf("an exact content_equals passes: err=%v failures=%q", res.Error, res.Failures)
+	}
+	setCheck(InteractionResponseCheck{Kind: "message", ContentEquals: str("Posted")})
+	if res := r.RunTest(tc); res.Passed || len(res.Failures) != 1 || !strings.Contains(res.Failures[0], "content mismatch") {
+		t.Errorf("a different content fails: failures=%q", res.Failures)
+	}
+
+	// an embed-only message has no content: "" asserts that, and a non-empty value fails
+	tc.TemplateSource = header + `{{ sendResponse nil (complexMessage "embed" (cembed "title" "Only")) }}`
+	setCheck(InteractionResponseCheck{Kind: "message", ContentEquals: str("")})
+	if res := r.RunTest(tc); !res.Passed {
+		t.Errorf("content_equals \"\" passes on empty content: err=%v failures=%q", res.Error, res.Failures)
+	}
+	setCheck(InteractionResponseCheck{Kind: "message", ContentEquals: str("x")})
+	if res := r.RunTest(tc); res.Passed || len(res.Failures) != 1 || !strings.Contains(res.Failures[0], "content mismatch") {
+		t.Errorf("content_equals \"x\" fails on empty content: failures=%q", res.Failures)
+	}
+
+	// a modal has no content: a set content_equals fails, and says so
+	const opener = "{{/* Trigger type: `Message Component`\nTrigger: `^open$` */}}" +
+		`{{ sendModal (cmodal "title" "Edit" "custom_id" "edit:1" "fields" (cslice (sdict "custom_id" "a"))) }}`
+	modal := &TestCase{Name: "a modal's content", TemplateSource: opener,
+		Context: ContextDef{Interaction: &InteractionDef{Type: "component", CustomID: "open", MessageID: 7},
+			Messages: []MessageDef{{ID: 7, ChannelID: 123456789012345678, AuthorID: 1}}},
+		Assertions: Assertions{InteractionResponses: &[]InteractionResponseCheck{
+			{Kind: "modal", ContentEquals: str("")}}}}
+	modal.applyDefaults()
+	if res := r.RunTest(modal); res.Passed || len(res.Failures) != 1 ||
+		!strings.Contains(res.Failures[0], "content_equals applies only to a message") {
+		t.Errorf("content_equals on a modal fails: failures=%q", res.Failures)
+	}
+}

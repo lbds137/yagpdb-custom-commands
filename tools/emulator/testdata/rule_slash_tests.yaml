@@ -267,3 +267,37 @@ tests:
     assertions:
       sent_messages: []
       interaction_responses: []
+
+  # Only 10062 is dropped. Here Discord refuses the embed (a 300-character author name), so
+  # rules_pager's catch sends again, and that fails the child run: YAGPDB allows one first
+  # response per run, so the error is the cap's, not Discord's. An execCC child's failure
+  # reaches the caller as a warning, and YAGPDB posts the error in the channel.
+  - name: "rule_slash: a browse answer that fails for another reason still errors (a rulebook with rules)"
+    template: "../../../commands/rules/rule_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash }
+      guild: { id: 111222333444555666, name: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }
+    expected:
+      warning_contains: "(rules_pager.gohtml) failed: "
+    assertions:
+      sent_messages:
+        - content_contains: "Failed executing CC #130"
+      interaction_responses: []
+
+  - name: "rule_slash: a browse answer that fails for another reason still errors (an empty rulebook)"
+    template: "../../../commands/rules/rule_slash.gohtml"
+    strict: true
+    context:
+      interaction: { type: slash }
+      guild: { id: 111222333444555666, name: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }
+    setup_db:
+      - user_id: 0
+        key: "Rules"
+        value: {}
+    expected:
+      warning_contains: "(rules_pager.gohtml) failed: "
+    assertions:
+      sent_messages:
+        - content_contains: "Failed executing CC #130"
+      interaction_responses: []

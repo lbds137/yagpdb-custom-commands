@@ -394,6 +394,17 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "isn't set up on this server yet" }
 
+  # cipher_old run directly, as an execCC child would be: its answer needs the interaction's
+  # token, and a run without an interaction has none. An answer that fails for another reason
+  # still errors (the pattern of embed_exec's "fails for another reason still errors").
+  - name: "cipher_old: a run with no interaction to answer still errors"
+    template: "../../../commands/cipher/cipher_old.gohtml"
+    strict: true
+    context:
+      exec_data: { Text: "Vcs" }
+    expected:
+      error_contains: "invalid interaction token"
+
   - name: "oldcipher: a disabled child is the try/catch refusal, answered once"
     template: "../../../commands/cipher/cipher_slash.gohtml"
     context:
