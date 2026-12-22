@@ -51,7 +51,8 @@ func TestChildWarningNamesTheUnremappedPath(t *testing.T) {
 	if remapped != plain {
 		t.Errorf("TemplateRoot run's warning differs:\n got %q\nwant %q", remapped, plain)
 	}
-	if strings.Contains(remapped, root) || strings.Contains(remapped, filepath.Base(root)) {
+	// a whole path segment: the temp directory's random digits can contain root's bare "002"
+	if strings.Contains(remapped, "/"+filepath.Base(root)+"/") {
 		t.Errorf("warning names the remapped root %s: %q", root, remapped)
 	}
 }
