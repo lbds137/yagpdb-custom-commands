@@ -3,9 +3,10 @@ id: TASK-55
 title: >-
   /staff: the private On it note stays up beside a public answer; delete it once
   the answer posts
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-22T01:26:00Z'
+updated_date: '2026-12-22T04:00:00Z'
 labels:
   - commands
   - user-visible
@@ -34,4 +35,8 @@ Grounding (2026-12-21, code read, nothing built; confirm lines before the spec):
 - vendor tmplDeleteInteractionResponse(token, msgID, delay): default delay 10 s, so pass 0; it returns no error from Discord. Delete only after the followup's sendResponse has succeeded.
 - Emulator: add it beside editResponse (runtime/interactions.go, engine.go function map, yagpdb_funcs.go, parse_test.go list).
 - Rides along: the PR #66 lows in docs/local/next-pr-lows.md.
+
+Spec: .claude/dispatch/task55-spec.md (2026-12-21). Sweep settled: /staff rules only edits the ack, so it needs no change. The delete goes in the run that sends the followup, never the execCC parent (race). embed_exec flag: DeleteAck.
+
+Shipped 2026-12-21: PR #68 (1e99232), deployed to main (9 commands) and rose (3); the deployed tag moved. The live check waits on Lila: live-checks page step u5-ack-1 (does the private note vanish, and how does the line above the panel look). Review lows are in docs/local/next-pr-lows.md.
 <!-- SECTION:NOTES:END -->
