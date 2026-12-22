@@ -14,7 +14,9 @@
   ("⏳ On it."), then prints nothing more: the handler answers the interaction it inherits
   (depth: this root, then the handler, then its own embed_exec or pager, within YAGPDB's limit
   of 2). The handler's replies are followups of that ack, or edits that replace it (editResponse
-  nil 0: an ack of its own, a refusal); a public panel stays a public followup. A handler
+  nil 0: an ack of its own, a refusal); a public panel stays a public followup. A followup
+  answer deletes the ack in the same run (deleteInteractionResponse, on the line after its
+  send; embed_exec does it under DeleteAck), so the ack never stays beside an answer. A handler
   missing from the Commands dict is an ephemeral refusal of this run, with no execCC;
   an execCC that fails replaces the ack with that refusal. An ack that fails ends the run:
   the handler doesn't run, and nothing is posted. The handlers' own edits are in no try on
@@ -123,7 +125,7 @@
 			and the command safe to run again */}}
 		{{ $acked := false }}
 		{{ try }}
-			{{ sendResponse nil (complexMessage "content" "⏳ On it. If nothing replaces this, the answer is below." "ephemeral" true) }}
+			{{ sendResponse nil (complexMessage "content" "⏳ On it." "ephemeral" true) }}
 			{{ $acked = true }}
 		{{ catch }}{{ end }}
 		{{ if $acked }}

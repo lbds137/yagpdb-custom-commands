@@ -189,6 +189,8 @@
         {{- updateMessage $confirmMsg -}}
     {{- else if .Interaction -}}
         {{- sendResponse nil $confirmMsg -}}
+        {{- /* the /staff answer is this followup: delete the router's ack in this run */ -}}
+        {{- deleteInteractionResponse nil 0 0 -}}
     {{- else -}}
         {{- sendMessage nil $confirmMsg -}}
     {{- end -}}
@@ -197,6 +199,8 @@
         {{- updateMessage $verdictMsg -}}
     {{- else if .Interaction -}}
         {{- sendResponse nil $verdictMsg -}}
+        {{- /* the /staff answer is this followup: delete the router's ack in this run */ -}}
+        {{- deleteInteractionResponse nil 0 0 -}}
     {{- else -}}
         {{- sendMessage nil $verdictMsg -}}
     {{- end -}}

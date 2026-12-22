@@ -2,7 +2,7 @@
     output: ""
     messages:
         - channel_id: 123456789012345678
-          content: ⏳ On it. If nothing replaces this, the answer is below.
+          content: ⏳ On it.
           ephemeral: true
     edits:
         - channel_id: 123456789012345678
@@ -12,7 +12,7 @@
         - kind: message
           ephemeral: true
           message_id: 1100000000000000001
-          content: ⏳ On it. If nothing replaces this, the answer is below.
+          content: ⏳ On it.
         - kind: edit
           ephemeral: true
           message_id: 1100000000000000001
@@ -37,7 +37,7 @@
     output: ""
     messages:
         - channel_id: 123456789012345678
-          content: ⏳ On it. If nothing replaces this, the answer is below.
+          content: ⏳ On it.
           ephemeral: true
     edits:
         - channel_id: 123456789012345678
@@ -47,7 +47,7 @@
         - kind: message
           ephemeral: true
           message_id: 1100000000000000001
-          content: ⏳ On it. If nothing replaces this, the answer is below.
+          content: ⏳ On it.
         - kind: edit
           ephemeral: true
           message_id: 1100000000000000001
@@ -72,7 +72,7 @@
     output: ""
     messages:
         - channel_id: 123456789012345678
-          content: ⏳ On it. If nothing replaces this, the answer is below.
+          content: ⏳ On it.
           ephemeral: true
         - channel_id: 999999999
           embeds:
@@ -92,7 +92,7 @@
         - kind: message
           ephemeral: true
           message_id: 1100000000000000001
-          content: ⏳ On it. If nothing replaces this, the answer is below.
+          content: ⏳ On it.
         - kind: followup
           ephemeral: true
           message_id: 1100000000000000002
@@ -108,6 +108,11 @@
                 "thumbnail": {},
                 "title": "Invalid Role IDs"
               }
+        - kind: delete
+          ephemeral: true
+          message_id: 1100000000000000001
+          delay: 0s
+          content: ⏳ On it.
     db:
         - user_id: 0
           key: Channels
@@ -128,7 +133,7 @@
     output: ""
     messages:
         - channel_id: 123456789012345678
-          content: ⏳ On it. If nothing replaces this, the answer is below.
+          content: ⏳ On it.
           ephemeral: true
     edits:
         - channel_id: 123456789012345678
@@ -138,7 +143,7 @@
         - kind: message
           ephemeral: true
           message_id: 1100000000000000001
-          content: ⏳ On it. If nothing replaces this, the answer is below.
+          content: ⏳ On it.
         - kind: edit
           ephemeral: true
           message_id: 1100000000000000001

@@ -591,9 +591,12 @@ type Assertions struct {
 
 // InteractionResponseCheck matches an interaction response; unset fields match anything.
 // An edit (edit, followup_edit) is checked against the message as the edit leaves it.
+// A delete (delete, followup_delete) is checked against the message it removed.
 type InteractionResponseCheck struct {
-	Kind      string `yaml:"kind"` // "message", "followup", "deferred_edit", "update", "edit", "followup_edit" or "modal"
+	Kind      string `yaml:"kind"` // "message", "followup", "deferred_edit", "update", "edit", "followup_edit", "delete", "followup_delete" or "modal"
 	Ephemeral *bool  `yaml:"ephemeral"`
+	// Delay is a delete's delay, checked only on a delete (a set one on any other response fails)
+	Delay *Duration `yaml:"delay"`
 	// The message's checks, as a sent_messages entry has them
 	ContentContains    string `yaml:"content_contains"`
 	EmbedTitle         string `yaml:"embed_title"`

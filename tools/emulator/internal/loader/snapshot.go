@@ -55,8 +55,10 @@ type SnapshotResponse struct {
 	Kind      string `yaml:"kind"`
 	Ephemeral bool   `yaml:"ephemeral,omitempty"`
 	// MessageID is nil only for a modal, which has no message
-	MessageID *int64   `yaml:"message_id,omitempty"`
-	Content   snapText `yaml:"content,omitempty"`
+	MessageID *int64 `yaml:"message_id,omitempty"`
+	// Delay is a delete's delay (kind delete and followup_delete only)
+	Delay   string   `yaml:"delay,omitempty"`
+	Content snapText `yaml:"content,omitempty"`
 	// Embeds and Components as SnapshotMessage's
 	Embeds     []snapText `yaml:"embeds,omitempty"`
 	Components []snapText `yaml:"components,omitempty"`
@@ -124,6 +126,9 @@ func takeSnapshot(output string, ctx *runtime.ExecutionContext, db *state.MockDB
 		if r.Kind != runtime.ResponseModal {
 			id := r.MessageID
 			sr.MessageID = &id
+		}
+		if r.IsDelete() {
+			sr.Delay = r.Delay.String()
 		}
 		for _, e := range r.Embeds {
 			sr.Embeds = append(sr.Embeds, snapText(readableJSON(e)))

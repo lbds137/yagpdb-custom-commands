@@ -17,7 +17,8 @@
 {{ $pager := toInt ($commandsDict.Get "channel_activity_pager") }}
 
 {{/* the /staff path (staff_slash execCCs this with ExecData.Staff): the pager answers the
-  inherited interaction, and there is no trigger message to delete */}}
+  inherited interaction and deletes the router's ack (DeleteAck), and there is no trigger
+  message to delete */}}
 {{ $staff := false }}
 {{- if .ExecData -}}
   {{- if .ExecData.Staff -}}
@@ -70,7 +71,7 @@
 
 {{/* the first page: stale channels, oldest first. The pager runs after the cleanup above
   and rereads the entries itself; nothing is printed here after the execCC */}}
-{{ execCC $pager .Channel.ID 0 (sdict "Bucket" "stale" "Page" 1) }}
+{{ execCC $pager .Channel.ID 0 (sdict "Bucket" "stale" "Page" 1 "DeleteAck" $staff) }}
 
 {{ if not $staff }}
   {{ deleteTrigger $deleteTriggerDelay }}

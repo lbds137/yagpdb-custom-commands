@@ -115,6 +115,8 @@
 }}
 {{ if $staff }}
     {{ sendResponse nil (complexMessage "embed" $done) }}
+    {{/* the followup answers /staff: delete the router's ack in this same run */}}
+    {{ deleteInteractionResponse nil 0 0 }}
 {{ else }}
     {{ sendMessage nil $done }}
     {{ deleteTrigger 5 }}

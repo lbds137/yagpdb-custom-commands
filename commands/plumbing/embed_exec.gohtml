@@ -114,6 +114,10 @@
         {{ $message.Set "ephemeral" true }}
     {{ end }}
     {{ sendResponse nil (complexMessage $message) }}
+    {{/* DeleteAck: only for a caller whose root already sent an ack (a /staff followup, which
+      the ack would otherwise stay up beside). For every other Respond caller this response
+      IS the answer, and deleting it would delete the answer. */}}
+    {{ if .ExecData.DeleteAck }}{{ deleteInteractionResponse nil 0 0 }}{{ end }}
 {{ else }}
     {{/* callers that pass neither Components nor Embeds keep the bare-embed send, byte
       for byte (sendMessage takes a list of embeds only inside a complexMessage) */}}

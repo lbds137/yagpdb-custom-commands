@@ -9,9 +9,9 @@
 {{/* the /staff path (staff_slash execCCs this with ExecData.Staff and Action, Date, User):
   the options come from ExecData instead of parseArgs, the announcements stay real channel
   posts, and there is no trigger message to delete. The router has already answered the
-  interaction with its ephemeral "⏳ On it." ack, so a text reply (a refusal, "Posted the …")
-  is an editResponse nil 0 that replaces that ack: a sendResponse here would be a followup
-  stacked beside it */}}
+  interaction with its ephemeral "⏳ On it." ack. A text reply (a refusal, "Posted the …")
+  is an editResponse nil 0 that replaces that ack; an embed reply (embed_exec with Respond)
+  is a followup, and DeleteAck has embed_exec delete the ack beside it */}}
 {{ $staff := false }}
 {{- if .ExecData -}}
     {{- if .ExecData.Staff -}}
@@ -134,6 +134,7 @@
                         (joinStr "" "**Previous:** " (or $nextDate "_not set_"))
                         (joinStr "" "**Next:** " $param))
                     "Respond" true
+                    "DeleteAck" true
                 ) }}
             {{ else }}
                 {{ execCC $db $yagpdbChannelID 0 (sdict
@@ -153,6 +154,7 @@
                 "DeleteResponse" true
                 "DeleteDelay" $deleteResponseDelay
                 "Respond" $staff
+                "DeleteAck" $staff
             ) }}
         {{ end }}
     {{ else if $isPrune }}
@@ -173,6 +175,7 @@
                     "DeleteResponse" true
                     "DeleteDelay" $deleteResponseDelay
                     "Respond" $staff
+                    "DeleteAck" $staff
                 ) }}
             {{ end }}
         {{ else }}
@@ -192,6 +195,7 @@
                         "max_values" 1
                         "placeholder" "Pick a member to review…"))
                 "Respond" $staff
+                "DeleteAck" $staff
             ) }}
         {{ end }}
     {{ end }}
@@ -203,6 +207,7 @@
         "DeleteResponse" true
         "DeleteDelay" $deleteResponseDelay
         "Respond" $staff
+        "DeleteAck" $staff
     ) }}
 {{ end }}
 

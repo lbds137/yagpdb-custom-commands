@@ -8,7 +8,7 @@
 {{- /* browse view for channel_activity: one page of one bucket of channels, by days since
   their last message (active < 7, quiet 7-29, stale 30+, never seen). A button click
   (custom ID ca:<bucket>:<page>) rebuilds that page in place, ca:csv replies with a CSV
-  file, and channel_activity execCCs this with ExecData (Bucket, Page) for the first page.
+  file, and channel_activity execCCs this with ExecData (Bucket, Page, DeleteAck) for the first page.
   Defer mode stays None: under Update Message Response an updateMessage is refused
   (Discord 40060) and the CSV reply would have to fill the deferral instead. */ -}}
 
@@ -242,6 +242,9 @@
   {{- if $isExec -}}
     {{- if .Interaction -}}
       {{- sendResponse nil $msg -}}
+      {{- /* DeleteAck: only a caller whose root already sent an ack; without one this response
+        IS the answer, and deleting it would delete the answer */ -}}
+      {{- if .ExecData.DeleteAck -}}{{- deleteInteractionResponse nil 0 0 -}}{{- end -}}
     {{- else -}}
       {{- sendMessage nil $msg -}}
     {{- end -}}

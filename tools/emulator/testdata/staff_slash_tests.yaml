@@ -4,8 +4,9 @@ name: "staff_slash (/staff roles, bump_reset, delrep, bootstrap)"
 # far (staff_roles, bump_reset, batch_delrep, bootstrap): ONE execCC to the handler with the
 # options in ExecData, the handler answers the inherited interaction. The router first
 # answers it itself, with an ephemeral "⏳ On it." ack (TASK-50): a handler's text reply
-# REPLACES that ack (kind edit, ephemeral), an embed or panel it sends is a public followup,
-# and a failed execCC is the router's refusal, as an edit of the ack. `deletions: []` pins
+# REPLACES that ack (kind edit, ephemeral), an embed or panel it sends is a public followup
+# that the handler's run then deletes the ack beside (kind delete, delay 0s, TASK-55), and a
+# failed execCC is the router's refusal, as an edit of the ack. `deletions: []` pins
 # only real message deletes: a slash run's trigger has no ID (as in YAGPDB), so it can't
 # catch a stray deleteTrigger. An ephemeral response counts as a sent message in the
 # emulator, so the refusal tests use snapshot: true to pin "no stray channel message".
@@ -97,6 +98,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Staff Roles Configuration", embed_contains: "<@&111111111111111111>" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   - name: "staff_slash roles: only invalid role IDs are an ephemeral refusal, nothing stored"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -113,6 +115,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: true, embed_title: "Invalid Role IDs", embed_contains: "`999999999999999999`" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   - name: "staff_slash roles: no roles opens the picker panel publicly, with the sr: select"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -131,6 +134,7 @@ tests:
           embed_title: "Staff Roles Configuration"
           embed_contains: "<@&111111111111111111>"
           components_contains: '"custom_id": "templates-sr:500000000000000001"'
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   # ---- a handler whose execCC fails (command_status declares it) still answers the interaction
   - name: "staff_slash: a disabled handler is an ephemeral refusal and nothing ran"
@@ -208,6 +212,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Batch Reputation Deletion", embed_contains: "<@100000000000000002>" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   - name: "staff_slash delrep: user1 and user3 set purge both, listed in one embed"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -223,6 +228,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Batch Reputation Deletion", embed_contains: "- <@100000000000000003>" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   - name: "staff_slash delrep: the same member picked twice is purged once"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -236,6 +242,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Batch Reputation Deletion", embed_contains: "- <@100000000000000001>" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   - name: "staff_slash delrep: all five pickers purge five members"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -257,6 +264,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Batch Reputation Deletion", embed_contains: "<@100000000000000005>" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   # ---- bootstrap
   - name: "staff_slash bootstrap: the staff_role option sets Roles > Staff, the completion embed is public"
@@ -273,6 +281,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Server defaults saved" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   - name: "staff_slash bootstrap: no staff_role keeps the current Staff role"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -285,6 +294,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Server defaults saved" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   - name: "staff_slash bootstrap: a non-Administrator is refused ephemerally, nothing written (F16)"
     template: "../../../commands/members/staff_slash.gohtml"
@@ -310,6 +320,7 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: followup, ephemeral: false, embed_title: "Server defaults saved" }
+        - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
   # ---- the router's own refusals
   - name: "staff_slash: a handler missing from the Commands dict is an ephemeral refusal with no execCC"
