@@ -22,6 +22,10 @@
 			"ephemeral" true) }}
 	{{ else }}
 		{{ $name := index .Values 0 }}
+		{{/* the names edit_slash's menu offers, all in Inactivity Prune (edit_modal's pick branch
+			fixes the same section): change them together */}}
+		{{ $offered := cslice "Opening Announcement" "Closing Announcement" "Reminder"
+			"Message Threshold" "Minute Threshold" }}
 		{{ $sectionEntry := dbGet 0 "Inactivity Prune" }}
 		{{ $sectionDict := sdict }}
 		{{ if $sectionEntry }}
@@ -32,7 +36,11 @@
 				{{ $sectionDict = $sectionValue }}
 			{{ end }}
 		{{ end }}
-		{{ if not ($sectionDict.HasKey $name) }}
+		{{ if not (in $offered $name) }}
+			{{ sendResponse nil (complexMessage
+				"content" (joinStr "" "⚠️ `" $name "` isn't one of this menu's settings. Run /edit entry again.")
+				"ephemeral" true) }}
+		{{ else if not ($sectionDict.HasKey $name) }}
 			{{ sendResponse nil (complexMessage
 				"content" (joinStr "" "⚠️ There is no entry called `" $name "` in `Inactivity Prune` any more.")
 				"ephemeral" true) }}

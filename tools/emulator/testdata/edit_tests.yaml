@@ -767,6 +767,7 @@ tests:
     template: "../../../commands/edit/edit_slash.gohtml"
     snapshot: true
     setup_db:
+      - { user_id: 0, key: "Commands", value: { embed_exec: "123", edit_pick: "116" } }
       - user_id: 0
         key: "Inactivity Prune"
         value:
@@ -787,6 +788,7 @@ tests:
     template: "../../../commands/edit/edit_slash.gohtml"
     snapshot: true
     setup_db:
+      - { user_id: 0, key: "Commands", value: { embed_exec: "123", edit_pick: "116" } }
       - user_id: 0
         key: "Inactivity Prune"
         value:
@@ -803,6 +805,7 @@ tests:
   - name: "edit entry menu: create false alone with the section seeded opens the menu"
     template: "../../../commands/edit/edit_slash.gohtml"
     setup_db:
+      - { user_id: 0, key: "Commands", value: { embed_exec: "123", edit_pick: "116" } }
       - user_id: 0
         key: "Inactivity Prune"
         value:
@@ -818,6 +821,7 @@ tests:
   - name: "edit entry: create true alone with the section seeded opens the :new: form, no menu"
     template: "../../../commands/edit/edit_slash.gohtml"
     setup_db:
+      - { user_id: 0, key: "Commands", value: { embed_exec: "123", edit_pick: "116" } }
       - user_id: 0
         key: "Inactivity Prune"
         value:
@@ -834,6 +838,7 @@ tests:
   - name: "edit entry: a section given without a name opens the form, not the menu"
     template: "../../../commands/edit/edit_slash.gohtml"
     setup_db:
+      - { user_id: 0, key: "Commands", value: { embed_exec: "123", edit_pick: "116" } }
       - user_id: 0
         key: "Inactivity Prune"
         value:
@@ -850,6 +855,7 @@ tests:
   - name: "edit entry menu: Inactivity Prune holding only dates falls back to the blank form"
     template: "../../../commands/edit/edit_slash.gohtml"
     setup_db:
+      - { user_id: 0, key: "Commands", value: { embed_exec: "123", edit_pick: "116" } }
       - user_id: 0
         key: "Inactivity Prune"
         value:
@@ -863,6 +869,31 @@ tests:
         - { kind: modal, title: "Edit entry", custom_id: "edit:entry:1767366245",
             fields: ["category", "key", "value"],
             field_values: { category: "", key: "", value: "" } }
+
+  - name: "edit entry: edit_pick missing from Commands opens the blank form, not a menu nothing answers"
+    template: "../../../commands/edit/edit_slash.gohtml"
+    setup_db:
+      - { user_id: 0, key: "Inactivity Prune", value: { Reminder: "Come back soon" } }
+    context:
+      user: { roles: [888888888] }
+      interaction: { type: slash, subcommand: entry, options: {} }
+    assertions:
+      interaction_responses:
+        - { kind: modal, title: "Edit entry", custom_id: "edit:entry:1767366245",
+            fields: ["category", "key", "value"],
+            field_values: { category: "", key: "", value: "" } }
+
+  - name: "edit_pick: a prune date is not one of the menu's settings: refused, no modal"
+    template: "../../../commands/edit/edit_pick.gohtml"
+    setup_db:
+      - { user_id: 0, key: "Inactivity Prune", value: { "Next Date": "April 1" } }
+    context:
+      user: { roles: [888888888] }
+      interaction: { type: component, custom_id: "editpick:1767366245", message_id: 7,
+                     component: string_menu, values: ["Next Date"] }
+    assertions:
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_contains: "`Next Date` isn't one of this menu's settings." }
 
   - name: "edit_pick: Opening Announcement opens its text in a form"
     template: "../../../commands/edit/edit_pick.gohtml"
@@ -1127,6 +1158,61 @@ tests:
             "Reminder": "Come back soon"
             "Message Threshold": "5"
             "Minute Threshold": "45"
+
+  - name: "submit pick: a non-staff member is refused, nothing written"
+    template: "../../../commands/edit/edit_modal.gohtml"
+    setup_db:
+      - { user_id: 0, key: "Inactivity Prune", value: { Reminder: "Come back soon" } }
+    context:
+      interaction: { type: modal, custom_id: "edit:entry:pick:Reminder:1767366245",
+                     message_id: 7, fields: { value: "x" } }
+    assertions:
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_contains: "Staff only." }
+      db_checks:
+        - { user_id: 0, key: "Inactivity Prune", value_equals: { Reminder: "Come back soon" } }
+
+  - name: "submit pick: the section deleted since the pick is refused, not recreated"
+    template: "../../../commands/edit/edit_modal.gohtml"
+    context:
+      user: { roles: [888888888] }
+      interaction: { type: modal, custom_id: "edit:entry:pick:Reminder:1767366245",
+                     message_id: 7, fields: { value: "x" } }
+    assertions:
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_contains: "There is no section called `Inactivity Prune`" }
+      db_checks:
+        - { user_id: 0, key: "Inactivity Prune", not_exists: true }
+
+  - name: "submit pick: an entry that became a list since the pick is refused, the list kept"
+    template: "../../../commands/edit/edit_modal.gohtml"
+    setup_db:
+      - { user_id: 0, key: "Inactivity Prune", value: { Reminder: ["a", "b"] } }
+    context:
+      user: { roles: [888888888] }
+      interaction: { type: modal, custom_id: "edit:entry:pick:Reminder:1767366245",
+                     message_id: 7, fields: { value: "x" } }
+    assertions:
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_contains: "holds a list or a group of settings, not text" }
+      db_checks:
+        - { user_id: 0, key: "Inactivity Prune", value_equals: { Reminder: ["a", "b"] } }
+
+  - name: "submit pick: an entry deleted since the pick is added back with the submitted text"
+    template: "../../../commands/edit/edit_modal.gohtml"
+    setup_db:
+      - { user_id: 0, key: "Inactivity Prune", value: { "Message Threshold": "5" } }
+    context:
+      user: { roles: [888888888] }
+      interaction: { type: modal, custom_id: "edit:entry:pick:Reminder:1767366245",
+                     message_id: 7, fields: { value: "Please return" } }
+    assertions:
+      interaction_responses:
+        - { kind: message, ephemeral: true, embed_title: "Inactivity Prune › Reminder added" }
+      db_checks:
+        - user_id: 0
+          key: "Inactivity Prune"
+          value_equals: { "Message Threshold": "5", Reminder: "Please return" }
 
   - name: "submit pick: a stale stamp is expired, nothing written"
     template: "../../../commands/edit/edit_modal.gohtml"
