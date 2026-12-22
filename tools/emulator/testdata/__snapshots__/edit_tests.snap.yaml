@@ -227,7 +227,7 @@
           value: '{"Greeting":"hello","Motd":"stay golden"}'
         - user_id: 0
           key: Commands
-          value: '{"embed_exec":"123"}'
+          value: '{"edit_pick":"116","embed_exec":"123"}'
         - user_id: 0
           key: Global
           value: '{"Embed Color":9807270}'
@@ -349,7 +349,7 @@
           value: '{"Greeting":"hello","Motd":"stay golden"}'
         - user_id: 0
           key: Commands
-          value: '{"embed_exec":"123"}'
+          value: '{"edit_pick":"116","embed_exec":"123"}'
         - user_id: 0
           key: Global
           value: '{"Embed Color":9807270}'

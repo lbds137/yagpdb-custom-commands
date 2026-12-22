@@ -114,9 +114,11 @@
 			{{ end }}
 		{{ end }}
 		{{/* bare /edit entry (no section, name or create): the menu of the prune settings that
-			hold text, answered by edit_pick; with none to offer, the blank form below */}}
+			hold text, answered by edit_pick (which has the same five names); with none to offer, or
+			no edit_pick on this server (config_sync writes its id), the blank form below */}}
 		{{ $menu := cslice }}
-		{{ if and (not $categoryArg) (not $keyArg) (not $create) }}
+		{{ $commandsDict := or (dbGet 0 "Commands").Value sdict }}
+		{{ if and (not $categoryArg) (not $keyArg) (not $create) ($commandsDict.HasKey "edit_pick") }}
 			{{ $pruneDict := sdict }}
 			{{ $pruneEntry := dbGet 0 "Inactivity Prune" }}
 			{{ if $pruneEntry }}
