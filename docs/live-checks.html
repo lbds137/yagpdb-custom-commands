@@ -386,7 +386,7 @@
   </section>
 
   <footer>
-    <p>Ticks and notes save on whichever copy you use: the tailnet copy saves to the Deck at once, the claude.ai copy to its own store, and the Deck syncs the two at :17 and :57 past each hour. They follow you between devices, and Claude reads them directly, so &ldquo;section done&rdquo; in chat is enough. Results are recorded in the repo (the unit's design doc) and the section is retired from this page.</p>
+    <p>Ticks and notes save to the Deck at once. They follow you between devices, and Claude reads them directly, so &ldquo;section done&rdquo; in chat is enough. Results are recorded in the repo (the unit's design doc) and the section is retired from this page.</p>
   </footer>
 </div>
 
@@ -398,19 +398,15 @@
     step5: "`s\u0096Ì\u0012o\u008d=\u0089Ã<Àv´;Ælg\u008bu$\u008atj³}2\u009a\u0098p\u0089_Ä\u0081",
     step6: "Vcs daymo vuozj wxxpn gan gxnay gwk \nizq kxkbw iatxk hiw stroz lzn eoov. "
   };
-  // Ticks and notes live in the artifact's db (one doc, checks/state), so they
-  // follow Lila across devices and Claude reads them back with ArtifactData.
-  // Saves send only the changed keys through update(), which merges nested
-  // objects, so two open devices never overwrite each other's ticks. An untick
-  // is stored as false (the page API has no field delete); only true counts.
+  // Ticks and notes live on the Deck (one doc, checks/state). Saves send only
+  // the changed keys, so two open devices never overwrite each other's ticks.
+  // An untick is stored as false; only true counts.
   var ticks = {};
   var notes = {};
   var remote = { ticks: {}, notes: {} };
-  var recent = { ticks: {}, notes: {} };
   var pending = { ticks: {}, notes: {} };
   var inflight = null;
-  // write(changes) resolves with the merged doc (tailnet) or nothing (claude.ai db),
-  // and rejects {code, message}; set once the page knows where it is running.
+  // write(changes) resolves with the Deck's merged doc and rejects {code, message}.
   var write = null;
   var refreshNow = null;
   var writeSeq = 0;
@@ -421,9 +417,9 @@
 
   function isEmpty(p) { return !Object.keys(p.ticks).length && !Object.keys(p.notes).length; }
 
-  // Later layers win: server state, acked edits, edits being sent, unsent edits.
+  // Later layers win: server state, edits being sent, unsent edits.
   function layered(field) {
-    return Object.assign({}, remote[field], recent[field],
+    return Object.assign({}, remote[field],
       inflight ? inflight[field] : {}, pending[field]);
   }
 
@@ -483,17 +479,8 @@
     pending = { ticks: {}, notes: {} };
     var attempt = function (retried) {
       return write(inflight).then(function (doc) {
-        if (doc) {
-          // The Deck answers with its merged state, our edit included.
-          applyRemote(doc);
-          recent = { ticks: {}, notes: {} };
-        } else {
-          // Keep acked keys above a stale snapshot until a confirmed one arrives.
-          recent = {
-            ticks: Object.assign({}, recent.ticks, inflight.ticks),
-            notes: Object.assign({}, recent.notes, inflight.notes)
-          };
-        }
+        // The Deck answers with its merged state, our edit included.
+        applyRemote(doc);
         inflight = null;
         writeSeq++;
         recompute();
@@ -518,11 +505,6 @@
           if (!isEmpty(pending)) scheduleSave();
         } else if (code === "gone") {
           stop("not saving — the Deck's sync endpoint is missing (" + e.message + "); tell Claude");
-        } else if (code === "invalid_argument" || code === "not_granted") {
-          stop("read-only — your access can't save here");
-        } else if (code === "quota_exceeded" || code === "revoked" ||
-                   code === "capability_disabled" || code === "capability_removed") {
-          stop("not saving (" + code + ") — reload the page");
         } else {
           // Put the failed edits back under any newer ones; the next edit resends them.
           pending = {
@@ -608,16 +590,12 @@
   setInputsEnabled(false);
   status("connecting…", true);
   var connected = false;
-  // Started once the mode is chosen, so claude.use()'s own wait doesn't eat it.
+  // Gives the Deck connection 15 s to answer before saves stop.
   function startConnectTimer() {
     setTimeout(function () {
-      if (!connected && !stopped) stop("not saving — couldn't reach the page's store; reload");
+      if (!connected && !stopped) stop("not saving — couldn't reach the Deck; reload");
     }, 15000);
   }
-  var claudeApi = window.claude;
-  var dbReady = claudeApi && typeof claudeApi.use === "function"
-    ? claudeApi.use("db").catch(function () { return null; })
-    : Promise.resolve(null);
   function markConnected() {
     if (connected || stopped) return;
     connected = true;
@@ -625,34 +603,8 @@
     status("", false);
   }
 
-  // claude.ai: the artifact's db, live through onSnapshot.
-  function startDb(db) {
-    var ref = db.doc("checks/state");
-    // update() rejects invalid_argument when the doc is missing (first save, or
-    // deleted since); only then fall back to set() with the whole layered state.
-    write = function (changes) {
-      return ref.update({ ticks: changes.ticks, notes: changes.notes }).catch(function (e) {
-        if (!(e && e.code === "invalid_argument")) throw e;
-        return ref.set({ ticks: layered("ticks"), notes: layered("notes") });
-      }).then(function () { return null; });
-    };
-    ref.onSnapshot(function (snap) {
-      // Server state sits under this view's unsent and in-flight edits (layered()).
-      if (!snap.metadata.hasPendingWrites && !snap.metadata.fromCache) {
-        recent = { ticks: {}, notes: {} };
-      }
-      applyRemote(snap.exists ? snap.data() : null);
-      recompute();
-      render();
-      markConnected();
-    }, function (e) {
-      stop("not saving (" + ((e && e.code) || "error") + ") — reload the page");
-    });
-  }
-
-  // Tailnet: the Deck's outbox endpoint. GET answers the claude.ai copy (pulled
-  // each sync pass) with edits queued here on top; POST queues per-key edits and
-  // answers the same merged body. The sync pushes the queue up to claude.ai.
+  // The Deck's outbox endpoint. GET answers the saved state; POST saves per-key
+  // edits and answers the same merged body.
   var API = "/api/yagpdb-live-checks/checks/state";
 
   function request(method, body) {
@@ -701,7 +653,7 @@
     return chunks;
   }
 
-  function startTailnet() {
+  function startDeck() {
     write = function (changes) {
       var set = {};
       Object.keys(changes.ticks).forEach(function (k) { set["ticks." + k] = changes.ticks[k]; });
@@ -747,14 +699,8 @@
     });
   }
 
-  dbReady.then(function (db) {
-    if (stopped) return;
-    startConnectTimer();
-    if (db) startDb(db);
-    // claude.ai without its store is not the tailnet: don't go looking for the Deck.
-    else if (claudeApi && typeof claudeApi.use === "function") stop("not saving — this view can't reach the page's store; reload");
-    else startTailnet();
-  });
+  startConnectTimer();
+  startDeck();
 
   $("button.copy[data-copy]").forEach(function (btn) {
     btn.addEventListener("click", function () {
