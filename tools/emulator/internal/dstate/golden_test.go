@@ -1,38 +1,16 @@
 package dstate
 
 import (
-	"bytes"
-	"encoding/hex"
-	"encoding/json"
-	"fmt"
-	"os"
 	"testing"
 
 	"github.com/lbds137/shamash/tools/emulator/internal/discordgo"
-	"github.com/vmihailenco/msgpack"
+	"github.com/lbds137/shamash/tools/emulator/internal/goldentest"
 )
 
-// goldenEntry is one value in ../discordgo/testdata/golden.json, recorded from the real
-// discordgo and dstate packages.
-type goldenEntry struct {
-	Type    string `json:"type"`
-	Msgpack string `json:"msgpack"`
-	JSON    string `json:"json"`
-}
-
+// The memberstate entry is recorded from the real dstate package, so it lives here, in
+// testdata/golden.json, rather than with the discordgo values.
 func TestGoldenMemberState(t *testing.T) {
-	raw, err := os.ReadFile("../discordgo/testdata/golden.json")
-	if err != nil {
-		t.Fatalf("read golden: %v", err)
-	}
-	var golden map[string]goldenEntry
-	if err := json.Unmarshal(raw, &golden); err != nil {
-		t.Fatalf("parse golden: %v", err)
-	}
-	want, ok := golden["memberstate"]
-	if !ok {
-		t.Fatal("no memberstate golden entry")
-	}
+	golden := goldentest.Load(t, "testdata/golden.json")
 
 	u := &discordgo.User{ID: 5, Username: "Mock", Globalname: "G", Avatar: "a", Discriminator: "0",
 		Bot: true, PublicFlags: 64,
@@ -40,21 +18,5 @@ func TestGoldenMemberState(t *testing.T) {
 	v := &MemberState{User: *u, GuildID: 1,
 		Member: &MemberFields{JoinedAt: "j", Roles: []int64{7}, Nick: "N"}}
 
-	if got := fmt.Sprintf("%T", v); got != want.Type {
-		t.Errorf("type %q, want %q", got, want.Type)
-	}
-	var buf bytes.Buffer
-	if err := msgpack.NewEncoder(&buf).Encode(v); err != nil {
-		t.Fatalf("msgpack: %v", err)
-	}
-	if got := hex.EncodeToString(buf.Bytes()); got != want.Msgpack {
-		t.Errorf("msgpack\n got %s\nwant %s", got, want.Msgpack)
-	}
-	j, err := json.Marshal(v)
-	if err != nil {
-		t.Fatalf("json: %v", err)
-	}
-	if string(j) != want.JSON {
-		t.Errorf("json\n got %s\nwant %s", j, want.JSON)
-	}
+	goldentest.Check(t, golden, "memberstate", v)
 }

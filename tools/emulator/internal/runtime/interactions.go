@@ -784,7 +784,7 @@ func (e *Engine) getResponse(interactionToken, msgID interface{}) (*types.CtxMes
 	e.ctx.Warn(KindResponse, "getResponse: the emulator never saw this message (the interaction's "+
 		"original response or deferral, which no run of it recorded), so its ID and content are "+
 		"unknown: the result has ID 0 and empty content")
-	return &types.CtxMessage{ChannelID: e.ctx.ChannelID, GuildID: e.ctx.GuildID, Author: botUser}, nil
+	return &types.CtxMessage{ChannelID: e.ctx.ChannelID, GuildID: e.ctx.GuildID, Author: botAuthor()}, nil
 }
 
 // responseMessage is a response's message as getResponse returns it: the channel's copy when
@@ -794,7 +794,7 @@ func (e *Engine) getResponse(interactionToken, msgID interface{}) (*types.CtxMes
 func (e *Engine) responseMessage(id int64, content string, embeds []*types.MessageEmbed,
 	components []types.TopLevelComponent) *types.CtxMessage {
 	msg := types.CtxMessage{ID: id, ChannelID: e.ctx.ChannelID, GuildID: e.ctx.GuildID,
-		Author: botUser, Timestamp: types.NewTimestamp(e.ctx.Now())}
+		Author: botAuthor(), Timestamp: types.NewTimestamp(e.ctx.Now())}
 	if known := e.ctx.knownMessage(e.ctx.ChannelID, id); known != nil {
 		msg = *known
 	}
@@ -924,7 +924,6 @@ func (e *Engine) ephemeralResponse() string {
 func (ctx *ExecutionContext) respondWithOutput(out string) {
 	in := ctx.Interaction
 	ephemeral := ctx.ephemeralResponse
-	pings := ctx.ResponsePings
 	switch {
 	case !in.RespondedTo && in.Expired:
 		// SendResponse returns CreateInteractionResponse's error; nothing is shown
@@ -932,7 +931,7 @@ func (ctx *ExecutionContext) respondWithOutput(out string) {
 			errUnknownInteraction, expiredDetail)
 	case !in.RespondedTo:
 		in.RespondedTo = true
-		id := ctx.recordInteractionMessage(ResponseMessage, ephemeral, out, nil, nil, pings)
+		id := ctx.recordInteractionMessage(ResponseMessage, ephemeral, out, nil, nil, ctx.ResponsePings)
 		ctx.recordResponseSentEphemeral(id, ephemeral)
 	case ctx.deferralFailed():
 		// A modal no message opened: the deferral failed (see SetInteractionModal), so
@@ -960,10 +959,12 @@ func (ctx *ExecutionContext) respondWithOutput(out string) {
 		// still skipped once ephemeralResponse ran (:710).
 		in.Deferred = false
 		deferredEphemeral := ctx.deferMode == DeferModeEphemeral
-		id := ctx.recordInteractionMessage(ResponseDeferredEdit, deferredEphemeral, out, nil, nil, pings)
+		// an edit, recorded as pinging no one like the other edits; whether Discord
+		// notifies for the first edit of a deferred response is not probed
+		id := ctx.recordInteractionMessage(ResponseDeferredEdit, deferredEphemeral, out, nil, nil, Pings{})
 		ctx.recordResponseSentEphemeral(id, ephemeral || deferredEphemeral)
 	default:
-		id := ctx.recordInteractionMessage(ResponseFollowup, ephemeral, out, nil, nil, pings)
+		id := ctx.recordInteractionMessage(ResponseFollowup, ephemeral, out, nil, nil, ctx.outputPings(out))
 		ctx.recordResponseSentEphemeral(id, ephemeral)
 	}
 }
@@ -989,7 +990,9 @@ func (ctx *ExecutionContext) warnUnanswered() {
 		ctx.Warn(KindResponse, "the run ended without responding to the interaction: Discord shows "+
 			"\"The application did not respond\" (print something, or call sendResponse/updateMessage, "+
 			"or set a Defer mode)")
-	case in.Deferred && ctx.deferMode != DeferModeUpdate:
+	case in.Deferred && !ctx.InteractionDelayed && ctx.deferMode != DeferModeUpdate:
+		// the deferral is the scheduler's Defer mode, so a delayed run that prints nothing
+		// is not the one that left it unfilled
 		ctx.Warn(KindResponse, "the run was deferred (Defer mode: `%s`) but printed nothing, so the "+
 			"\"thinking...\" response is never filled", ctx.deferMode)
 	}

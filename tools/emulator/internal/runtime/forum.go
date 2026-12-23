@@ -88,8 +88,9 @@ func (e *Engine) createForumPost(channel, name, content interface{}, optional ..
 	// (lib/discordgo/restapi.go:2634-2637 nests the MessageSend, message.go:340
 	// marshals the field) yet never notified, while the same bot's regular messages
 	// did. Discord doesn't notify on it (the content still renders), so it records as
-	// pinging no one; a caller who wants the ping sends it as a second message (the
-	// /prompt form's writer does).
+	// pinging no one. A ping for the thread goes in another channel: a thread the bot
+	// created notifies no one until a human speaks there (threadSilent), so the /prompt
+	// form's writer pings in the run's channel.
 	if e.ctx.ChannelsCannotSend[cID] {
 		return nil, e.ctx.discordRefuses("createForumPost", errMissingPerms,
 			fmt.Sprintf("the bot lacks permission to send messages in channel %d", cID))

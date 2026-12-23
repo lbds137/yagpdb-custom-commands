@@ -1,63 +1,19 @@
 package discordgo
 
 import (
-	"bytes"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/vmihailenco/msgpack"
+	"github.com/lbds137/shamash/tools/emulator/internal/goldentest"
 )
 
-// goldenEntry is one value in testdata/golden.json, recorded from the real discordgo
-// library: its %T, its msgpack encoding (hex) and its json.Marshal output.
-type goldenEntry struct {
-	Type    string `json:"type"`
-	Msgpack string `json:"msgpack"`
-	JSON    string `json:"json"`
-}
-
-func loadGolden(t *testing.T) map[string]goldenEntry {
+// loadGolden reads testdata/golden.json, the values recorded from the real discordgo library.
+func loadGolden(t *testing.T) map[string]goldentest.Entry {
 	t.Helper()
-	raw, err := os.ReadFile("testdata/golden.json")
-	if err != nil {
-		t.Fatalf("read golden: %v", err)
-	}
-	var golden map[string]goldenEntry
-	if err := json.Unmarshal(raw, &golden); err != nil {
-		t.Fatalf("parse golden: %v", err)
-	}
-	return golden
-}
-
-// checkGolden compares a value's type, msgpack and json with the golden entry.
-func checkGolden(t *testing.T, golden map[string]goldenEntry, name string, v interface{}) {
-	t.Helper()
-	want, ok := golden[name]
-	if !ok {
-		t.Fatalf("%s: no golden entry", name)
-	}
-	if got := fmt.Sprintf("%T", v); got != want.Type {
-		t.Errorf("%s: type %q, want %q", name, got, want.Type)
-	}
-	var buf bytes.Buffer
-	if err := msgpack.NewEncoder(&buf).Encode(v); err != nil {
-		t.Fatalf("%s: msgpack: %v", name, err)
-	}
-	if got := hex.EncodeToString(buf.Bytes()); got != want.Msgpack {
-		t.Errorf("%s: msgpack\n got %s\nwant %s", name, got, want.Msgpack)
-	}
-	j, err := json.Marshal(v)
-	if err != nil {
-		t.Fatalf("%s: json: %v", name, err)
-	}
-	if string(j) != want.JSON {
-		t.Errorf("%s: json\n got %s\nwant %s", name, j, want.JSON)
-	}
+	return goldentest.Load(t, "testdata/golden.json")
 }
 
 func TestGolden(t *testing.T) {
@@ -66,21 +22,21 @@ func TestGolden(t *testing.T) {
 	u := &User{ID: 5, Username: "Mock", Globalname: "G", Avatar: "a", Discriminator: "0", Bot: true,
 		PublicFlags: 64, PrimaryGuild: &UserPrimaryGuild{IdentityGuildID: 1, Tag: "T"}}
 
-	checkGolden(t, golden, "user", u)
-	checkGolden(t, golden, "member", &Member{GuildID: 1,
+	goldentest.Check(t, golden, "user", u)
+	goldentest.Check(t, golden, "member", &Member{GuildID: 1,
 		JoinedAt: "2026-01-02T03:04:05.000000+00:00", Nick: "N", User: u,
 		Roles: []int64{7, 8}, PremiumSince: &at, Flags: 2, Pending: true})
-	checkGolden(t, golden, "role", &Role{ID: 1, Name: "r", Color: 3,
+	goldentest.Check(t, golden, "role", &Role{ID: 1, Name: "r", Color: 3,
 		Colors: &Colors{PrimaryColor: 3}, Position: 2, Permissions: 8, Icon: "i"})
-	checkGolden(t, golden, "emoji", &Emoji{ID: 4, Name: "e", Animated: true})
-	checkGolden(t, golden, "reaction", &MessageReaction{UserID: 5, MessageID: 9,
+	goldentest.Check(t, golden, "emoji", &Emoji{ID: 4, Name: "e", Animated: true})
+	goldentest.Check(t, golden, "reaction", &MessageReaction{UserID: 5, MessageID: 9,
 		Emoji: Emoji{Name: "x"}, ChannelID: 2, GuildID: 1})
-	checkGolden(t, golden, "embed", &MessageEmbed{URL: "u", Type: "rich", Title: "T <b>", Description: "D",
+	goldentest.Check(t, golden, "embed", &MessageEmbed{URL: "u", Type: "rich", Title: "T <b>", Description: "D",
 		Timestamp: "2026-01-02T03:04:05Z", Color: 255, Footer: &MessageEmbedFooter{Text: "f"},
 		Image: &MessageEmbedImage{URL: "i"}, Author: &MessageEmbedAuthor{Name: "A"},
 		Fields: []*MessageEmbedField{{Name: "n", Value: "v", Inline: true}}})
-	checkGolden(t, golden, "embed_empty", &MessageEmbed{})
-	checkGolden(t, golden, "embed_marshalnil", (&MessageEmbed{Title: "T"}).MarshalNil(true))
+	goldentest.Check(t, golden, "embed_empty", &MessageEmbed{})
+	goldentest.Check(t, golden, "embed_marshalnil", (&MessageEmbed{Title: "T"}).MarshalNil(true))
 
 	one := 1
 	button := &Button{Label: "B <b>", Emoji: &ComponentEmoji{Name: "x", ID: 4}, CustomID: "c"}
@@ -88,17 +44,17 @@ func TestGolden(t *testing.T) {
 		DefaultValues: []SelectMenuDefaultValue{{ID: "9", Type: SelectMenuDefaultValueChannel}},
 		ChannelTypes:  []ChannelType{ChannelTypeGuildText, ChannelTypeGuildForum}}
 	input := &TextInput{CustomID: "t", Label: "T", Style: TextInputShort, Value: "v", MaxLength: 9}
-	checkGolden(t, golden, "button", button)
-	checkGolden(t, golden, "channel_menu", menu)
-	checkGolden(t, golden, "string_menu", &SelectMenu{MenuType: StringSelectMenu, CustomID: "s",
+	goldentest.Check(t, golden, "button", button)
+	goldentest.Check(t, golden, "channel_menu", menu)
+	goldentest.Check(t, golden, "string_menu", &SelectMenu{MenuType: StringSelectMenu, CustomID: "s",
 		Options: []SelectMenuOption{{Label: "L", Value: "v", Default: true}}})
-	checkGolden(t, golden, "text_input", input)
-	checkGolden(t, golden, "actions_row", &ActionsRow{Components: []InteractiveComponent{button, menu}})
-	checkGolden(t, golden, "label", &Label{Label: "L", Description: "D", Component: input})
+	goldentest.Check(t, golden, "text_input", input)
+	goldentest.Check(t, golden, "actions_row", &ActionsRow{Components: []InteractiveComponent{button, menu}})
+	goldentest.Check(t, golden, "label", &Label{Label: "L", Description: "D", Component: input})
 
 	mock := &User{ID: 5, Username: "Mock"}
-	checkGolden(t, golden, "message_empty", &Message{})
-	checkGolden(t, golden, "message", &Message{ID: 7, ChannelID: 2, GuildID: 1, Content: "hi <@5>",
+	goldentest.Check(t, golden, "message_empty", &Message{})
+	goldentest.Check(t, golden, "message", &Message{ID: 7, ChannelID: 2, GuildID: 1, Content: "hi <@5>",
 		Timestamp: "2026-01-02T03:04:05.000000+00:00", MentionRoles: []int64{8}, Author: mock,
 		Attachments: []*MessageAttachment{{ID: "3", Filename: "f.txt", URL: "u", Size: 4}},
 		Components:  []TopLevelComponent{&ActionsRow{Components: []InteractiveComponent{button}}},

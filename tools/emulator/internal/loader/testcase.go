@@ -249,6 +249,10 @@ type InteractionDef struct {
 	// slash, not delayed): the first response fails with Discord's 10062, and with it
 	// everything that needs an acknowledged interaction
 	Expired bool `yaml:"expired"`
+	// Deferred (delayed only) is the defer mode the scheduling run left its deferred response
+	// in: message or ephemeral. The delayed run's printed output then edits that response,
+	// rather than making a followup (SetDelayedDeferred); unset = not deferred.
+	Deferred string `yaml:"deferred"`
 }
 
 // componentKinds are InteractionDef.Component's values and their component types.
@@ -268,6 +272,15 @@ func (d *InteractionDef) validate() error {
 	if d.RespondedTo && !d.Delayed {
 		return fmt.Errorf("interaction responded_to is only for a delayed run (delayed: true)")
 	}
+	if d.Deferred != "" {
+		if !d.Delayed {
+			return fmt.Errorf("interaction deferred is only for a delayed run (delayed: true)")
+		}
+		if d.Deferred != "message" && d.Deferred != "ephemeral" {
+			return fmt.Errorf("interaction deferred is %q; it takes message or ephemeral, the Defer mode "+
+				"of the command that scheduled the run (a slash command has no update mode)", d.Deferred)
+		}
+	}
 	if d.Expired && (d.Type != "slash" || d.Delayed) {
 		return fmt.Errorf("interaction expired is only for a slash command's own run (type: slash, not delayed)")
 	}
@@ -281,7 +294,7 @@ func (d *InteractionDef) validate() error {
 			return fmt.Errorf("interaction delayed takes no subcommand or options (a delayed run " +
 				"has only .Interaction and .ExecData; give the data in exec_data)")
 		}
-		if err := d.onlyFields("slash delayed", "responded_to"); err != nil {
+		if err := d.onlyFields("slash delayed", "responded_to, deferred"); err != nil {
 			return err
 		}
 		return nil
@@ -484,6 +497,9 @@ type ThreadDef struct {
 	ArchiveTimestamp   string `yaml:"archive_timestamp"`
 	Locked             bool   `yaml:"locked"`
 	Invitable          bool   `yaml:"invitable"`
+	// HumanSpoke is false for a thread the bot created where no human has spoken: a ping in
+	// it notifies no one (Discord). Unset or true is a thread a human has spoken in.
+	HumanSpoke *bool `yaml:"human_spoke"`
 }
 
 // OverwriteDef is discordgo's PermissionOverwrite: id is a role's (the guild's ID is
@@ -710,9 +726,10 @@ type ScheduledRunCheck struct {
 	Key              *string  `yaml:"key"`                // scheduleUniqueCC's key
 	ExecDataContains string   `yaml:"exec_data_contains"` // substring of the data as JSON
 	// Interaction is the state of the scheduling run's interaction when it scheduled the
-	// run: none (it had no interaction), pending (one it hadn't responded to) or
-	// responded (one it had responded to or deferred, so the delayed run's response is a
-	// followup); unset = any. Both execCC with a delay and scheduleUniqueCC store it
+	// run: none (it had no interaction), pending (one it hadn't responded to), responded
+	// (one it had responded to, so the delayed run's response is a followup) or deferred
+	// (one it deferred and hadn't edited, so the delayed run's output edits it); unset =
+	// any. Both execCC with a delay and scheduleUniqueCC store it
 	// (vendor customcommands/tmplextensions.go:256-282, :344).
 	Interaction string `yaml:"interaction"`
 }

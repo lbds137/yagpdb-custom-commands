@@ -52,7 +52,7 @@ func Hint(err error) string {
 		field, typ := m[1], m[2]
 		if strings.Contains(typ, "LightDBEntry") {
 			if strings.HasPrefix(typ, "[]") {
-				return "dbGetPattern, dbTopEntries and dbBottomEntries return a list of entries. " +
+				return "dbGetPattern, dbGetPatternReverse, dbTopEntries and dbBottomEntries return a list of entries. " +
 					"Go through it with range, or take one with index."
 			}
 			return "dbGet returns an entry, not the stored value. Read the value with .Value " +

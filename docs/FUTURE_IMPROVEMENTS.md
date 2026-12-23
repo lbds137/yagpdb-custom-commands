@@ -530,12 +530,14 @@ gets a failing test first.
   TemplateRoot-remapped path, so `make test-minified` no longer reports a real difference
   for a child's loop-db warning; `/staff activity` has its end-to-end router test
   (staff_slash_5b_tests.yaml) and a Go test pins the naming (template_root_test.go).
-- Found 2026-10-04 (unit 2 review): the delayed-interaction test shape
-  (`interaction: {type: slash, delayed: true, responded_to}`) can't express a DEFERRED
-  stored interaction. YAGPDB sends such a run's plain output as an edit of the original
-  response (common/templates/context.go:605-607); the emulator would model a followup.
-  No command hits it (every root that schedules is defer mode None). Trigger: a deferred
-  slash root that schedules runs.
+- Shipped (2026-12-23): the delayed-interaction shape takes `deferred: message | ephemeral`
+  (`interaction: {type: slash, delayed: true, deferred: message}`), and a scheduler with a
+  deferred response that printed nothing of its own schedules runs in the `deferred`
+  state (`interaction: deferred` in a scheduled-run check). The delayed run's printed output
+  edits that response (vendor common/templates/context.go:684-693) rather than making a
+  followup. Pinned by `TestDelayedDeferredRuns` (loader) and
+  `TestDelayedRunOfADeferredScheduler` (runtime). No command hits it yet (every root that
+  schedules is defer mode None).
 - Shipped (2026-10-05): `context.exec_errors: { '<line>': '<message>' }` makes that exec
   or execAdmin line fail with "exec/execadmin, run: <message>" (vendor
   commands/tmplexec.go); a line in both `exec_responses` and `exec_errors` is a loader
@@ -667,14 +669,17 @@ gets a failing test first.
 - A join message's `ctx.Msg` isn't modelled (a blank message from the joining member,
   which an execCC from it would inherit). (Component and modal triggers now are, with
   YAGPDB's `.Message`: the interaction's message with the clicker as author.)
-- Not modelled (filed 2026-10-02, /prompt's run-channel ping unit): Discord's
+- Modelled (2026-12-23; filed 2026-10-02, /prompt's run-channel ping unit): Discord's
   human-speech gate — a bot mention in a bot-created thread doesn't notify until a human
   has spoken in it (the 2026-10-02 probe: /role_ping silent in a fresh thread; after the
-  owner typed one message, the same ping reached her alt). No command sends mentions
-  into fresh threads any more (prompt_post pings the run channel), so nothing pins it.
-  Promote when a command must mention inside a bot-created thread: model the gate on the
-  mocks (a `human_spoke` flag on created threads, thread-message pings suppressed until
-  it is set) and a fixture knob to set it.
+  owner typed one message, the same ping reached her alt). A message in a thread the run
+  created pings no one and warns (`[message]`); a declared thread the bot created earlier
+  takes `thread: { human_spoke: false }`. Only a role mention was probed: users, @everyone
+  and a reply's author are assumed to follow the same rule. Pinned by
+  `TestNoPingInABotThreadUntilAHumanSpeaks` and `TestThreadHumanSpokeSilencesABotThread`.
+- Not probed (2026-12-23): whether Discord notifies for the mentions in the edit that fills
+  a deferred response. The emulator records none, as for every other edit. Promote when a
+  command with a Defer mode prints a mention that must ping.
 
 ## Tooling defects
 

@@ -4,9 +4,10 @@
 // or a new case (add it here and in goldenCases), run it from the repo's root:
 //
 //	T=$PWD/tools/emulator/internal/customcommands/testdata
+//	O=$(mktemp --suffix=.json)
 //	cd vendor/yagpdb
-//	echo "{\"Replace\": {\"customcommands/golden_probe_test.go\": \"$T/golden_probe.go.txt\"}}" > /tmp/overlay.json
-//	TZ=America/New_York CGO_ENABLED=0 PROBE_OUT=$T/golden.json go test -overlay /tmp/overlay.json -run TestGoldenProbe -count=1 ./customcommands
+//	echo "{\"Replace\": {\"customcommands/golden_probe_test.go\": \"$T/golden_probe.go.txt\"}}" > "$O"
+//	TZ=America/New_York CGO_ENABLED=0 PROBE_OUT=$T/golden.json go test -overlay "$O" -run TestGoldenProbe -count=1 ./customcommands
 //
 // The time zone is the one the committed rows were written in; only the JSON column has it.
 

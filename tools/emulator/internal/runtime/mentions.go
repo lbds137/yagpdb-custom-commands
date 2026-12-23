@@ -64,7 +64,8 @@ func pingsOf(content string, allowed types.AllowedMentions) Pings {
 // All Roles": @everyone, @here and roles that aren't mentionable), and, for a reply with
 // RepliedUser allowed, the replied-to message's author (unless that's the bot). A reply to
 // a message the emulator doesn't know warns, allowed or not: Discord refuses a reply to a
-// message that doesn't exist.
+// message that doesn't exist. In a silent thread (threadSilent) no one is notified, and a
+// ping that would have gone out warns.
 func (ctx *ExecutionContext) pings(content string, allowed types.AllowedMentions, channelID, replyTo int64) Pings {
 	p := pingsOf(content, allowed)
 	if ctx.BotCannotMentionEveryone {
@@ -81,7 +82,24 @@ func (ctx *ExecutionContext) pings(content string, allowed types.AllowedMentions
 			slices.Sort(p.Users)
 		}
 	}
+	// Discord's rule, not YAGPDB's. Probed with a role mention: silent in a fresh
+	// bot-created thread, and it arrived after one human message there. Users, @everyone and
+	// a reply's author are assumed to follow the same rule.
+	if ctx.threadSilent(channelID) {
+		if !p.Empty() {
+			ctx.Warn(KindMessage, "a message in thread %d would ping %s, but Discord notifies no "+
+				"one in a thread the bot created until a human has spoken there: ping in another channel",
+				channelID, p.String())
+		}
+		return Pings{}
+	}
 	return p
+}
+
+// threadSilent is whether a message in channel id notifies no one for being in a thread the
+// bot created where no human has spoken yet.
+func (ctx *ExecutionContext) threadSilent(id int64) bool {
+	return ctx.ThreadsHumanSilent[id] || ctx.threadMadeByRun(id)
 }
 
 func mentionedIDs(re *regexp.Regexp, content string, all bool, allowed []int64) []int64 {

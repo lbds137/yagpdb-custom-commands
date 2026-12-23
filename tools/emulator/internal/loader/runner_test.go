@@ -980,6 +980,34 @@ func TestDeclaredThreadStaysOutOfGuildState(t *testing.T) {
 	}
 }
 
+// human_spoke: false declares a thread the bot created earlier, where no human has spoken:
+// a ping there notifies no one. Unset and true are a thread a human has spoken in.
+func TestThreadHumanSpokeSilencesABotThread(t *testing.T) {
+	no, yes := false, true
+	cases := []struct {
+		name  string
+		spoke *bool
+		want  PingsCheck
+	}{
+		{"false: silent", &no, PingsCheck{}},
+		{"true: pings", &yes, PingsCheck{Users: []int64{5}}},
+		{"unset: pings", nil, PingsCheck{Users: []int64{5}}},
+	}
+	for _, c := range cases {
+		tc := &TestCase{Name: "n", TemplateSource: `{{sendMessage 30 "<@5>"}}`}
+		tc.Context.Guild.Channels = []ChannelDef{
+			{ID: 11, Name: "general", Type: 0},
+			{ID: 30, Name: "a-thread", Type: 11, ParentID: 11, Thread: &ThreadDef{HumanSpoke: c.spoke}},
+		}
+		want := c.want
+		tc.Assertions.SentMessages = &[]MessageCheck{{ChannelID: 30, Pings: &want}}
+		tc.applyDefaults()
+		if res := NewRunner(RunnerConfig{}).RunTest(tc); !res.Passed {
+			t.Errorf("%s: error %v, failures %q", c.name, res.Error, res.Failures)
+		}
+	}
+}
+
 // components_contains matches any of a message's action rows as JSON (custom_id, label...)
 func TestComponentsContains(t *testing.T) {
 	src := `{{sendMessage 9 (complexMessage "buttons" (sdict "label" "Next" "custom_id" "pg:2") ` +
