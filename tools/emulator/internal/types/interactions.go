@@ -1,40 +1,25 @@
 package types
 
-import "fmt"
+import "github.com/lbds137/shamash/tools/emulator/internal/discordgo"
 
-// The interaction types a template sees, copied from discordgo (vendor
-// lib/discordgo/interactions.go, YAGPDB c579722) and YAGPDB's CustomCommandInteraction
+// The interaction types a template sees, discordgo's (internal/discordgo/interactions.go, copied
+// from YAGPDB's lib/discordgo) and YAGPDB's CustomCommandInteraction
 // (common/templates/context.go:286-290), as far as the emulator models them: a message
 // component (button or menu) click, a slash command, a user or message context menu
 // entry (application commands), and a modal submission; and the modal response cmodal
 // builds (docs/design/emulator-interactions.md).
 
-// InteractionType indicates the type of an interaction event (interactions.go:159-168).
-type InteractionType uint8
+// InteractionType is discordgo's InteractionType, with its String method.
+type InteractionType = discordgo.InteractionType
 
 // Interaction types.
 const (
-	InteractionPing                           InteractionType = 1
-	InteractionApplicationCommand             InteractionType = 2
-	InteractionMessageComponent               InteractionType = 3
-	InteractionApplicationCommandAutocomplete InteractionType = 4
-	InteractionModalSubmit                    InteractionType = 5
+	InteractionPing                           = discordgo.InteractionPing
+	InteractionApplicationCommand             = discordgo.InteractionApplicationCommand
+	InteractionMessageComponent               = discordgo.InteractionMessageComponent
+	InteractionApplicationCommandAutocomplete = discordgo.InteractionApplicationCommandAutocomplete
+	InteractionModalSubmit                    = discordgo.InteractionModalSubmit
 )
-
-// String is discordgo's (interactions.go:170-182).
-func (t InteractionType) String() string {
-	switch t {
-	case InteractionPing:
-		return "Ping"
-	case InteractionApplicationCommand:
-		return "ApplicationCommand"
-	case InteractionMessageComponent:
-		return "MessageComponent"
-	case InteractionModalSubmit:
-		return "ModalSubmit"
-	}
-	return fmt.Sprintf("InteractionType(%d)", t)
-}
 
 // InteractionData is a common interface for all types of interaction data
 // (interactions.go:297-300).

@@ -394,6 +394,27 @@ func TestFetchedComponentsAreACopy(t *testing.T) {
 	}
 }
 
+// TestFetchedMenuOptionEmojiIsACopy: a fetched menu option's emoji is its own, so changing it
+// leaves the stored message's emoji alone.
+func TestFetchedMenuOptionEmojiIsACopy(t *testing.T) {
+	ctx := newCtx(true, true)
+	src := `{{sendMessage nil (complexMessage "menus" (cslice (sdict "type" "string" ` +
+		`"custom_id" "m" "options" (cslice (sdict "label" "a" "value" "v")))))}}`
+	if _, err := run(t, ctx, src); err != nil {
+		t.Fatal(err)
+	}
+	menu := func(rows []types.TopLevelComponent) *types.SelectMenu {
+		return rows[0].(*types.ActionsRow).Components[0].(*types.SelectMenu)
+	}
+	stored := menu(ctx.SentMessages[0].Components)
+	stored.Options[0].Emoji = &types.ComponentEmoji{Name: "stored"}
+	fetched := NewEngine(ctx).getMessage(nil, ctx.SentMessages[0].ID)
+	menu(fetched.Components).Options[0].Emoji.Name = "changed"
+	if got := stored.Options[0].Emoji.Name; got != "stored" {
+		t.Errorf("stored emoji changed to %q", got)
+	}
+}
+
 // Discord's JSON shape of a sent row, as snapshots show it
 func TestComponentsJSONShape(t *testing.T) {
 	ctx := newCtx(true, true)

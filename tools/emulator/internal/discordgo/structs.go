@@ -1,10 +1,12 @@
 // Copied from YAGPDB (github.com/botlabs-gg/yagpdb, commit c579722), lib/discordgo/structs.go,
 // which is discordgo's (github.com/bwmarrin/discordgo) structs.go. BSD license, see LICENSE.
 // Only these blocks are copied: ChannelType, Emoji, Colors, Role, ActivityType, MemberFlags,
-// Member and MessageReaction, each with the methods the emulator's templates can reach. Left
-// out: the rest of the file, including Roles, the gojay decoders and the Discord structs the
-// emulator doesn't model. Whitespace in Colors is gofmt's. Member.BannerURL passes the
-// guild's ID where a user's belongs, as YAGPDB's does; it stays.
+// Member and MessageReaction, each with the methods the emulator's templates can reach, and
+// the message's sticker and activity parts: StickerFormat with its constants, StickerItem and
+// MessageActivity (nothing else about stickers). Left out: the rest of the file, including
+// Roles, the gojay decoders and the Discord structs the emulator doesn't model. Whitespace in
+// Colors is gofmt's. Member.BannerURL passes the guild's ID where a user's belongs, as YAGPDB's
+// does; it stays.
 
 package discordgo
 
@@ -265,4 +267,28 @@ func (mr *MessageReaction) GetGuildID() int64 {
 
 func (mr *MessageReaction) GetChannelID() int64 {
 	return mr.ChannelID
+}
+
+// StickerFormat is the file format of the Sticker.
+type StickerFormat int
+
+// Defines all known Sticker types.
+const (
+	StickerFormatTypePNG    StickerFormat = 1
+	StickerFormatTypeAPNG   StickerFormat = 2
+	StickerFormatTypeLottie StickerFormat = 3
+	StickerFormatTypeGIF    StickerFormat = 4
+)
+
+// StickerItem represents the smallest amount of data required to render a sticker. A partial sticker object.
+type StickerItem struct {
+	ID         int64         `json:"id,string"`
+	Name       string        `json:"name"`
+	FormatType StickerFormat `json:"format_type"`
+}
+
+// A MessageActivity represents the activity sent with a message, such as a game invite.
+type MessageActivity struct {
+	Type    int    `json:"type"`
+	PartyID string `json:"party_id"`
 }

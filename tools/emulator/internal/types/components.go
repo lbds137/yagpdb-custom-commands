@@ -122,6 +122,12 @@ func CloneComponents(rows []TopLevelComponent) []TopLevelComponent {
 					m.MinValues = &min
 				}
 				m.Options = append([]SelectMenuOption(nil), t.Options...)
+				for i := range m.Options {
+					if e := m.Options[i].Emoji; e != nil {
+						emoji := *e
+						m.Options[i].Emoji = &emoji
+					}
+				}
 				m.DefaultValues = append([]SelectMenuDefaultValue(nil), t.DefaultValues...)
 				m.Values = append([]string(nil), t.Values...)
 				m.ChannelTypes = append([]discordgo.ChannelType(nil), t.ChannelTypes...)

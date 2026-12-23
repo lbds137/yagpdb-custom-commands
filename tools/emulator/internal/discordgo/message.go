@@ -2,14 +2,23 @@
 // and lib/discordgo/util.go, which are discordgo's (github.com/bwmarrin/discordgo) message.go
 // and util.go. BSD license, see LICENSE. Only these are copied: the message embed types
 // (MessageEmbed and its parts, with the MarshalNil and MarshalJSON methods templates can
-// reach) and the two helpers that validate embeds before a send. Left out: the rest of
-// message.go and util.go. Whitespace in the embed types is gofmt's.
+// reach), the two helpers that validate embeds before a send, and the message itself:
+// MessageType with IsSystem, Message with the methods a template reaches (GetMessageContents,
+// GetMessageEmbeds, GetMessageAttachments, GetGuildID, GetChannelID, Link, UnmarshalJSON,
+// ContentWithMentionsReplaced, Reference), MessageFlags, MessageAttachment and its flags,
+// MessageReactions, MessageReactionsCountDetails, MessageReferenceType, MessageReference,
+// MessageInteraction and RoleSubscriptionData. Left out: the rest of message.go and util.go,
+// among it MessageSend, MessageEdit, AllowedMentions and ContentWithMoreMentionsReplaced (they
+// need a Session or a send). Whitespace in the embed types is gofmt's.
 
 package discordgo
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"reflect"
+	"strings"
 )
 
 // MessageEmbedFooter is a part of a MessageEmbed struct.
@@ -126,4 +135,367 @@ func ValidateComplexMessageEmbeds(embeds []*MessageEmbed) []*MessageEmbed {
 	}
 
 	return parsedEmbeds
+}
+
+// MessageType is the type of Message
+type MessageType int
+
+// Block contains the valid known MessageType values
+const (
+	MessageTypeDefault                                 MessageType = 0
+	MessageTypeRecipientAdd                            MessageType = 1
+	MessageTypeRecipientRemove                         MessageType = 2
+	MessageTypeCall                                    MessageType = 3
+	MessageTypeChannelNameChange                       MessageType = 4
+	MessageTypeChannelIconChange                       MessageType = 5
+	MessageTypeChannelPinnedMessage                    MessageType = 6
+	MessageTypeGuildMemberJoin                         MessageType = 7
+	MessageTypeUserPremiumGuildSubscription            MessageType = 8
+	MessageTypeUserPremiumGuildSubscriptionTier1       MessageType = 9
+	MessageTypeUserPremiumGuildSubscriptionTier2       MessageType = 10
+	MessageTypeUserPremiumGuildSubscriptionTier3       MessageType = 11
+	MessageTypeChannelFollowAdd                        MessageType = 12
+	MessageTypeGuildDiscoveryDisqualified              MessageType = 14
+	MessageTypeGuildDiscoveryRequalified               MessageType = 15
+	MessageTypeGuildDiscoveryGracePeriodInitialWarning MessageType = 16
+	MessageTypeGuildDiscoveryGracePeriodFinalWarning   MessageType = 17
+	MessageTypeThreadCreated                           MessageType = 18
+	MessageTypeReply                                   MessageType = 19
+	MessageTypeApplicationCommand                      MessageType = 20
+	MessageTypeThreadStarterMessage                    MessageType = 21
+	MessageTypeGuildInviteReminder                     MessageType = 22
+)
+
+// IsSystem returns wether the message type is a system message type, a message created by discord
+func (m MessageType) IsSystem() bool {
+	switch m {
+	case MessageTypeRecipientAdd,
+		MessageTypeRecipientRemove,
+		MessageTypeCall,
+		MessageTypeChannelNameChange,
+		MessageTypeChannelIconChange,
+		MessageTypeChannelPinnedMessage,
+		MessageTypeGuildMemberJoin,
+		MessageTypeUserPremiumGuildSubscription,
+		MessageTypeUserPremiumGuildSubscriptionTier1,
+		MessageTypeUserPremiumGuildSubscriptionTier2,
+		MessageTypeUserPremiumGuildSubscriptionTier3,
+		MessageTypeChannelFollowAdd,
+		MessageTypeGuildDiscoveryDisqualified,
+		MessageTypeGuildDiscoveryRequalified,
+		MessageTypeGuildDiscoveryGracePeriodInitialWarning,
+		MessageTypeGuildDiscoveryGracePeriodFinalWarning,
+		MessageTypeThreadCreated,
+		MessageTypeGuildInviteReminder:
+		return true
+	default:
+		return false
+	}
+}
+
+// A Message stores all data related to a specific Discord message.
+type Message struct {
+	// The ID of the message.
+	ID int64 `json:"id,string"`
+
+	// The ID of the channel in which the message was sent.
+	ChannelID int64 `json:"channel_id,string"`
+
+	// The ID of the guild in which the message was sent.
+	GuildID int64 `json:"guild_id,string,omitempty"`
+
+	// The content of the message.
+	Content string `json:"content"`
+
+	// The time at which the messsage was sent.
+	// CAUTION: this field may be removed in a
+	// future API version; it is safer to calculate
+	// the creation time via the ID.
+	Timestamp Timestamp `json:"timestamp"`
+
+	// The time at which the last edit of the message
+	// occurred, if it has been edited.
+	EditedTimestamp Timestamp `json:"edited_timestamp"`
+
+	// The roles mentioned in the message.
+	MentionRoles IDSlice `json:"mention_roles,string"`
+
+	// Whether the message is text-to-speech.
+	TTS bool `json:"tts"`
+
+	// Whether the message mentions everyone.
+	MentionEveryone bool `json:"mention_everyone"`
+
+	// The author of the message. This is not guaranteed to be a
+	// valid user (webhook-sent messages do not possess a full author).
+	Author *User `json:"author"`
+
+	// A list of attachments present in the message.
+	Attachments []*MessageAttachment `json:"attachments"`
+
+	// A list of components attached to the message.
+	Components []TopLevelComponent `json:"-"`
+
+	// A list of embeds present in the message. Multiple
+	// embeds can currently only be sent by webhooks.
+	Embeds []*MessageEmbed `json:"embeds"`
+
+	// A list of users mentioned in the message.
+	Mentions []*User `json:"mentions"`
+
+	// Whether the message is pinned or not.
+	Pinned bool `json:"pinned"`
+
+	// A list of reactions to the message.
+	Reactions []*MessageReactions `json:"reactions"`
+
+	// The type of the message.
+	Type MessageType `json:"type"`
+
+	WebhookID int64 `json:"webhook_id,string"`
+
+	Member *Member `json:"member"`
+
+	// MessageReference contains reference data sent with crossposted or reply messages.
+	// This does not contain the reference *to* this message; this is for when *this* message references another.
+	MessageReference *MessageReference `json:"message_reference"`
+
+	// The message associated with the message_reference when message_reference type is DEFAULT
+	// NOTE: This field is only returned for messages with a type of 19 (REPLY) or 21 (THREAD_STARTER_MESSAGE).
+	// If the message is a reply but the referenced_message field is not present,
+	// the backend did not attempt to fetch the message that was being replied to, so its state is unknown.
+	// If the field exists but is null, the referenced message was deleted.
+	ReferencedMessage *Message `json:"referenced_message"`
+
+	// The messages associated with the message_reference when message_reference type is FORWARD
+	MessageSnapshots []*MessageSnapshot `json:"message_snapshots"`
+
+	// Is sent when the message is a response to an Interaction, without an existing message.
+	// This means responses to message component interactions do not include this property,
+	// instead including a MessageReference, as components exist on preexisting messages.
+	Interaction *MessageInteraction `json:"interaction"`
+
+	// The flags of the message, which describe extra features of a message.
+	// This is a combination of bit masks; the presence of a certain permission can
+	// be checked by performing a bitwise AND between this int and the flag.
+	Flags MessageFlags `json:"flags"`
+
+	// A mesage activity object, sent with Rich Presence-related chat embeds.
+	Activity *MessageActivity `json:"activity"`
+
+	// An array of StickerItem objects, is the message contains any.
+	StickerItems  []*StickerItem `json:"sticker_items"`
+	ApplicationID int64          `json:"application_id,string"`
+
+	// Data of the role subscription purchase or renewal that prompted this role subscription message.
+	RoleSubscriptionData *RoleSubscriptionData `json:"role_subscription_data,omitempty"`
+}
+
+type MessageSnapshot struct {
+	Message *Message `json:"message"`
+}
+
+func (m *Message) GetMessageContents() []string {
+	contents := []string{m.Content}
+	for _, s := range m.MessageSnapshots {
+		if s.Message != nil && len(s.Message.Content) > 0 {
+			contents = append(contents, s.Message.Content)
+		}
+	}
+	return contents
+}
+
+func (m *Message) GetMessageEmbeds() []*MessageEmbed {
+	embeds := m.Embeds
+	for _, s := range m.MessageSnapshots {
+		if s.Message != nil && len(s.Message.Embeds) > 0 {
+			embeds = append(embeds, s.Message.Embeds...)
+		}
+	}
+	return embeds
+}
+
+func (m *Message) GetMessageAttachments() []*MessageAttachment {
+	attachments := m.Attachments
+	for _, s := range m.MessageSnapshots {
+		if s.Message != nil && len(s.Message.Attachments) > 0 {
+			attachments = append(attachments, s.Message.Attachments...)
+		}
+	}
+	return attachments
+}
+
+func (m *Message) GetGuildID() int64 {
+	return m.GuildID
+}
+
+func (m *Message) GetChannelID() int64 {
+	return m.ChannelID
+}
+
+func (m *Message) Link() string {
+	return fmt.Sprintf("https://discord.com/channels/%v/%v/%v", m.GuildID, m.ChannelID, m.ID)
+}
+
+// UnmarshalJSON is a helper function to unmarshal the Message.
+func (m *Message) UnmarshalJSON(data []byte) error {
+	type message Message
+	var v struct {
+		message
+		RawComponents []unmarshalableMessageComponent `json:"components"`
+	}
+	err := json.Unmarshal(data, &v)
+	if err != nil {
+		return err
+	}
+	*m = Message(v.message)
+	m.Components = make([]TopLevelComponent, len(v.RawComponents))
+	for i, v := range v.RawComponents {
+		var ok bool
+		comp := v.MessageComponent
+		m.Components[i], ok = comp.(TopLevelComponent)
+		if !ok {
+			return errors.New("non top level component passed to message unmarshaller")
+		}
+	}
+
+	if m.Flags&MessageFlagsIsComponentsV2 != 0 {
+		var contents []string
+		for _, c := range m.Components {
+			contents = append(contents, GetTextDisplayContent(c)...)
+		}
+		m.Content = strings.Join(contents, "\n")
+	}
+	return err
+}
+
+// MessageFlags is the flags of "message" (see MessageFlags* consts)
+// https://discord.com/developers/docs/resources/channel#message-object-message-flags
+type MessageFlags int64
+
+// Valid MessageFlags values
+const (
+	// MessageFlagsCrossPosted This message has been published to subscribed channels (via Channel Following).
+	MessageFlagsCrossPosted MessageFlags = 1 << 0
+	// MessageFlagsIsCrossPosted this message originated from a message in another channel (via Channel Following).
+	MessageFlagsIsCrossPosted MessageFlags = 1 << 1
+	// MessageFlagsSuppressEmbeds do not include any embeds when serializing this message.
+	MessageFlagsSuppressEmbeds MessageFlags = 1 << 2
+	// MessageFlagsSourceMessageDeleted the source message for this crosspost has been deleted (via Channel Following).
+	MessageFlagsSourceMessageDeleted MessageFlags = 1 << 3
+	// MessageFlagsUrgent this message came from the urgent message system.
+	MessageFlagsUrgent MessageFlags = 1 << 4
+	// MessageFlagsHasThread this message has an associated thread, with the same id as the message.
+	MessageFlagsHasThread MessageFlags = 1 << 5
+	// MessageFlagsEphemeral this message is only visible to the user who invoked the Interaction.
+	MessageFlagsEphemeral MessageFlags = 1 << 6
+	// MessageFlagsLoading this message is an Interaction Response and the bot is "thinking".
+	MessageFlagsLoading MessageFlags = 1 << 7
+	// MessageFlagsFailedToMentionSomeRolesInThread this message failed to mention some roles and add their members to the thread.
+	MessageFlagsFailedToMentionSomeRolesInThread MessageFlags = 1 << 8
+	// MessageFlagsSuppressNotifications this message will not trigger push and desktop notifications
+	MessageFlagsSuppressNotifications MessageFlags = 1 << 12
+	// MessageFlagsIsVoiceMessage this message is a voice message.
+	MessageFlagsIsVoiceMessage MessageFlags = 1 << 13
+	// MessageFlagsIsComponentsV2 allows you to create fully component-driven messages
+	MessageFlagsIsComponentsV2 MessageFlags = 1 << 15
+)
+
+// A MessageAttachment stores data for message attachments.
+type MessageAttachment struct {
+	ID       string                 `json:"id"`
+	URL      string                 `json:"url"`
+	ProxyURL string                 `json:"proxy_url"`
+	Filename string                 `json:"filename"`
+	Width    int                    `json:"width"`
+	Height   int                    `json:"height"`
+	Size     int                    `json:"size"`
+	Flags    MessageAttachmentFlags `json:"flags"`
+}
+
+type MessageAttachmentFlags int
+
+const (
+	MessageAttachmentFlagIsClip = 1 << iota
+	MessageAttachmentFlagIsThumbnail
+	MessageAttachmentFlagIsRemix
+	MessageAttachmentFlagIsSpoiler
+	MessageAttachmentFlagIsAnimated
+)
+
+// MessageReactions holds a reactions object for a message.
+type MessageReactions struct {
+	Count        int                          `json:"count"`
+	CountDetails MessageReactionsCountDetails `json:"count_details"`
+	Me           bool                         `json:"me"`
+	MeBurst      bool                         `json:"me_burst"`
+	Emoji        *Emoji                       `json:"emoji"`
+	BurstColors  []string                     `json:"burst_colors"`
+}
+
+// MessageReactionsCountDetails holds normal and super reaction counts for the
+// associated emoji.
+type MessageReactionsCountDetails struct {
+	Burst  int `json:"burst"`
+	Normal int `json:"normal"`
+}
+
+// ContentWithMentionsReplaced will replace all @<id> mentions with the
+// username of the mention.
+func (m *Message) ContentWithMentionsReplaced() (content string) {
+	content = m.Content
+	for _, user := range m.Mentions {
+		content = strings.NewReplacer(
+			"<@"+StrID(user.ID)+">", "@"+user.Username,
+			"<@!"+StrID(user.ID)+">", "@"+user.Username,
+		).Replace(content)
+	}
+	return
+}
+
+type MessageReferenceType int
+
+const (
+	MessageReferenceTypeDefault MessageReferenceType = iota
+	MessageReferenceTypeForward
+)
+
+// MessageReference contains reference data sent with crossposted messages
+type MessageReference struct {
+	Type      MessageReferenceType `json:"type"`
+	MessageID int64                `json:"message_id,string"`
+	ChannelID int64                `json:"channel_id,string"`
+	GuildID   int64                `json:"guild_id,string,omitempty"`
+}
+
+// Reference returns MessageReference of given message
+func (m *Message) Reference() *MessageReference {
+	if m.MessageReference == nil {
+		return nil
+	}
+
+	return &MessageReference{
+		Type:      m.MessageReference.Type,
+		GuildID:   m.MessageReference.GuildID,
+		ChannelID: m.MessageReference.ChannelID,
+		MessageID: m.MessageReference.MessageID,
+	}
+}
+
+// MessageInteraction contains information about the application command interaction which generated the message.
+type MessageInteraction struct {
+	ID   int64           `json:"id,string"`
+	Type InteractionType `json:"type"`
+	Name string          `json:"name"`
+	User *User           `json:"user"`
+	// Member is only present when the interaction is from a guild.
+	Member *Member `json:"member"`
+}
+
+// RoleSubscriptionData contains information about the data that prompted a role subscription purchase message (type 25).
+type RoleSubscriptionData struct {
+	RoleSubscriptionListingID int64  `json:"role_subscription_listing_id,string"`
+	TierName                  string `json:"tier_name"`
+	TotalMonthsSubscribed     int    `json:"total_months_subscribed"`
+	IsRenewal                 bool   `json:"is_renewal"`
 }

@@ -428,33 +428,10 @@ type CtxTargetMember = dstate.MemberState
 // CtxMemberFields is dstate's MemberFields, the member fields Discord doesn't always send.
 type CtxMemberFields = dstate.MemberFields
 
-// CtxMessage represents a Discord message.
-type CtxMessage struct {
-	ID              int64
-	ChannelID       int64
-	GuildID         int64
-	Author          *DiscordUser
-	Content         string
-	Timestamp       Timestamp
-	EditedTimestamp Timestamp // "" until edited
-	Attachments     []interface{}
-	Embeds          []*MessageEmbed // as discordgo.Message holds them
-	// Components are the message's action rows (discordgo.Message.Components,
-	// lib/discordgo/message.go:122): *ActionsRow of *Button and *SelectMenu
-	Components []TopLevelComponent
-	// Pinned is dstate.MessageState's (lib/dstate/interface.go:425): the emulator doesn't
-	// model pins, so it is always false
-	Pinned bool
-	// Member is discordgo.Message.Member: nil, except on a component run's .Message, where
-	// the handler sets it to the clicker (customcommands/handle_component.go:311-313)
-	Member *CtxMember
-}
-
-// Link is discordgo's Message.Link. A value receiver, so it works on the mocks' values and
-// pointers alike.
-func (m CtxMessage) Link() string {
-	return fmt.Sprintf("https://discord.com/channels/%v/%v/%v", m.GuildID, m.ChannelID, m.ID)
-}
+// CtxMessage is discordgo's Message, with its methods: what a template sees as .Message. The
+// emulator fills the ID, channel, server, content, author, timestamps, embeds, components, a
+// trigger message's Member, and a reply's Type and MessageReference. The rest stay zero.
+type CtxMessage = discordgo.Message
 
 // CtxReaction is discordgo's MessageReaction, the .Reaction of reaction-triggered commands.
 type CtxReaction = discordgo.MessageReaction

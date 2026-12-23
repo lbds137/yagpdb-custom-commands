@@ -421,6 +421,7 @@ func (ctx *ExecutionContext) BuildTemplateData() map[string]interface{} {
 	}
 
 	message := ctx.message()
+	gateway := ctx.gatewayMessage()
 
 	// Build permissions map
 	permissions := map[string]int64{
@@ -483,7 +484,7 @@ func (ctx *ExecutionContext) BuildTemplateData() map[string]interface{} {
 		"ChannelOrThreadParent": &channelOrThreadParent,
 
 		// Message: a pointer to this run's copy, so an edit later in the run doesn't show
-		"Message": &message,
+		"Message": &gateway,
 
 		// Bot user (simplified)
 		"BotUser": botUser,
@@ -799,7 +800,8 @@ func (ctx *ExecutionContext) sortedRoles() []types.CtxRole {
 }
 
 // message is the triggering message as the test gives it: the user's, with the test's
-// content.
+// content. It has no Member: a message fetched from Discord has none, and gatewayMessage adds
+// the author's member for the message the run gets in the event.
 func (ctx *ExecutionContext) message() types.CtxMessage {
 	return types.CtxMessage{
 		ID:        ctx.MessageID,
@@ -809,6 +811,14 @@ func (ctx *ExecutionContext) message() types.CtxMessage {
 		Content:   ctx.MessageContent,
 		Timestamp: types.NewTimestamp(ctx.StartTime),
 	}
+}
+
+// gatewayMessage is the triggering message as YAGPDB gets it in the event: with the author's
+// member, whose User is the author (bot/discordevents.go:459-462).
+func (ctx *ExecutionContext) gatewayMessage() types.CtxMessage {
+	msg := ctx.message()
+	ctx.byUser(&msg)
+	return msg
 }
 
 // knownMessage is the message with that ID in the channel, as the emulator knows it: a
@@ -828,6 +838,8 @@ func (ctx *ExecutionContext) knownMessage(channelID, id int64) *types.CtxMessage
 	switch {
 	case ctx.InheritedMessage != nil && !ctx.inheritedFromReaction:
 		trigger = *ctx.InheritedMessage
+		// a fetched message has no member, though the event's copy has one
+		trigger.Member = nil
 	case ctx.Reaction == nil && !ctx.NoMessage:
 		trigger = ctx.message()
 	}
@@ -860,7 +872,7 @@ func (ctx *ExecutionContext) triggerMsg() types.CtxMessage {
 		return *ctx.InheritedMessage
 	case ctx.Reaction != nil:
 		reacted := ctx.reactedMessage(message)
-		reacted.Author = message.Author
+		ctx.byUser(&reacted) // the reactor is the author and the member (handle_reaction.go:173-174)
 		return reacted
 	case ctx.Component != nil:
 		// the component's message with the clicker as author (handle_component.go:311-316)
@@ -881,7 +893,7 @@ func (ctx *ExecutionContext) triggerMsg() types.CtxMessage {
 		return types.CtxMessage{ChannelID: ctx.ChannelID, GuildID: ctx.GuildID, Author: botUser,
 			Member: ctx.botMember()}
 	}
-	return message
+	return ctx.gatewayMessage()
 }
 
 // botMember is the bot as a member of the server (bot.GetMember(gs.ID, BotUser.ID)).

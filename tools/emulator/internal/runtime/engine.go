@@ -423,6 +423,13 @@ func (e *Engine) send(fn string, filterSpecialMentions bool, args ...interface{}
 	}
 	pings := e.ctx.pings(content, allowed, channelID, replyTo)
 	e.lastMessageID = e.ctx.RecordSentMessage(channelID, content, embeds, components, pings)
+	if replyTo != 0 {
+		if sent := e.ctx.knownMessage(channelID, e.lastMessageID); sent != nil {
+			sent.Type = discordgo.MessageTypeReply
+			sent.MessageReference = &discordgo.MessageReference{MessageID: replyTo,
+				ChannelID: channelID, GuildID: e.ctx.GuildID}
+		}
+	}
 	return "", nil
 }
 
@@ -588,14 +595,18 @@ func (e *Engine) getMessage(channel, msgID interface{}) *types.CtxMessage {
 	if known == nil {
 		return nil
 	}
-	return copyMessage(known)
+	// YAGPDB patches the server's ID onto the message it fetches (context_funcs.go:1024), so a
+	// message the test declared without one still has the server's; the stored one is unchanged
+	fetched := copyMessage(known)
+	fetched.GuildID = e.ctx.GuildID
+	return fetched
 }
 
 // copyMessage is a fresh copy of a stored message as getMessage hands one out: its attachments,
 // embeds and components are new, so changing the copy doesn't change the stored message.
 func copyMessage(m *types.CtxMessage) *types.CtxMessage {
 	fetched := *m
-	fetched.Attachments = append([]interface{}(nil), m.Attachments...)
+	fetched.Attachments = append([]*discordgo.MessageAttachment(nil), m.Attachments...)
 	fetched.Embeds = sentEmbeds(m.Embeds) // each embed copied (sentEmbeds)
 	fetched.Components = types.CloneComponents(m.Components)
 	return &fetched

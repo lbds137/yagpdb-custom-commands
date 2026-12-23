@@ -2,6 +2,8 @@
 // which is discordgo's (github.com/bwmarrin/discordgo) components.go. BSD license, see LICENSE.
 // One departure: the log line for an unknown component type (logrus.Warnf) is left out, along
 // with the logrus import, so an unknown type becomes an UnknownComponent without a log line.
+// An UnknownComponent decoded from JSON panics if it is marshalled: its embedded
+// TopLevelComponent is nil, as in discordgo's, so nothing may write one as JSON.
 
 package discordgo
 
