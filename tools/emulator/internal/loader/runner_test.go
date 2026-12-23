@@ -649,6 +649,46 @@ func TestCheckPins(t *testing.T) {
 	}
 }
 
+// A channel_edits check lists every edit Discord accepted, in order; unset fields match
+// anything, and a field other than name or topic fails
+func TestCheckChannelEdits(t *testing.T) {
+	got := []runtime.ChannelEdit{
+		{ChannelID: 9, Field: "name", Value: "new-name"},
+		{ChannelID: 8, Field: "topic", Value: "hello"},
+	}
+	str := func(s string) *string { return &s }
+	cases := []struct {
+		checks []ChannelEditCheck
+		fail   string
+	}{
+		{[]ChannelEditCheck{{ChannelID: 9, Field: "name", Value: str("new-name")}, {Field: "topic"}}, ""},
+		{[]ChannelEditCheck{{}}, "expected 1 channel edits, got 2"},
+		{[]ChannelEditCheck{{Field: "name"}, {Value: str("hi")}}, "channel edit 1 doesn't match"},
+		{[]ChannelEditCheck{{ChannelID: 9, Field: "name", Value: str("old")}, {}}, "channel edit 0 doesn't match"},
+		{[]ChannelEditCheck{{Field: "nickname"}, {}}, `field is "nickname"`},
+	}
+	for i, c := range cases {
+		failures := strings.Join(checkChannelEdits(got, &c.checks), "\n")
+		if (c.fail == "") != (failures == "") || !strings.Contains(failures, c.fail) {
+			t.Errorf("case %d: failures %q, want %q", i, failures, c.fail)
+		}
+	}
+	if f := checkChannelEdits(got, nil); f != nil {
+		t.Errorf("no check: %q", f)
+	}
+	r := NewRunner(RunnerConfig{})
+	tc := &TestCase{Name: "edit", TemplateSource: `{{editChannelName nil "x"}}`,
+		Assertions: Assertions{ChannelEdits: &[]ChannelEditCheck{{Field: "name", Value: str("x")}}}}
+	tc.applyDefaults()
+	if res := r.RunTest(tc); res.Error != nil || len(res.Failures) != 0 {
+		t.Errorf("the edit the run made is the one checked: %v, %q", res.Error, res.Failures)
+	}
+	tc.Assertions.ChannelEdits = &[]ChannelEditCheck{}
+	if res := r.RunTest(tc); res.Error != nil || len(res.Failures) != 1 || !strings.Contains(res.Failures[0], "expected 0 channel edits, got 1") {
+		t.Errorf("an edit the test didn't expect fails: %v, %q", res.Error, res.Failures)
+	}
+}
+
 // A files check lists every uploaded file in order; unset fields match anything, and
 // content_equals is exact
 func TestCheckFiles(t *testing.T) {

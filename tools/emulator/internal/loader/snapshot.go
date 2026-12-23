@@ -27,7 +27,9 @@ type Snapshot struct {
 	Deletions   []string          `yaml:"deletions,omitempty"`
 	Reactions   []string          `yaml:"reactions,omitempty"`
 	Pins        []string          `yaml:"pins,omitempty"`
-	Execs       []string          `yaml:"execs,omitempty"`
+	// ChannelEdits are the name and topic changes Discord accepted, in order
+	ChannelEdits []string `yaml:"channel_edits,omitempty"`
+	Execs        []string `yaml:"execs,omitempty"`
 	// InteractionResponses are the run's answers to its interaction, in order
 	InteractionResponses []SnapshotResponse `yaml:"interaction_responses,omitempty"`
 	DB                   []SnapshotEntry    `yaml:"db,omitempty"`
@@ -115,6 +117,9 @@ func takeSnapshot(output string, ctx *runtime.ExecutionContext, db *state.MockDB
 	}
 	for _, p := range ctx.Pins {
 		snap.Pins = append(snap.Pins, p.String())
+	}
+	for _, e := range ctx.ChannelEdits {
+		snap.ChannelEdits = append(snap.ChannelEdits, e.String())
 	}
 	for _, x := range ctx.Execs {
 		snap.Execs = append(snap.Execs, x.String())

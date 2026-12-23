@@ -63,10 +63,7 @@ tests:
     # ctx.Threads/ThreadOrder (GS.GetChannelOrThread, GS.Threads) — see
     # TestThreadNotInGuildState, TestGetChannelOrThreadResolvesAThread,
     # TestSendMessageToThreadByID and TestThreadNameLookupOrder,
-    # tools/emulator/internal/runtime/channels_test.go. Not modelled: ChannelArgNoDMNoThread
-    # (no emulator function maps to it — only vendor's editChannelTopic uses it, and the
-    # emulator doesn't implement editChannelTopic) and tmplGetThread's live-Discord-API
-    # fallback for an undeclared thread (getThread itself isn't implemented at all).
+    # tools/emulator/internal/runtime/channels_test.go.
     template: "../../../commands/channels/channel_tracker.gohtml"
     context:
       channel: { id: 30, name: "a-thread" }
