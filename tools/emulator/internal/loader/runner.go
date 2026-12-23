@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/lbds137/shamash/tools/emulator/internal/discordgo"
 	"github.com/lbds137/shamash/tools/emulator/internal/funcs"
 	"github.com/lbds137/shamash/tools/emulator/internal/runtime"
 	"github.com/lbds137/shamash/tools/emulator/internal/schema"
@@ -263,10 +264,9 @@ func (r *Runner) newContext(tc *TestCase, db *state.MockDB) *runtime.ExecutionCo
 	for _, m := range tc.Context.Messages {
 		var embeds []*types.MessageEmbed
 		for _, e := range m.Embeds {
-			if len(types.EmbedMap(e.MessageEmbed)) > 0 { // discordgo drops empty embeds
-				embeds = append(embeds, e.MessageEmbed)
-			}
+			embeds = append(embeds, e.MessageEmbed)
 		}
+		embeds = discordgo.ValidateComplexMessageEmbeds(embeds) // drops the empty ones
 		ctx.Messages = append(ctx.Messages, types.CtxMessage{
 			Embeds:    embeds,
 			ID:        m.ID,
@@ -722,7 +722,7 @@ func (r *Runner) checkMessages(messages []runtime.SentMessage, checks []MessageC
 				var matched bool
 				var embeds []string
 				for _, e := range found.Embeds {
-					embed := readableJSON(e)
+					embed := embedJSON(e)
 					embeds = append(embeds, embed)
 					if strings.Contains(embed, check.EmbedContains) {
 						matched = true
@@ -765,11 +765,10 @@ func (r *Runner) checkMessages(messages []runtime.SentMessage, checks []MessageC
 			var titles []string
 			var matched bool
 			for _, e := range found.Embeds {
-				embedMap, ok := e.(types.Embed)
-				if !ok {
+				if e == nil {
 					continue
 				}
-				title, _ := embedMap["title"].(string)
+				title := e.Title
 				titles = append(titles, title)
 				if title == check.EmbedTitle {
 					matched = true
@@ -1034,16 +1033,6 @@ func checkChannelEdits(edits []runtime.ChannelEdit, checks *[]ChannelEditCheck) 
 		return nil
 	}
 	var failures []string
-	for i, c := range *checks {
-		switch c.Field {
-		case "", "name", "topic":
-		default:
-			failures = append(failures, fmt.Sprintf("channel edit check %d: field is %q; it takes name or topic", i, c.Field))
-		}
-	}
-	if len(failures) > 0 {
-		return failures
-	}
 	if len(edits) != len(*checks) {
 		parts := make([]string, len(edits))
 		for i, e := range edits {

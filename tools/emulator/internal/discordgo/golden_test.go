@@ -74,4 +74,10 @@ func TestGolden(t *testing.T) {
 	checkGolden(t, golden, "emoji", &Emoji{ID: 4, Name: "e", Animated: true})
 	checkGolden(t, golden, "reaction", &MessageReaction{UserID: 5, MessageID: 9,
 		Emoji: Emoji{Name: "x"}, ChannelID: 2, GuildID: 1})
+	checkGolden(t, golden, "embed", &MessageEmbed{URL: "u", Type: "rich", Title: "T <b>", Description: "D",
+		Timestamp: "2026-01-02T03:04:05Z", Color: 255, Footer: &MessageEmbedFooter{Text: "f"},
+		Image: &MessageEmbedImage{URL: "i"}, Author: &MessageEmbedAuthor{Name: "A"},
+		Fields: []*MessageEmbedField{{Name: "n", Value: "v", Inline: true}}})
+	checkGolden(t, golden, "embed_empty", &MessageEmbed{})
+	checkGolden(t, golden, "embed_marshalnil", (&MessageEmbed{Title: "T"}).MarshalNil(true))
 }

@@ -1,7 +1,7 @@
 // Copied from YAGPDB (github.com/botlabs-gg/yagpdb, commit 0cf2ec5), common/templates/general.go.
 // MIT license, see LICENSE-YAGPDB. Changes: stdlib errors instead of
 // emperror.dev/errors; functions that need YAGPDB's bot and Discord packages removed
-// (cembed, complexMessage(Edit), component builders, roleAbove, humanize*, snowflakeToTime);
+// (complexMessage(Edit), component builders, roleAbove, humanize*, snowflakeToTime);
 // ParseDuration from common/parseduration.go. randInt, shuffle and tmplCurrentTime are
 // built for a run from its random source and clock (see runfuncs.go), and shuffle doesn't
 // reseed from the clock.
@@ -17,6 +17,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/lbds137/shamash/tools/emulator/internal/discordgo"
 )
 
 // dictionary creates a map[string]interface{} from the given parameters by
@@ -159,6 +161,43 @@ func CreateSlice(values ...interface{}) (Slice, error) {
 	slice := make([]interface{}, len(values))
 	copy(slice, values)
 	return Slice(slice), nil
+}
+
+func CreateEmbed(values ...interface{}) (*discordgo.MessageEmbed, error) {
+	if len(values) < 1 {
+		return &discordgo.MessageEmbed{}, nil
+	}
+
+	var m map[string]interface{}
+	switch t := values[0].(type) {
+	case SDict:
+		m = t
+	case *SDict:
+		m = *t
+	case map[string]interface{}:
+		m = t
+	case *discordgo.MessageEmbed:
+		return t, nil
+	default:
+		dict, err := StringKeyDictionary(values...)
+		if err != nil {
+			return nil, err
+		}
+		m = dict
+	}
+
+	encoded, err := json.Marshal(m)
+	if err != nil {
+		return nil, err
+	}
+
+	var embed *discordgo.MessageEmbed
+	err = json.Unmarshal(encoded, &embed)
+	if err != nil {
+		return nil, err
+	}
+
+	return embed, nil
 }
 
 // indirect is taken from 'text/template/exec.go'

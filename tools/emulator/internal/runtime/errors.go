@@ -7,7 +7,9 @@ import (
 
 // Execution limit errors, worded as YAGPDB words them (common/templates/context_funcs.go).
 var (
-	ErrTooManyCalls    = errors.New("too many calls to this function")
+	ErrTooManyCalls = errors.New("too many calls to this function")
+	// ErrFuncOnCooldown is YAGPDB's error for a function still on its cooldown.
+	ErrFuncOnCooldown  = errors.New("function is on cooldown")
 	ErrTooManyAPICalls = errors.New("too many potential Discord API calls")
 )
 

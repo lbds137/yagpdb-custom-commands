@@ -85,7 +85,7 @@ type InteractionResponse struct {
 	ChannelID int64
 	MessageID int64 // the message sent or edited
 	Content   string
-	Embeds    []interface{}
+	Embeds    []*types.MessageEmbed
 	// Components are the message's action rows; nil when the response didn't set them
 	Components []types.TopLevelComponent
 	// A modal's (Kind ResponseModal, which has no message): its title, its custom ID and
@@ -449,7 +449,8 @@ func (e *Engine) sendResponse(fn string, filterSpecialMentions, returnID bool,
 // SentMessage in the run's channel (an ephemeral one isn't in the channel's messages,
 // since Discord's channel endpoints don't return it), and the InteractionResponse.
 func (ctx *ExecutionContext) recordInteractionMessage(kind string, ephemeral bool, content string,
-	embeds []interface{}, components []types.TopLevelComponent, pings Pings) int64 {
+	embeds []*types.MessageEmbed, components []types.TopLevelComponent, pings Pings) int64 {
+	embeds = sentEmbeds(embeds)
 	id := ctx.RecordSentMessage(ctx.ChannelID, content, embeds, components, pings)
 	if ephemeral {
 		ctx.SentMessages[len(ctx.SentMessages)-1].Ephemeral = true
@@ -585,7 +586,7 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 		// under Update Message Response the original IS the clicked message
 		clicked = true
 		content, embeds, components = overlayEdit(change, in.Message.Content,
-			types.EmbedMaps(in.Message.Embeds), in.Message.Components)
+			in.Message.Embeds, in.Message.Components)
 	} else if !in.RespondedTo || e.ctx.deferralFailed() {
 		// never answered, or by a deferral that never reached Discord (INF, as sendResponse)
 		refusal = "the interaction has no response to edit"
@@ -609,19 +610,18 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 	if refused, err := e.ctx.checkComponents(fn, components); refused {
 		return "", err
 	}
+	embeds = sentEmbeds(embeds)
 	var target *types.CtxMessage
 	if clicked {
 		target = e.ctx.editComponentMessage(content, embeds, components)
 	} else {
 		if known := e.ctx.knownMessage(e.ctx.ChannelID, id); known != nil {
 			// a public one is in the channel, where getMessage reads it
-			known.Content, known.Embeds, known.Components = content, types.EmbedStructs(embeds), components
+			known.Content, known.Embeds, known.Components = content, embeds, components
 			known.EditedTimestamp = types.NewTimestamp(e.ctx.Now())
 		}
-		// The author isn't known. The zero user stands in for it: a nil one would panic on
-		// .Author.ID when the message is read later
 		target = &types.CtxMessage{ID: id, ChannelID: e.ctx.ChannelID, Content: content,
-			Author: &types.DiscordUser{}, Embeds: types.EmbedStructs(embeds), Components: components}
+			Embeds: embeds, Components: components}
 	}
 	e.ctx.recordInteractionEdit(kind, ephemeral, target)
 	rememberInteractionMessage(in, resolved, types.InteractionMessageState{MessageID: target.ID,
@@ -786,7 +786,7 @@ func (e *Engine) getResponse(interactionToken, msgID interface{}) (*types.CtxMes
 // there is one (so its timestamps are getMessage's), else one built from the state at the
 // run's clock. Its content, embeds and components are the state's. The result is a fresh copy.
 // An ephemeral message is in no channel, so it's built from the state.
-func (e *Engine) responseMessage(id int64, content string, embeds []interface{},
+func (e *Engine) responseMessage(id int64, content string, embeds []*types.MessageEmbed,
 	components []types.TopLevelComponent) *types.CtxMessage {
 	msg := types.CtxMessage{ID: id, ChannelID: e.ctx.ChannelID, GuildID: e.ctx.GuildID,
 		Author: botUser, Timestamp: types.NewTimestamp(e.ctx.Now())}
@@ -794,7 +794,7 @@ func (e *Engine) responseMessage(id int64, content string, embeds []interface{},
 		msg = *known
 	}
 	msg.Content = content
-	msg.Embeds = types.EmbedStructs(embeds)
+	msg.Embeds = embeds
 	msg.Components = components
 	return copyMessage(&msg)
 }
@@ -855,7 +855,7 @@ func rememberInteractionMessage(in *types.CustomCommandInteraction, original boo
 // and nil embeds or components leave the message's, as the wire leaves them out. Not
 // editMessage's rule (engine.go): a MessageEdit always sends its content, so "" clears it.
 func overlayEdit(change *types.MessageSend, content string,
-	embeds []interface{}, components []types.TopLevelComponent) (string, []interface{}, []types.TopLevelComponent) {
+	embeds []*types.MessageEmbed, components []types.TopLevelComponent) (string, []*types.MessageEmbed, []types.TopLevelComponent) {
 	if change.Content != "" {
 		content = change.Content
 	}
@@ -870,8 +870,9 @@ func overlayEdit(change *types.MessageSend, content string,
 
 // editComponentMessage edits the interaction's message in place, as editMessage edits
 // one: the channel's copy (which getMessage reads) and the interaction's own.
-func (ctx *ExecutionContext) editComponentMessage(content string, embeds []interface{},
+func (ctx *ExecutionContext) editComponentMessage(content string, embeds []*types.MessageEmbed,
 	components []types.TopLevelComponent) *types.CtxMessage {
+	embeds = sentEmbeds(embeds)
 	own := ctx.Interaction.Message
 	targets := []*types.CtxMessage{own}
 	if known := ctx.knownMessage(own.ChannelID, own.ID); known != nil && known != own {
@@ -879,7 +880,7 @@ func (ctx *ExecutionContext) editComponentMessage(content string, embeds []inter
 	}
 	edited := types.NewTimestamp(ctx.Now())
 	for _, target := range targets {
-		target.Content, target.Embeds = content, types.EmbedStructs(embeds)
+		target.Content, target.Embeds = content, embeds
 		target.Components = components
 		target.EditedTimestamp = edited
 	}
@@ -890,7 +891,7 @@ func (ctx *ExecutionContext) editComponentMessage(content string, embeds []inter
 // EditedMessage, and the InteractionResponse.
 func (ctx *ExecutionContext) recordInteractionEdit(kind string, ephemeral bool,
 	target *types.CtxMessage) {
-	embeds := types.EmbedMaps(target.Embeds)
+	embeds := target.Embeds
 	ctx.EditedMessages = append(ctx.EditedMessages, SentMessage{ID: target.ID,
 		ChannelID: target.ChannelID, Content: target.Content, Embeds: embeds,
 		Components: target.Components, Ephemeral: ephemeral})
@@ -941,11 +942,11 @@ func (ctx *ExecutionContext) respondWithOutput(out string) {
 		// EditOriginalInteractionResponse with WebhookParams (omitempty): the content
 		// changes, the message's embeds and components stay
 		in.Deferred = false
-		target := ctx.editComponentMessage(out, types.EmbedMaps(in.Message.Embeds),
+		target := ctx.editComponentMessage(out, in.Message.Embeds,
 			in.Message.Components)
 		ctx.recordInteractionEdit(ResponseDeferredEdit, false, target)
 		rememberInteractionMessage(in, true, types.InteractionMessageState{MessageID: target.ID,
-			Content: out, Embeds: types.EmbedMaps(target.Embeds), Components: target.Components})
+			Content: out, Embeds: target.Embeds, Components: target.Components})
 		ctx.recordResponseSentEphemeral(target.ID, false)
 	case in.Deferred:
 		// The deferral fixed the message's visibility: an Ephemeral deferral stays

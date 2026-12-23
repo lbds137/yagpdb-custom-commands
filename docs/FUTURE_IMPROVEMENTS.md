@@ -563,11 +563,6 @@ gets a failing test first.
 - Left as is (2026-09-25): a test whose name starts with a newline can't be
   snapshotted. The name is a YAML map key, which yaml.v3 can't write for such text; the
   write is refused with an error, so nothing is corrupted. Promote if a test needs it.
-- `cembed` returns the emulator's map (JSON keys: "title", "author"), where YAGPDB's
-  returns a *discordgo.MessageEmbed, so `(cembed "title" "x").Title` reads nothing here.
-  A message read back holds discordgo-shaped embeds already (types.MessageEmbed). No
-  command reads `(cembed ...).Field` directly (git grep; a cembed kept in a variable and
-  read later wasn't traced); promote when a command reads one.
 - `sendDM` doesn't model a complexMessage's sticker or forward (nor YAGPDB's permission
   check on the forwarded channel). Promote when a command DMs one.
 - Ruled out (2026-09-25): YAGPDB's `LimitWriter` drops leading whitespace bytes, and
@@ -583,10 +578,11 @@ gets a failing test first.
   modelled: a parse error, execAdmin's "Failed fetching member", a guild cooldown, nor
   the text or error YAGPDB returns ("Unknown command", "Error: ...") unless a test
   declares it.
-- Values holding a message, a `cembed` or a channel serialize as the emulator's types, so
-  their size differs from YAGPDB's (users, members, roles and emoji match). A value
-  whose overflow past 100000 bytes is only whitespace is stored whole; YAGPDB stores it
-  cut off, so reading it back fails. Deferred (2026-09-25): none of the 26 dbSet calls in
+- Values holding a message or a channel serialize as the emulator's types, so their size
+  differs from YAGPDB's (users, members, roles, emoji and embeds match). The size is what
+  matches: a stored embed is read back as the embed itself, where YAGPDB gives a map of its
+  fields. A value whose overflow past 100000 bytes is only whitespace is stored whole;
+  YAGPDB stores it cut off, so reading it back fails. Deferred (2026-09-25): none of the 26 dbSet calls in
   everyone/ and staff/ stores a Discord object, and the largest stored dict comes
   from a 7.4 KB source. Promote when a command stores a Discord object or a value nears
   100000 bytes; the fix is storing the msgpack bytes and decoding them with a copy of
@@ -630,8 +626,8 @@ gets a failing test first.
   milliseconds (sleep moves it on). The database's entry times follow the calling run's
   clock, so a sleep inside an execCC child doesn't move them, and a setup template's sleeps
   aren't carried into the test (its entries can look newer than the test's clock).
-- Users, members, roles, emoji, reactions and timestamps are copies of discordgo's types
-  (internal/discordgo, internal/dstate) and print its names; messages, embeds, components,
+- Users, members, roles, emoji, reactions, embeds and timestamps are copies of discordgo's
+  types (internal/discordgo, internal/dstate) and print its names; messages, components,
   channels, the guild and interactions still print the emulator's (`*types.CtxMessage`).
   No command compares those names (the `%T` comparisons in commands/ are against
   `*templates.SDict`, `map[string]interface {}` and `string`). A role's `.Colors` is nil

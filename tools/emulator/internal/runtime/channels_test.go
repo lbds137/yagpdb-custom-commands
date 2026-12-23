@@ -541,6 +541,25 @@ func TestGetThreadNothingDeclared(t *testing.T) {
 	}
 }
 
+// A thread the run created itself isn't a declared channel, so an undeclared thread ID is
+// still assumed to exist, with the warning
+func TestGetThreadAfterCreateThreadNothingDeclared(t *testing.T) {
+	ctx := newCtx(true, true)
+	out, err := run(t, ctx, `{{$x := createThread nil 0 "t"}}{{(getThread 999).ID}}`)
+	if err != nil || out != "999" {
+		t.Errorf("got %q, %v; want %q", out, err, "999")
+	}
+	warned := false
+	for _, d := range ctx.Diagnostics {
+		if strings.Contains(d.Message, "thread 999 is assumed to exist") {
+			warned = true
+		}
+	}
+	if !warned {
+		t.Errorf("want the assumed-to-exist warning, got %+v", ctx.Diagnostics)
+	}
+}
+
 // getThread counts against the API-call limit as getChannelOrThread does (limitAPI, 100)
 func TestGetThreadCountsAsAnAPICall(t *testing.T) {
 	ctx := threadServer(42)

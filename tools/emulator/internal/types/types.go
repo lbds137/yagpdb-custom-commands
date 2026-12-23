@@ -2,7 +2,6 @@
 package types
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"reflect"
@@ -463,6 +462,31 @@ type CtxReaction = discordgo.MessageReaction
 // CtxEmoji is discordgo's Emoji, with its MessageFormat and APIName methods.
 type CtxEmoji = discordgo.Emoji
 
+// MessageEmbed is discordgo's MessageEmbed: the embed cembed builds, the one a message read
+// back holds, and the one a send takes. Its parts are discordgo's too.
+type MessageEmbed = discordgo.MessageEmbed
+
+// MessageEmbedFooter is discordgo's MessageEmbedFooter, a part of MessageEmbed.
+type MessageEmbedFooter = discordgo.MessageEmbedFooter
+
+// MessageEmbedImage is discordgo's MessageEmbedImage, a part of MessageEmbed.
+type MessageEmbedImage = discordgo.MessageEmbedImage
+
+// MessageEmbedThumbnail is discordgo's MessageEmbedThumbnail, a part of MessageEmbed.
+type MessageEmbedThumbnail = discordgo.MessageEmbedThumbnail
+
+// MessageEmbedVideo is discordgo's MessageEmbedVideo, a part of MessageEmbed.
+type MessageEmbedVideo = discordgo.MessageEmbedVideo
+
+// MessageEmbedProvider is discordgo's MessageEmbedProvider, a part of MessageEmbed.
+type MessageEmbedProvider = discordgo.MessageEmbedProvider
+
+// MessageEmbedAuthor is discordgo's MessageEmbedAuthor, a part of MessageEmbed.
+type MessageEmbedAuthor = discordgo.MessageEmbedAuthor
+
+// MessageEmbedField is discordgo's MessageEmbedField, a part of MessageEmbed.
+type MessageEmbedField = discordgo.MessageEmbedField
+
 // MessageSend stands in for the *discordgo.MessageSend that YAGPDB's complexMessage and
 // complexMessageEdit build (both are CreateComplexMessage, context.go:113-114), and that
 // its send and edit functions make of any message input (parseMessageInput).
@@ -470,7 +494,7 @@ type MessageSend struct {
 	Content string
 	// Embeds are each as cembed built it. Nil and empty differ for an edit, as in
 	// discordgo's MessageEdit: nil leaves the message's embeds alone, empty clears them.
-	Embeds   []interface{}
+	Embeds   []*MessageEmbed
 	File     string // attached file contents, if any
 	Filename string // with YAGPDB's forced .txt extension
 	HasFile  bool
@@ -501,136 +525,4 @@ type AllowedMentions struct {
 	Users       []int64
 	Roles       []int64
 	RepliedUser bool
-}
-
-// Embed is what cembed builds: the dict after YAGPDB's conversion to a Discord embed
-// (CreateEmbed marshals it to JSON and decodes it into discordgo.MessageEmbed). Unknown
-// keys are dropped and wrong value types are errors, as in production.
-type Embed map[string]interface{}
-
-// BuildEmbed converts a dict to an Embed the way YAGPDB's CreateEmbed does.
-func BuildEmbed(m map[string]interface{}) (Embed, error) {
-	encoded, err := json.Marshal(m)
-	if err != nil {
-		return nil, err
-	}
-	var embed MessageEmbed
-	if err := json.Unmarshal(encoded, &embed); err != nil {
-		return nil, err
-	}
-	normalized, _ := json.Marshal(embed)
-	var out Embed
-	if err := json.Unmarshal(normalized, &out); err != nil {
-		return nil, err
-	}
-	if out == nil {
-		out = Embed{}
-	}
-	return out, nil
-}
-
-// MessageEmbed is discordgo.MessageEmbed (lib/discordgo/message.go): the embeds of a
-// message read back (getMessage, .Message) are these, so templates use its field names
-// (.Title, .Author.Name, .Fields). BuildEmbed decodes through it too.
-type MessageEmbed struct {
-	URL         string                 `json:"url,omitempty"`
-	Type        string                 `json:"type,omitempty"`
-	Title       string                 `json:"title,omitempty"`
-	Description string                 `json:"description,omitempty"`
-	Timestamp   string                 `json:"timestamp,omitempty"`
-	Color       int                    `json:"color,omitempty"`
-	Footer      *MessageEmbedFooter    `json:"footer,omitempty"`
-	Image       *MessageEmbedImage     `json:"image,omitempty"`
-	Thumbnail   *MessageEmbedThumbnail `json:"thumbnail,omitempty"`
-	Video       *MessageEmbedVideo     `json:"video,omitempty"`
-	Provider    *MessageEmbedProvider  `json:"provider,omitempty"`
-	Author      *MessageEmbedAuthor    `json:"author,omitempty"`
-	Fields      []*MessageEmbedField   `json:"fields,omitempty"`
-}
-
-type MessageEmbedFooter struct {
-	Text         string `json:"text,omitempty"`
-	IconURL      string `json:"icon_url,omitempty"`
-	ProxyIconURL string `json:"proxy_icon_url,omitempty"`
-}
-
-type MessageEmbedImage struct {
-	URL      string `json:"url,omitempty"`
-	ProxyURL string `json:"proxy_url,omitempty"`
-	Width    int    `json:"width,omitempty"`
-	Height   int    `json:"height,omitempty"`
-}
-
-type MessageEmbedThumbnail struct {
-	URL      string `json:"url,omitempty"`
-	ProxyURL string `json:"proxy_url,omitempty"`
-	Width    int    `json:"width,omitempty"`
-	Height   int    `json:"height,omitempty"`
-}
-
-type MessageEmbedVideo struct {
-	URL      string `json:"url,omitempty"`
-	ProxyURL string `json:"proxy_url,omitempty"`
-	Width    int    `json:"width,omitempty"`
-	Height   int    `json:"height,omitempty"`
-}
-
-type MessageEmbedProvider struct {
-	URL  string `json:"url,omitempty"`
-	Name string `json:"name,omitempty"`
-}
-
-type MessageEmbedAuthor struct {
-	URL          string `json:"url,omitempty"`
-	Name         string `json:"name,omitempty"`
-	IconURL      string `json:"icon_url,omitempty"`
-	ProxyIconURL string `json:"proxy_icon_url,omitempty"`
-}
-
-type MessageEmbedField struct {
-	Name   string `json:"name,omitempty"`
-	Value  string `json:"value,omitempty"`
-	Inline bool   `json:"inline,omitempty"`
-}
-
-// These conversions are functions, not methods: a template sees an embed's methods, and
-// discordgo.MessageEmbed has none.
-
-// EmbedStruct is the embed as a message holds it (see MessageEmbed).
-func EmbedStruct(e Embed) *MessageEmbed {
-	var out MessageEmbed
-	if data, err := json.Marshal(e); err == nil {
-		json.Unmarshal(data, &out) // e came from BuildEmbed, so it has MessageEmbed's shape
-	}
-	return &out
-}
-
-// EmbedMap is the embed as cembed builds it (see Embed).
-func EmbedMap(m *MessageEmbed) Embed {
-	out := Embed{}
-	if data, err := json.Marshal(m); err == nil {
-		json.Unmarshal(data, &out)
-	}
-	return out
-}
-
-// EmbedStructs is a message's embeds from what cembed built (Embed values). Empty ones
-// are dropped, as discordgo drops them before sending (ValidateComplexMessageEmbeds).
-func EmbedStructs(embeds []interface{}) []*MessageEmbed {
-	var out []*MessageEmbed
-	for _, x := range embeds {
-		if e, ok := x.(Embed); ok && len(e) > 0 {
-			out = append(out, EmbedStruct(e))
-		}
-	}
-	return out
-}
-
-// EmbedMaps is the reverse of EmbedStructs.
-func EmbedMaps(embeds []*MessageEmbed) []interface{} {
-	var out []interface{}
-	for _, m := range embeds {
-		out = append(out, EmbedMap(m))
-	}
-	return out
 }

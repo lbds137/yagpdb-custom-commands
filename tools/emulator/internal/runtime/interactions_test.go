@@ -423,7 +423,7 @@ func TestEditResponseEditsAFollowupById(t *testing.T) {
 		t.Fatal(err)
 	}
 	job := &types.MessageSend{Content: "Queued", Ephemeral: true,
-		Embeds: []interface{}{types.Embed{"title": "Job"}}}
+		Embeds: []*types.MessageEmbed{{Title: "Job"}}}
 	followupID, err := e.sendResponse("sendResponseRetID", true, true, nil, job)
 	if err != nil {
 		t.Fatal(err)

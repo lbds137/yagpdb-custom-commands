@@ -15,8 +15,8 @@ import (
 
 // StandardFuncs returns YAGPDB's standard template functions that don't need Discord,
 // keyed and wired exactly as in StandardFuncMap (common/templates/context.go, yagpdb
-// 0cf2ec5). The emulator adds its own mocks for the Discord-dependent ones (cembed,
-// complexMessage, ...) and for context functions.
+// 0cf2ec5). The emulator adds its own mocks for the Discord-dependent ones (complexMessage,
+// ...) and for context functions.
 //
 // Not included, because they need Discord data: componentBuilder and the other component
 // builders, and roleAbove (the emulator's roles are its own type).

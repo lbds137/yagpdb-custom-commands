@@ -119,7 +119,7 @@ func TestComplexMessageSplitsContentAndEmbed(t *testing.T) {
 	if len(m.Embeds) != 1 {
 		t.Fatalf("embeds = %#v", m.Embeds)
 	}
-	if e, ok := m.Embeds[0].(types.Embed); !ok || e["title"] != "T" {
+	if m.Embeds[0].Title != "T" {
 		t.Errorf("embed = %#v", m.Embeds[0])
 	}
 	if len(ctx.FileUploads) != 1 || ctx.FileUploads[0].Filename != "log.txt" || ctx.FileUploads[0].Content != "data" {
@@ -137,10 +137,10 @@ func TestSendingTwoEmbedsRecordsBoth(t *testing.T) {
 	if len(embeds) != 2 {
 		t.Fatalf("embeds = %#v", embeds)
 	}
-	if e, ok := embeds[0].(types.Embed); !ok || e["title"] != "T1" {
+	if embeds[0].Title != "T1" {
 		t.Errorf("embeds[0] = %#v", embeds[0])
 	}
-	if e, ok := embeds[1].(types.Embed); !ok || e["title"] != "T2" {
+	if embeds[1].Title != "T2" {
 		t.Errorf("embeds[1] = %#v", embeds[1])
 	}
 }
@@ -159,10 +159,10 @@ func TestEditingToTwoEmbedsRecordsBoth(t *testing.T) {
 	if len(embeds) != 2 {
 		t.Fatalf("embeds = %#v", embeds)
 	}
-	if e, ok := embeds[0].(types.Embed); !ok || e["title"] != "T1" {
+	if embeds[0].Title != "T1" {
 		t.Errorf("embeds[0] = %#v", embeds[0])
 	}
-	if e, ok := embeds[1].(types.Embed); !ok || e["title"] != "T2" {
+	if embeds[1].Title != "T2" {
 		t.Errorf("embeds[1] = %#v", embeds[1])
 	}
 }
@@ -237,7 +237,7 @@ func TestEmbedIsACopyOfTheDict(t *testing.T) {
 	if _, err := run(t, ctx, `{{$e := sdict "title" "first"}}{{sendMessage nil (cembed $e)}}{{$e.Set "title" "second"}}{{sendMessage nil (cembed $e)}}`); err != nil {
 		t.Fatal(err)
 	}
-	if got := ctx.SentMessages[0].Embeds[0].(types.Embed)["title"]; got != "first" {
+	if got := ctx.SentMessages[0].Embeds[0].Title; got != "first" {
 		t.Errorf("the first message changed with the dict: %v", got)
 	}
 }

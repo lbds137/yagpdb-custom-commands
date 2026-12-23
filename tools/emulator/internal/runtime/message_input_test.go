@@ -135,7 +135,7 @@ func TestRepeatedEmbedKeyReplaces(t *testing.T) {
 		t.Fatal(err)
 	}
 	embeds := ctx.SentMessages[0].Embeds
-	title := func(i int) interface{} { return embeds[i].(types.Embed)["title"] }
+	title := func(i int) string { return embeds[i].Title }
 	if len(embeds) != 2 || title(0) != "B" || title(1) != "C" {
 		t.Errorf("embeds = %#v", embeds)
 	}
@@ -144,14 +144,14 @@ func TestRepeatedEmbedKeyReplaces(t *testing.T) {
 // parseMessageInput drops nil embeds, unless the message is a Components V2 one
 func TestParseMessageInputDropsNilEmbeds(t *testing.T) {
 	msg := parseMessageInput([]*types.MessageEmbed{nil, {Title: "x"}})
-	if len(msg.Embeds) != 1 || msg.Embeds[0].(types.Embed)["title"] != "x" {
+	if len(msg.Embeds) != 1 || msg.Embeds[0].Title != "x" {
 		t.Errorf("slice: embeds = %#v", msg.Embeds)
 	}
 	// every embed dropped leaves nil (an edit then keeps the message's embeds)
 	if msg := parseMessageInput((*types.MessageEmbed)(nil)); msg.Embeds != nil {
 		t.Errorf("nil embed: embeds = %#v", msg.Embeds)
 	}
-	v2 := parseMessageInput(&types.MessageSend{ComponentsV2: true, Embeds: []interface{}{nil}})
+	v2 := parseMessageInput(&types.MessageSend{ComponentsV2: true, Embeds: []*types.MessageEmbed{nil}})
 	if len(v2.Embeds) != 1 {
 		t.Errorf("components v2: embeds = %#v", v2.Embeds)
 	}

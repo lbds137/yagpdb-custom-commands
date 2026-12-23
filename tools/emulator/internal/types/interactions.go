@@ -238,7 +238,7 @@ type InteractionMessageState struct {
 	Original   bool
 	Ephemeral  bool
 	Content    string
-	Embeds     []interface{}
+	Embeds     []*MessageEmbed
 	Components []TopLevelComponent
 	// Deleted is set once a deleteInteractionResponse with delay 0 removed the message:
 	// it's gone for the rest of the interaction

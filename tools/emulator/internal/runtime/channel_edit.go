@@ -15,9 +15,6 @@ import (
 // the emulator's record (ctx.ChannelEdits) plus its refusals: a name over 100 runes, and a
 // topic over 1024 (4096 in a forum or media channel).
 
-// ErrFuncOnCooldown is YAGPDB's error for a function still on its cooldown.
-var ErrFuncOnCooldown = errors.New("function is on cooldown")
-
 // Discord's limits on a channel's name and topic, counted in runes
 // (discord.com/developers/docs/resources/channel#modify-channel).
 const (
