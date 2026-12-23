@@ -1,10 +1,10 @@
 ---
 id: TASK-5
 title: 'Emulator: files_contains assertion for uploaded files'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-19T21:55:00Z'
-updated_date: '2026-12-23T00:58:00Z'
+updated_date: '2026-12-23T02:13:00Z'
 labels:
   - emulator
   - tests
@@ -24,3 +24,9 @@ ordinal: 5000
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-22: Lila picked the emulator gaps (AskUserQuestion). Batch 1, design in .claude/dispatch/emulator-gaps-batch-1.md.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped in PR #77 (0b9f325), merged 2026-12-22. A YAML test's files: list asserts each uploaded file's channel, name and content, in order. Used by the channel_activity CSV and /db export tests; documented in the yagpdb-emulator skill.
+<!-- SECTION:FINAL_SUMMARY:END -->
