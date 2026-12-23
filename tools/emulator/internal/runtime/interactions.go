@@ -575,10 +575,7 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 	var refusal string // the detail when a delay-0 delete removed the target
 	if prev != nil && prev.Deleted {
 		// a delete with delay 0 removed it (deleteInteractionResponse): nothing to edit
-		unknown = "response"
-		if !resolved {
-			unknown = fmt.Sprintf("followup %d", id)
-		}
+		unknown = "deleted" // any non-empty value: refusal is the detail
 		refusal = deletedDetail(resolved, id, "edit")
 	} else if prev != nil {
 		// the message as the latest edit left it, whichever run sent it

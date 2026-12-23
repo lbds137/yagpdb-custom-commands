@@ -120,8 +120,9 @@ type ExecutionContext struct {
 	// Messages that exist, for getMessage; Members, if set, are the only users in the server
 	Messages []types.CtxMessage
 	sentIDs  *int64 // see sentMessageIDs
-	// createdThreads counts the threads createForumPost created this run (nextThreadID)
-	createdThreads int
+	// createdThreads counts the threads the run created, createForumPost's and createThread's
+	// (nextThreadID); shared with execCC children, as sentIDs is, so no two get one ID
+	createdThreads *int64 // see createdThreadCount
 	Members        []int64
 	// MemberRoles are other members' roles; the triggering user's are UserRoles
 	MemberRoles map[int64][]int64
@@ -618,8 +619,18 @@ const firstThreadID = 1_200_000_000_000_000_000
 // nextThreadID is the deterministic ID of the next thread createForumPost or
 // createThread creates, so a test can name the channel a post's first message landed in.
 func (ctx *ExecutionContext) nextThreadID() int64 {
-	ctx.createdThreads++
-	return firstThreadID + int64(ctx.createdThreads-1)
+	n := ctx.createdThreadCount()
+	*n++
+	return firstThreadID + *n - 1
+}
+
+// createdThreadCount is the count of threads created so far, shared with execCC children so
+// a thread the child creates takes the next ID rather than one its caller already gave out.
+func (ctx *ExecutionContext) createdThreadCount() *int64 {
+	if ctx.createdThreads == nil {
+		ctx.createdThreads = new(int64)
+	}
+	return ctx.createdThreads
 }
 
 // sentMessageIDs is the count of messages sent so far, shared with execCC children so every

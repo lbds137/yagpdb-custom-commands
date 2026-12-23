@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -85,7 +87,7 @@ func (e *Engine) BuildFuncMap() template.FuncMap {
 		"sendMessageNoEscapeRetID":  e.sendMessageNoEscapeRetID,
 		"sendDM":                    e.sendDM,
 		"editMessage":               e.editMessage,
-		"editMessageNoEscape":       e.editMessage,
+		"editMessageNoEscape":       e.editMessageNoEscape,
 		"getMessage":                e.getMessage,
 		"deleteMessage":             e.deleteMessage,
 		"pinMessage":                e.pinMessage,
@@ -467,6 +469,18 @@ func (e *Engine) sendDM(msg interface{}) (string, error) {
 // text. Embeds and components are sent only when non-nil (MessageEdit.MarshalJSON), so
 // nil keeps them; an empty "components" slice clears the message's buttons and menus.
 func (e *Engine) editMessage(channel, msgID, msg interface{}) (string, error) {
+	return e.editMessageAs("editMessage", channel, msgID, msg)
+}
+
+// editMessageNoEscape is editMessage: YAGPDB builds both from tmplEditMessage, and they differ
+// only in allowed mentions, which an edit doesn't record here.
+func (e *Engine) editMessageNoEscape(channel, msgID, msg interface{}) (string, error) {
+	return e.editMessageAs("editMessageNoEscape", channel, msgID, msg)
+}
+
+// editMessageAs is the edit both names share; fn is the template function's name, which its
+// refusals name.
+func (e *Engine) editMessageAs(fn string, channel, msgID, msg interface{}) (string, error) {
 	channelID := e.channelArg(channel) // ChannelArgNoDM
 	if channelID == 0 {
 		return "", errors.New("unknown channel")
@@ -478,10 +492,10 @@ func (e *Engine) editMessage(channel, msgID, msg interface{}) (string, error) {
 	target := e.ctx.knownMessage(channelID, id)
 	switch {
 	case target == nil:
-		return "", e.ctx.discordRefuses("editMessage", errUnknownMessage,
+		return "", e.ctx.discordRefuses(fn, errUnknownMessage,
 			fmt.Sprintf("no message %d in channel %d", id, channelID))
 	case target.Author.ID != botUser.ID:
-		return "", e.ctx.discordRefuses("editMessage", errEditOthers,
+		return "", e.ctx.discordRefuses(fn, errEditOthers,
 			fmt.Sprintf("message %d is by user %d", id, target.Author.ID))
 	}
 
@@ -494,10 +508,10 @@ func (e *Engine) editMessage(channel, msgID, msg interface{}) (string, error) {
 		components = change.Components
 	}
 	notEmpty := change.HasOther || len(components) > 0
-	if ok, err := e.ctx.checkSend("editMessage", content, embeds, notEmpty, false); !ok {
+	if ok, err := e.ctx.checkSend(fn, content, embeds, notEmpty, false); !ok {
 		return "", err
 	}
-	if refused, err := e.ctx.checkComponents("editMessage", components); refused {
+	if refused, err := e.ctx.checkComponents(fn, components); refused {
 		return "", err
 	}
 	target.Content, target.Embeds = content, types.EmbedStructs(embeds)
@@ -1012,6 +1026,100 @@ func (e *Engine) findCC(fn string, ccID int64) (path string, source []byte, mapp
 	return path, source, true, nil
 }
 
+// childContext is the context of an execCC child that ctx runs: the same server, as YAGPDB's
+// child gets its caller's guild set (tmplextensions.go:235). The child's own are its command,
+// its channel, its limits and the trigger data it was given; the rest is the caller's, and
+// where the child could change what its caller sees, a copy. TestChildContextCoversEveryField
+// makes a new field decide which it is.
+func (ctx *ExecutionContext) childContext(commandID, channelID int64, data interface{}) *ExecutionContext {
+	// A forum post the child makes must show to the caller, so they share one map
+	if ctx.forumPosts == nil {
+		ctx.forumPosts = map[int64]bool{}
+	}
+	childCtx := &ExecutionContext{
+		GuildID:            ctx.GuildID,
+		GuildName:          ctx.GuildName,
+		GuildIcon:          ctx.GuildIcon,
+		OwnerID:            ctx.OwnerID,
+		PinsFull:           ctx.PinsFull,
+		forumPosts:         ctx.forumPosts,
+		Prefix:             ctx.Prefix,
+		ChannelID:          channelID,
+		ChannelName:        ctx.channelName(channelID),
+		UserID:             ctx.UserID,
+		Username:           ctx.Username,
+		Discriminator:      ctx.Discriminator,
+		UserRoles:          ctx.UserRoles,
+		MessageContent:     ctx.MessageContent,
+		ExecData:           data,
+		IsPremium:          ctx.IsPremium,
+		Strict:             ctx.Strict,
+		DB:                 ctx.DB, // Share database
+		Schema:             ctx.Schema,
+		Counters:           make(map[string]int), // execCC starts a new run with its own limits
+		StartTime:          ctx.StartTime,
+		Clock:              ctx.Clock,
+		Random:             ctx.Random,
+		timeSlept:          ctx.timeSlept, // the caller's sleeps have passed
+		AvailableRoles:     ctx.AvailableRoles,
+		Channels:           ctx.Channels,
+		ChannelOrder:       ctx.ChannelOrder,
+		ChannelsCannotSend: ctx.ChannelsCannotSend,
+		ChannelOverwrites:  ctx.ChannelOverwrites,
+		// Copies, so a thread the child creates is the child's alone: YAGPDB's creating a
+		// thread copies the set before adding to it (addThreadToGuildSet). A nil map becomes
+		// an empty one, because creating a thread writes to it.
+		ChannelDetails:           copiedMap(ctx.ChannelDetails),
+		Threads:                  copiedMap(ctx.Threads),
+		ThreadOrder:              slices.Clone(ctx.ThreadOrder),
+		BotCannotMentionEveryone: ctx.BotCannotMentionEveryone,
+		CommandIDMap:             ctx.CommandIDMap,
+		CommandStatus:            ctx.CommandStatus,
+		CCID:                     commandID,
+		ExecCCDepth:              ctx.ExecCCDepth + 1,
+		MaxExecCCDepth:           ctx.MaxExecCCDepth,
+		TemplateBaseDir:          ctx.TemplateBaseDir,
+		TemplateRoot:             ctx.TemplateRoot,
+		// named as the test's command_map wrote it, not the remapped path actually read
+		SourceName: DisplayPath(ctx.TemplateBaseDir, ctx.CommandIDMap[commandID]),
+		// The same server; a copy, since YAGPDB runs the child in a goroutine alongside the
+		// caller (the emulator runs it inline, so messages are in call order)
+		Messages: append([]types.CtxMessage(nil), ctx.Messages...),
+		// Shared, as the message count is: the child's IDs go on from its caller's
+		sentIDs:         ctx.sentMessageIDs(),
+		createdThreads:  ctx.createdThreadCount(),
+		Members:         ctx.Members,
+		MemberRoles:     ctx.MemberRoles,
+		MemberNicks:     ctx.MemberNicks,
+		MemberJoinedAgo: ctx.MemberJoinedAgo,
+		ExecResponses:   ctx.ExecResponses,
+		ExecErrors:      ctx.ExecErrors,
+		scheduled:       ctx.scheduledRuns(),
+	}
+
+	// YAGPDB passes the caller's message on (tmplextensions.go tmplRunCC: newCtx.Msg)
+	inherited := ctx.triggerMsg()
+	childCtx.InheritedMessage = &inherited
+	childCtx.inheritedFromReaction = ctx.Reaction != nil || ctx.inheritedFromReaction
+	childCtx.NoMember = ctx.NoMember // the child's context has the caller's (nil) member
+	// ... and the same Interaction pointer (tmplextensions.go:240-243), so whichever of
+	// the two responds first takes the interaction's one response and the other's output
+	// is a followup. DIVERGENCE: YAGPDB runs the child in a goroutine (:249), so a caller
+	// that both execCCs and prints races the child for that response; the emulator runs
+	// the child inline, so the child's sendResponse always wins and the caller's output
+	// is always the followup. Commands shouldn't mix the two (docs/FUTURE_IMPROVEMENTS.md).
+	childCtx.Interaction = ctx.Interaction
+	childCtx.deferMode = ctx.deferMode
+	return childCtx
+}
+
+// copiedMap is a copy of m that is never nil, for a map a run writes to without a nil check
+func copiedMap[K comparable, V any](m map[K]V) map[K]V {
+	out := make(map[K]V, len(m))
+	maps.Copy(out, m)
+	return out
+}
+
 // execCC is YAGPDB's tmplRunCC: the command is looked up, then the channel; with a delay
 // the run is scheduled (see schedule.go), otherwise it runs now, at most two levels deep.
 // ccID is an int, as there: the template engine refuses a float or a string.
@@ -1042,73 +1150,7 @@ func (e *Engine) execCC(ccID int, channel, delay interface{}, data interface{}) 
 		return "", nil
 	}
 
-	// Create child context (shares DB and other state)
-	childCtx := &ExecutionContext{
-		GuildID:                  e.ctx.GuildID,
-		GuildName:                e.ctx.GuildName,
-		GuildIcon:                e.ctx.GuildIcon,
-		OwnerID:                  e.ctx.OwnerID,
-		PinsFull:                 e.ctx.PinsFull,
-		forumPosts:               e.ctx.forumPosts,
-		Prefix:                   e.ctx.Prefix,
-		ChannelID:                channelID,
-		ChannelName:              e.ctx.channelName(channelID),
-		UserID:                   e.ctx.UserID,
-		Username:                 e.ctx.Username,
-		Discriminator:            e.ctx.Discriminator,
-		UserRoles:                e.ctx.UserRoles,
-		MessageContent:           e.ctx.MessageContent,
-		ExecData:                 data,
-		IsPremium:                e.ctx.IsPremium,
-		Strict:                   e.ctx.Strict,
-		DB:                       e.ctx.DB, // Share database
-		Schema:                   e.ctx.Schema,
-		Counters:                 make(map[string]int), // execCC starts a new run with its own limits
-		StartTime:                e.ctx.StartTime,
-		Clock:                    e.ctx.Clock,
-		Random:                   e.ctx.Random,
-		timeSlept:                e.ctx.timeSlept, // the caller's sleeps have passed
-		AvailableRoles:           e.ctx.AvailableRoles,
-		Channels:                 e.ctx.Channels,
-		ChannelOrder:             e.ctx.ChannelOrder,
-		ChannelDetails:           e.ctx.ChannelDetails,
-		Threads:                  e.ctx.Threads,
-		ThreadOrder:              e.ctx.ThreadOrder,
-		BotCannotMentionEveryone: e.ctx.BotCannotMentionEveryone,
-		CommandIDMap:             e.ctx.CommandIDMap,
-		CommandStatus:            e.ctx.CommandStatus,
-		CCID:                     commandID,
-		ExecCCDepth:              e.ctx.ExecCCDepth + 1,
-		MaxExecCCDepth:           e.ctx.MaxExecCCDepth,
-		TemplateBaseDir:          e.ctx.TemplateBaseDir,
-		// named as the test's command_map wrote it, not the remapped path actually read
-		SourceName: DisplayPath(e.ctx.TemplateBaseDir, e.ctx.CommandIDMap[commandID]),
-		// The same server; a copy, since YAGPDB runs the child in a goroutine alongside the
-		// caller (the emulator runs it inline, so messages are in call order)
-		Messages:        append([]types.CtxMessage(nil), e.ctx.Messages...),
-		sentIDs:         e.ctx.sentMessageIDs(),
-		Members:         e.ctx.Members,
-		MemberRoles:     e.ctx.MemberRoles,
-		MemberNicks:     e.ctx.MemberNicks,
-		MemberJoinedAgo: e.ctx.MemberJoinedAgo,
-		ExecResponses:   e.ctx.ExecResponses,
-		ExecErrors:      e.ctx.ExecErrors,
-		scheduled:       e.ctx.scheduledRuns(),
-	}
-
-	// YAGPDB passes the caller's message on (tmplextensions.go tmplRunCC: newCtx.Msg)
-	inherited := e.ctx.triggerMsg()
-	childCtx.InheritedMessage = &inherited
-	childCtx.inheritedFromReaction = e.ctx.Reaction != nil || e.ctx.inheritedFromReaction
-	childCtx.NoMember = e.ctx.NoMember // the child's context has the caller's (nil) member
-	// ... and the same Interaction pointer (tmplextensions.go:240-243), so whichever of
-	// the two responds first takes the interaction's one response and the other's output
-	// is a followup. DIVERGENCE: YAGPDB runs the child in a goroutine (:249), so a caller
-	// that both execCCs and prints races the child for that response; the emulator runs
-	// the child inline, so the child's sendResponse always wins and the caller's output
-	// is always the followup. Commands shouldn't mix the two (docs/FUTURE_IMPROVEMENTS.md).
-	childCtx.Interaction = e.ctx.Interaction
-	childCtx.deferMode = e.ctx.deferMode
+	childCtx := e.ctx.childContext(commandID, channelID, data)
 
 	// Execute child template
 	childEngine := NewEngine(childCtx)
