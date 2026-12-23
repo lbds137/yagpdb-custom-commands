@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/lbds137/shamash/tools/emulator/internal/customcommands"
 	"github.com/lbds137/shamash/tools/emulator/internal/funcs"
 	"github.com/lbds137/shamash/tools/emulator/internal/loader"
 	"github.com/lbds137/shamash/tools/emulator/internal/runtime"
@@ -320,9 +321,16 @@ func runCommand(args []string) {
 		entries := db.GetAll()
 		if len(entries) > 0 {
 			fmt.Println("\n=== Database State ===")
-			for _, entry := range entries {
-				valueJSON, _ := json.MarshalIndent(entry.Value, "", "  ")
-				fmt.Printf("User %d, Key '%s': %s\n", entry.UserID, entry.Key, string(valueJSON))
+			for _, row := range entries {
+				var valueText string
+				if entry, err := customcommands.ToLightDBEntry(row); err != nil {
+					// the same text the snapshot records for a row that doesn't decode
+					valueText = fmt.Sprintf("<can't be read back: %v>", err)
+				} else {
+					valueJSON, _ := json.MarshalIndent(entry.Value, "", "  ")
+					valueText = string(valueJSON)
+				}
+				fmt.Printf("User %d, Key '%s': %s\n", row.UserID, row.Key, valueText)
 			}
 		}
 	}

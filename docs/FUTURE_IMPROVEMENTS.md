@@ -578,15 +578,6 @@ gets a failing test first.
   modelled: a parse error, execAdmin's "Failed fetching member", a guild cooldown, nor
   the text or error YAGPDB returns ("Unknown command", "Error: ...") unless a test
   declares it.
-- Values holding a message or a channel serialize as the emulator's types, so their size
-  differs from YAGPDB's (users, members, roles, emoji and embeds match). The size is what
-  matches: a stored embed is read back as the embed itself, where YAGPDB gives a map of its
-  fields. A value whose overflow past 100000 bytes is only whitespace is stored whole;
-  YAGPDB stores it cut off, so reading it back fails. Deferred (2026-09-25): none of the 26 dbSet calls in
-  everyone/ and staff/ stores a Discord object, and the largest stored dict comes
-  from a 7.4 KB source. Promote when a command stores a Discord object or a value nears
-  100000 bytes; the fix is storing the msgpack bytes and decoding them with a copy of
-  YAGPDB's newDecoder, with the emulator's Discord types shaped like discordgo's.
 - An immediate `execCC` runs inline, before the caller goes on; YAGPDB starts it in a
   goroutine, so it races with the rest of the caller (a `dbGet` right after an `execCC`
   that writes the key may read the old value in production). Scheduled runs are recorded,
@@ -1052,8 +1043,12 @@ Live templates are done (`tools/ide/`). A plugin would add what they can't:
       so a float user ID fails as in production (2026-09-25)
 - [x] Database values are serialized as YAGPDB serializes them (msgpack v4 with its
       sdict/dict/cslice extensions, through its LimitWriter): `.ValueSize` is exact, and
-      a value over 100000 bytes fails with YAGPDB's "short write", unless the overflow
-      is only whitespace (2026-09-25)
+      a value over 100000 bytes fails with YAGPDB's "short write" (2026-09-25). The bytes
+      are what is stored, and they are decoded with a copy of YAGPDB's newDecoder, so a
+      stored Discord object reads back as a map of its fields, and a value cut off at
+      100000 bytes (its overflow only whitespace) fails when read (2026-12-23).
+      `.Channel` and the guild are still the emulator's own types, so a stored one's
+      size and keys differ
 - [x] `editMessage` edits the message: someone else's or a missing one is refused as
       Discord refuses it, the edited message gets the send checks, and `complexMessageEdit`
       is ported (with YAGPDB's "both content and embed cannot be null"). Tests assert with

@@ -41,7 +41,7 @@ func NewEngine(ctx *ExecutionContext) *Engine {
 
 // BuildFuncMap creates the FuncMap for template execution.
 func (e *Engine) BuildFuncMap() template.FuncMap {
-	dbFuncs := funcs.NewDatabaseFuncs(e.ctx.DB, e.ctx.GuildID)
+	dbFuncs := funcs.NewDatabaseFuncs(e.ctx.DB, e.ctx.GuildID, e.ctx.targetMember)
 	dbFuncs.OnStore = func(fn string, userID int64, key string, value interface{}) {
 		if msg := e.ctx.Schema.Check(userID, key, value); msg != "" {
 			e.ctx.Warn(KindSchema, "%s: %s", fn, msg)

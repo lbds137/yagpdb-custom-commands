@@ -5,8 +5,19 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lbds137/shamash/tools/emulator/internal/customcommands"
 	"github.com/lbds137/shamash/tools/emulator/internal/types"
 )
+
+// storedValue is the value a row holds, decoded as dbGet decodes it.
+func storedValue(t *testing.T, row *customcommands.TemplatesUserDatabase) interface{} {
+	t.Helper()
+	entry, err := customcommands.ToLightDBEntry(row)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return entry.Value
+}
 
 func TestIncrFollowsYAGPDBUpsert(t *testing.T) {
 	db := NewMockDB(1)
@@ -17,7 +28,7 @@ func TestIncrFollowsYAGPDBUpsert(t *testing.T) {
 	if v, _ := db.Incr(1, "n", 3); v != 5 {
 		t.Errorf("existing number: got %v, want 5", v)
 	}
-	if got := db.Get(1, "n").Value; got != 5.0 {
+	if got := storedValue(t, db.Get(1, "n")); got != 5.0 {
 		t.Errorf("a stored number reads as value_num: got %#v", got)
 	}
 
@@ -26,7 +37,7 @@ func TestIncrFollowsYAGPDBUpsert(t *testing.T) {
 	if v, _ := db.Incr(1, "s", 1); v != 6 {
 		t.Errorf("string: dbIncr returns value_num 6, got %v", v)
 	}
-	if got := db.Get(1, "s").Value; got != "5" {
+	if got := storedValue(t, db.Get(1, "s")); got != "5" {
 		t.Errorf("string: dbGet still returns the raw value, got %#v", got)
 	}
 
@@ -35,8 +46,8 @@ func TestIncrFollowsYAGPDBUpsert(t *testing.T) {
 	if v, _ := db.Incr(1, "d", 1); v != 1 {
 		t.Errorf("dict: got %v, want 1", v)
 	}
-	if _, ok := db.Get(1, "d").Value.(types.SDict); !ok {
-		t.Errorf("dict: raw value should stay a dict, got %#v", db.Get(1, "d").Value)
+	if _, ok := storedValue(t, db.Get(1, "d")).(*types.SDict); !ok {
+		t.Errorf("dict: raw value should stay a dict, got %#v", storedValue(t, db.Get(1, "d")))
 	}
 }
 
@@ -44,7 +55,7 @@ func TestIncrKeepsExpiryAndRestartsExpired(t *testing.T) {
 	db := NewMockDB(1)
 	db.SetWithExpiry(1, "live", 10, 3600)
 	db.Incr(1, "live", 1)
-	if e := db.Get(1, "live"); e == nil || e.ExpiresAt.IsZero() || e.Value != 11.0 {
+	if e := db.Get(1, "live"); e == nil || e.ExpiresAt.IsZero() || storedValue(t, e) != 11.0 {
 		t.Errorf("live entry keeps its expiry: %+v", e)
 	}
 

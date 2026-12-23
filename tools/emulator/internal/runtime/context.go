@@ -814,7 +814,8 @@ func (ctx *ExecutionContext) message() types.CtxMessage {
 }
 
 // gatewayMessage is the triggering message as YAGPDB gets it in the event: with the author's
-// member, whose User is the author (bot/discordevents.go:459-462).
+// member, whose User is the author (bot/discordevents.go:459-462). A run without a member never
+// uses it: that run has no message, inherits its caller's, or is a context menu, which has its own.
 func (ctx *ExecutionContext) gatewayMessage() types.CtxMessage {
 	msg := ctx.message()
 	ctx.byUser(&msg)

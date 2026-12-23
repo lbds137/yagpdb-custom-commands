@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/lbds137/shamash/tools/emulator/internal/customcommands"
 	"github.com/lbds137/shamash/tools/emulator/internal/discordgo"
 	"github.com/lbds137/shamash/tools/emulator/internal/funcs"
 	"github.com/lbds137/shamash/tools/emulator/internal/runtime"
@@ -581,20 +582,28 @@ func (r *Runner) checkDatabase(db *state.MockDB, checks []DBCheck) []string {
 	var failures []string
 
 	for _, check := range checks {
-		entry := db.Get(check.UserID, funcs.LimitString(check.Key, 256)) // as dbGet looks it up
+		row := db.Get(check.UserID, funcs.LimitString(check.Key, 256)) // as dbGet looks it up
 
 		if check.NotExists {
-			if entry != nil {
+			if row != nil {
 				failures = append(failures,
-					fmt.Sprintf("db entry [user=%d, key=%s] should not exist but has value: %v",
-						check.UserID, check.Key, entry.Value))
+					fmt.Sprintf("db entry [user=%d, key=%s] should not exist but has value: %s",
+						check.UserID, check.Key, storedText(row)))
 			}
 			continue
 		}
 
-		if entry == nil {
+		if row == nil {
 			failures = append(failures,
 				fmt.Sprintf("db entry [user=%d, key=%s] not found", check.UserID, check.Key))
+			continue
+		}
+
+		// the entry is only read when err is nil
+		entry, err := customcommands.ToLightDBEntry(row)
+		if err != nil {
+			failures = append(failures,
+				fmt.Sprintf("db entry [user=%d, key=%s] can't be read back: %v", check.UserID, check.Key, err))
 			continue
 		}
 
@@ -609,18 +618,25 @@ func (r *Runner) checkDatabase(db *state.MockDB, checks []DBCheck) []string {
 			}
 		}
 
-		if check.ValueContains != "" {
-			valueStr := fmt.Sprintf("%v", entry.Value)
-			valueJSON, _ := json.Marshal(entry.Value)
-			if !strings.Contains(valueStr, check.ValueContains) && !strings.Contains(string(valueJSON), check.ValueContains) {
-				failures = append(failures,
-					fmt.Sprintf("db entry [user=%d, key=%s] should contain %q but has: %v",
-						check.UserID, check.Key, check.ValueContains, entry.Value))
-			}
+		if check.ValueContains != "" && !valueContains(entry.Value, check.ValueContains) {
+			failures = append(failures,
+				fmt.Sprintf("db entry [user=%d, key=%s] should contain %q but has: %s",
+					check.UserID, check.Key, check.ValueContains, storedText(row)))
 		}
 	}
 
 	return failures
+}
+
+// valueContains is value_contains: the text is in a string value itself, or in the value's
+// JSON, compact or readable. A nested value is matched in its JSON; formatting it with %v
+// would show pointers.
+func valueContains(value interface{}, text string) bool {
+	if s, ok := value.(string); ok && strings.Contains(s, text) {
+		return true
+	}
+	compact, _ := json.Marshal(value)
+	return strings.Contains(string(compact), text) || strings.Contains(readableJSON(value), text)
 }
 
 // checkMessageAssertion checks a sent_messages or edited_messages assertion (how says

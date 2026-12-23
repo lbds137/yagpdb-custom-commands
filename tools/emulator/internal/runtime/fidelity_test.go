@@ -404,3 +404,109 @@ func TestDiscordFreeStandardFunctions(t *testing.T) {
 		}
 	}
 }
+
+// TestStoredDiscordObjectsReadBackAsMaps pins that a stored Discord object or embed reads
+// back through the msgpack round trip as a map of its fields, as YAGPDB's dbGet gives it.
+func TestStoredDiscordObjectsReadBackAsMaps(t *testing.T) {
+	cases := []struct {
+		name, src, want string
+		nick            string
+	}{
+		{name: "a stored member is a map", want: "map[string]interface {}",
+			src: `{{dbSet 0 "m" .Member}}{{printf "%T" (dbGet 0 "m").Value}}`},
+		{name: "a stored member's fields read by name", nick: "My Nick", want: "My Nick",
+			src: `{{dbSet 0 "m" .Member}}{{(dbGet 0 "m").Value.Nick}}`},
+		{name: "a stored member's user is nested", want: "TestUser",
+			src: `{{dbSet 0 "m" .Member}}{{(dbGet 0 "m").Value.User.Username}}`},
+		{name: "a stored embed reads its title", want: "T",
+			src: `{{dbSet 0 "e" (cembed "title" "T")}}{{(dbGet 0 "e").Value.Title}}`},
+		{name: "a stored entry keeps its key", want: "a",
+			src: `{{dbSet 0 "a" 1}}{{dbSet 0 "b" (dbGet 0 "a")}}{{(dbGet 0 "b").Value.Key}}`},
+		{name: "dbGet is a pointer to an entry", want: "*customcommands.LightDBEntry",
+			src: `{{dbSet 0 "a" 1}}{{printf "%T" (dbGet 0 "a")}}`},
+		{name: "dbGetPattern is a list of pointers to entries", want: "[]*customcommands.LightDBEntry",
+			src: `{{dbSet 0 "a" 1}}{{printf "%T" (dbGetPattern 0 "%" 10 0)}}`},
+	}
+	for _, c := range cases {
+		ctx := newCtx(false, true)
+		ctx.MemberNicks = map[int64]string{ctx.UserID: c.nick}
+		out, err := run(t, ctx, c.src)
+		if err != nil || strings.TrimSpace(out) != c.want {
+			t.Errorf("%s:\n  src:  %s\n  out:  %q\n  err:  %v\n  want: %q", c.name, c.src, out, err, c.want)
+		}
+	}
+}
+
+// TestValueThatCantBeReadBack pins a value over YAGPDB's 100000-byte limit: the first 100000
+// bytes are stored, which cut the msgpack string short, so reading it fails as YAGPDB's
+// dbGet does, and dbCount still counts the row.
+func TestValueThatCantBeReadBack(t *testing.T) {
+	// 99990 characters and 20 spaces: the 10 spaces past 100000 bytes are dropped
+	const cut = `{{dbSet 0 "cut" (printf "%s%20s" (printf "%099990d" 1) "")}}`
+	cases := []struct {
+		name, src, want string
+	}{
+		{"dbGet fails with unexpected EOF", cut + `{{dbGet 0 "cut"}}`, "unexpected EOF"},
+		{"try catches the failed read", cut + `{{try}}{{(dbGet 0 "cut").Value}}{{catch}}caught{{end}}`, "caught"},
+		{"dbCount counts it", cut + `{{dbCount}}`, "1"},
+		{"dbGetPattern skips it, keeping the good entry",
+			cut + `{{dbSet 0 "good" "g"}}{{range dbGetPattern 0 "%" 10 0}}{{.Key}} {{end}}`, "good"},
+		{"with amount 1 and the bad entry first, dbGetPattern returns none",
+			cut + `{{dbSet 0 "good" "g"}}{{len (dbGetPattern 0 "%" 1 0)}}`, "0"},
+	}
+	for _, c := range cases {
+		out, err := run(t, newCtx(false, true), c.src)
+		if c.want == "unexpected EOF" {
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("%s: err %v, want %q; out %q", c.name, err, c.want, out)
+			}
+			continue
+		}
+		if err != nil || strings.TrimSpace(out) != c.want {
+			t.Errorf("%s:\n  out:  %q\n  err:  %v\n  want: %q", c.name, out, err, c.want)
+		}
+	}
+}
+
+// TestPatternEntriesHaveTheirUsers pins how dbGetPattern, dbTopEntries and dbGet fill in an
+// entry's User: a 16-digit ID that is a member gets the member's user, one that isn't gets
+// its ID only, and with one ID to fetch every entry of the result gets that user (YAGPDB's
+// fast path, which keeps the quirk).
+func TestPatternEntriesHaveTheirUsers(t *testing.T) {
+	const long1, long2 = "1234567890123456", "2345678901234567"
+	cases := []struct {
+		name    string
+		members []int64
+		src     string
+		want    string
+	}{
+		{"a long member's user has its username", []int64{1234567890123456},
+			`{{dbSet 1234567890123456 "k" 1}}{{(index (dbTopEntries "k" 10 0) 0).User.Username}}`,
+			"MockUser"},
+		{"a long ID that isn't a member has only its ID", []int64{},
+			`{{dbSet ` + long2 + ` "k" 1}}{{(index (dbTopEntries "k" 10 0) 0).User.ID}}|` +
+				`{{(index (dbTopEntries "k" 10 0) 0).User.Username}}`,
+			long2 + "|"},
+		{"two long IDs, one a member: one name and one bare ID", []int64{1234567890123456},
+			`{{dbSet ` + long1 + ` "k" 1}}{{dbSet ` + long2 + ` "k" 2}}` +
+				`{{range dbTopEntries "k" 10 0}}{{.User.ID}}={{.User.Username}};{{end}}`,
+			long2 + "=;" + long1 + "=MockUser;"},
+		{"one long member gives user 5's entry the member too (the fast path)",
+			[]int64{1234567890123456},
+			`{{dbSet ` + long1 + ` "k" 1}}{{dbSet 5 "k" 2}}` +
+				`{{range dbTopEntries "k" 10 0}}{{.UserID}}:{{.User.ID}}:{{.User.Username}};{{end}}`,
+			"5:" + long1 + ":MockUser;" + long1 + ":" + long1 + ":MockUser;"},
+		{"dbGet's user has only the ID", []int64{1234567890123456},
+			`{{dbSet ` + long1 + ` "k" 1}}{{(dbGet ` + long1 + ` "k").User.Username}}|` +
+				`{{(dbGet ` + long1 + ` "k").User.ID}}`,
+			"|" + long1},
+	}
+	for _, c := range cases {
+		ctx := newCtx(false, true)
+		ctx.Members = c.members
+		out, err := run(t, ctx, c.src)
+		if err != nil || strings.TrimSpace(out) != c.want {
+			t.Errorf("%s:\n  out:  %q\n  err:  %v\n  want: %q", c.name, out, err, c.want)
+		}
+	}
+}

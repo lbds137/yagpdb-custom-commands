@@ -3,9 +3,11 @@ package funcs
 import (
 	"errors"
 	"fmt"
+	"slices"
 
+	"github.com/lbds137/shamash/tools/emulator/internal/customcommands"
+	"github.com/lbds137/shamash/tools/emulator/internal/dstate"
 	"github.com/lbds137/shamash/tools/emulator/internal/state"
-	"github.com/lbds137/shamash/tools/emulator/internal/types"
 	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
 )
 
@@ -14,6 +16,8 @@ import (
 type DatabaseFuncs struct {
 	DB      *state.MockDB
 	GuildID int64
+	// Member is bot.GetMember: nil for someone who isn't in the server
+	Member func(userID int64) *dstate.MemberState
 
 	// OnStore, if set, sees every value written by dbSet, dbSetExpire and dbIncr.
 	OnStore func(fn string, userID int64, key string, value interface{})
@@ -27,40 +31,86 @@ func (d *DatabaseFuncs) stored(fn string, userID int64, key string, value interf
 	}
 }
 
-// NewDatabaseFuncs creates a new DatabaseFuncs wrapper.
-func NewDatabaseFuncs(db *state.MockDB, guildID int64) *DatabaseFuncs {
+// NewDatabaseFuncs creates a new DatabaseFuncs wrapper. member is bot.GetMember.
+func NewDatabaseFuncs(db *state.MockDB, guildID int64,
+	member func(userID int64) *dstate.MemberState) *DatabaseFuncs {
 	return &DatabaseFuncs{
 		DB:      db,
 		GuildID: guildID,
+		Member:  member,
 	}
 }
 
 // DbGet retrieves a value from the database.
 // Returns the LightDBEntry or nil if not found.
-func (d *DatabaseFuncs) DbGet(userID int64, key interface{}) interface{} {
+func (d *DatabaseFuncs) DbGet(userID int64, key interface{}) (interface{}, error) {
 	k := LimitString(ToString(key), 256)
-	entry := d.DB.Get(userID, k)
-	if entry == nil {
+	row := d.DB.Get(userID, k)
+	if row == nil {
+		return nil, nil
+	}
+	return customcommands.ToLightDBEntry(row)
+}
+
+// lightDBEntries is YAGPDB's tmplResultSetToLightDBEntries: each row decoded, and each
+// entry's User filled in from the member lookup. A row that doesn't decode is left out.
+// YAGPDB logs that and the failed member fetches; the emulator doesn't.
+func (d *DatabaseFuncs) lightDBEntries(rows []*customcommands.TemplatesUserDatabase) []*customcommands.LightDBEntry {
+	entries := make([]*customcommands.LightDBEntry, 0, len(rows))
+	for _, v := range rows {
+		converted, err := customcommands.ToLightDBEntry(v)
+		if err != nil {
+			continue
+		}
+		entries = append(entries, converted)
+	}
+
+	// fill in user fields
+	membersToFetch := make([]int64, 0, len(entries))
+	for _, v := range entries {
+		if slices.Contains(membersToFetch, v.UserID) {
+			continue
+		}
+		//don't check invalid snowflakes
+		idLen := len(fmt.Sprintf("%d", v.UserID))
+		if idLen < 16 {
+			continue
+		}
+
+		membersToFetch = append(membersToFetch, v.UserID)
+	}
+
+	// fast path in case of single member: YAGPDB gives every entry that member's user,
+	// whatever the entry's own ID
+	if len(membersToFetch) == 1 {
+		member := d.memberOf(membersToFetch[0])
+		if member == nil {
+			return entries
+		}
+		for _, v := range entries {
+			v.User = member.User
+		}
+		return entries
+	}
+
+	// multiple members: only the IDs that were fetched get a user
+	for _, v := range entries {
+		if !slices.Contains(membersToFetch, v.UserID) {
+			continue
+		}
+		if member := d.memberOf(v.UserID); member != nil {
+			v.User = member.User
+		}
+	}
+	return entries
+}
+
+// memberOf is the member lookup, nil when there is none to ask.
+func (d *DatabaseFuncs) memberOf(userID int64) *dstate.MemberState {
+	if d.Member == nil {
 		return nil
 	}
-	return forTemplate(entry)
-}
-
-// forTemplate is an entry as YAGPDB's database functions return it: a copy whose Value is
-// freshly decoded (containers as *SDict/*Dict/*Slice) and whose User has the entry's ID.
-func forTemplate(e *types.LightDBEntry) *types.LightDBEntry {
-	c := *e
-	c.Value = types.ForTemplate(e.Value)
-	c.User.ID = e.UserID
-	return &c
-}
-
-func forTemplateSlice(entries []*types.LightDBEntry) types.Slice {
-	result := make(types.Slice, len(entries))
-	for i, entry := range entries {
-		result[i] = forTemplate(entry)
-	}
-	return result
+	return d.Member(userID)
 }
 
 // DbSet stores a value in the database.
@@ -126,8 +176,7 @@ func (d *DatabaseFuncs) DbGetPattern(userID int64, pattern interface{}, amount i
 		return nil, boilerErr(err)
 	}
 
-	// Convert to slice of interfaces for template use
-	return forTemplateSlice(entries), nil
+	return d.lightDBEntries(entries), nil
 }
 
 // DbGetPatternReverse retrieves entries matching a pattern in reverse order.
@@ -149,7 +198,7 @@ func (d *DatabaseFuncs) DbGetPatternReverse(userID int64, pattern interface{}, a
 		return nil, boilerErr(err)
 	}
 
-	return forTemplateSlice(entries), nil
+	return d.lightDBEntries(entries), nil
 }
 
 // DbCount is YAGPDB's dbCount: its one argument is a user ID, a key pattern, or a query
@@ -202,7 +251,7 @@ func (d *DatabaseFuncs) DbTopEntries(pattern interface{}, amount interface{}, sk
 		return nil, boilerErr(err)
 	}
 
-	return forTemplateSlice(entries), nil
+	return d.lightDBEntries(entries), nil
 }
 
 // DbBottomEntries returns the bottom N entries by value_num.
@@ -224,7 +273,7 @@ func (d *DatabaseFuncs) DbBottomEntries(pattern interface{}, amount interface{},
 		return nil, boilerErr(err)
 	}
 
-	return forTemplateSlice(entries), nil
+	return d.lightDBEntries(entries), nil
 }
 
 // DbRank is YAGPDB's dbRank: the position of the user's key among the entries the query

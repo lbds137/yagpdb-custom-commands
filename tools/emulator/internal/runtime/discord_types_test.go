@@ -138,12 +138,12 @@ func withChild(t *testing.T, ctx *ExecutionContext, childSrc string) *ExecutionC
 	return ctx
 }
 
-// runOutput is the output of a run's template. execCC returns nothing, so for execChildSrc
-// the output is the child's own response: the last message it sent to the channel.
-func runOutput(t *testing.T, ctx *ExecutionContext, src string) (string, error) {
+// runChild runs execChildSrc and returns the child's own response: the last message it sent
+// to the channel. execCC returns nothing, so that is the only output a child has.
+func runChild(t *testing.T, ctx *ExecutionContext) (string, error) {
 	t.Helper()
-	out, err := run(t, ctx, src)
-	if src == execChildSrc && err == nil && len(ctx.SentMessages) > 0 {
+	out, err := run(t, ctx, execChildSrc)
+	if err == nil && len(ctx.SentMessages) > 0 {
 		out = ctx.SentMessages[len(ctx.SentMessages)-1].Content
 	}
 	return out, err
@@ -207,22 +207,29 @@ func TestEveryMessageIsDiscordgos(t *testing.T) {
 		src   string
 		id    int64 // the message the link names
 		known bool  // getMessage finds it
+		child bool  // the row is an execCC child: its output is the child's response (runChild)
 	}{
-		{"a message trigger", func() *ExecutionContext { return messageCtx(t) }, tmpl, 234567890, true},
-		{"a reaction", reactionCtx, tmpl, 9, true},
-		{"a component click", click, tmpl, 7, true},
+		{"a message trigger", func() *ExecutionContext { return messageCtx(t) }, tmpl, 234567890, true, false},
+		{"a reaction", reactionCtx, tmpl, 9, true, false},
+		{"a component click", click, tmpl, 7, true, false},
 		{"a component click's .Interaction.Message", click,
-			`{{printf "%T" .Interaction.Message}} {{.Interaction.Message.Link}}`, 7, false},
+			`{{printf "%T" .Interaction.Message}} {{.Interaction.Message.Link}}`, 7, false, false},
 		{"a modal submission from a message", func() *ExecutionContext { return modalCtx(t, true, DeferModeNone) },
-			tmpl, 7, true},
-		{"a slash command", func() *ExecutionContext { return slashCtxNoOptions(t, DeferModeNone) }, tmpl, 0, false},
-		{"a message context menu", func() *ExecutionContext { return messageMenuCtx(t) }, tmpl, 7, true},
+			tmpl, 7, true, false},
+		{"a slash command", func() *ExecutionContext { return slashCtxNoOptions(t, DeferModeNone) }, tmpl, 0, false, false},
+		{"a message context menu", func() *ExecutionContext { return messageMenuCtx(t) }, tmpl, 7, true, false},
 		{"an execCC child", func() *ExecutionContext { return withChild(t, messageCtx(t), tmpl) },
-			execChildSrc, 234567890, false},
+			execChildSrc, 234567890, false, true},
 	}
 	for _, r := range runs {
 		ctx := r.ctx()
-		out, err := runOutput(t, ctx, r.src)
+		var out string
+		var err error
+		if r.child {
+			out, err = runChild(t, ctx)
+		} else {
+			out, err = run(t, ctx, r.src)
+		}
 		if want := "*discordgo.Message " + msgLink(ctx.GuildID, ctx.ChannelID, r.id); err != nil || out != want {
 			t.Errorf("%s: %q, %v; want %q", r.name, out, err, want)
 		}
@@ -243,20 +250,27 @@ func TestEveryMessageIsDiscordgos(t *testing.T) {
 // child keep their members.
 func TestFetchedMessageHasNoMember(t *testing.T) {
 	cases := []struct {
-		name string
-		ctx  *ExecutionContext
-		src  string
-		want string
+		name  string
+		ctx   *ExecutionContext
+		src   string
+		child bool // an execCC child: its output is the child's response (runChild)
+		want  string
 	}{
-		{"a fetch in a message run", messageCtx(t), `{{(getMessage nil .Message.ID).Member}}`, "<nil>"},
+		{"a fetch in a message run", messageCtx(t), `{{(getMessage nil .Message.ID).Member}}`, false, "<nil>"},
 		{"a fetch in an execCC child", withChild(t, messageCtx(t), `{{(getMessage nil .Message.ID).Member}}`),
-			execChildSrc, "<nil>"},
-		{"a reaction run's .Message", reactionCtx(), `{{.Message.Member}}`, "<nil>"},
+			execChildSrc, true, "<nil>"},
+		{"a reaction run's .Message", reactionCtx(), `{{.Message.Member}}`, false, "<nil>"},
 		{"a reaction run's execCC child", withChild(t, reactionCtx(), `{{.Message.Member.User.ID}}`),
-			execChildSrc, "987654321"}, // the reactor, the run's user
+			execChildSrc, true, "987654321"}, // the reactor, the run's user
 	}
 	for _, c := range cases {
-		out, err := runOutput(t, c.ctx, c.src)
+		var out string
+		var err error
+		if c.child {
+			out, err = runChild(t, c.ctx)
+		} else {
+			out, err = run(t, c.ctx, c.src)
+		}
 		if err != nil || out != c.want {
 			t.Errorf("%s: %q, %v; want %q", c.name, out, err, c.want)
 		}

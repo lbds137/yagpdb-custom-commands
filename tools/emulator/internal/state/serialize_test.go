@@ -24,8 +24,8 @@ func TestValueSizeIsTheMsgpackSize(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if entry.ValueSize != c.size {
-			t.Errorf("%#v: size %d, want %d", c.value, entry.ValueSize, c.size)
+		if len(entry.ValueRaw) != c.size {
+			t.Errorf("%#v: size %d, want %d", c.value, len(entry.ValueRaw), c.size)
 		}
 	}
 }

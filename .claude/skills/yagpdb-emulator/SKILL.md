@@ -227,7 +227,8 @@ tools/emulator/
 │   ├── funcs/            # database functions, parseArgs, conversion helpers for the mocks
 │   ├── loader/           # YAML tests, runner, snapshots
 │   ├── schema/           # db_schema.yaml checks
-│   ├── state/            # mock database (raw value + value_num, Postgres LIKE)
+│   ├── customcommands/   # YAGPDB's dbSet serializer and dbGet decoder, copied
+│   ├── state/            # mock database (msgpack bytes + value_num, Postgres LIKE)
 │   └── types/            # context structs; aliases of yagstd's, discordgo's and dstate's types
 └── testdata/             # *.yaml suites, templates/ for execCC mocks, __snapshots__/
 ```
@@ -252,10 +253,13 @@ Copy YAGPDB's code rather than rewriting it (fetch its source with `vendor/updat
 - Templates run on YAGPDB's own engine and standard functions (copied, not reimplemented),
   so try/catch, while, return, eq/index/len, and/or (which evaluate every argument), the
   1M/2.5M operation limit and the 10-regex cache limit behave as in production.
-- Database values are copied in and out like YAGPDB's serialization: dbGet returns sdicts,
+- The database keeps the msgpack bytes and decodes them with YAGPDB's code: dbGet returns sdicts,
   dicts and cslices as pointers (*SDict ...); changing one doesn't persist without dbSet.
   A stored number reads back as a float64 (value_num), so `eq (dbGet 0 "n").Value 5` is an
   error; compare with `5.0` or use `toInt`.
+  A stored Discord object (a member, an embed) reads back as a map of its fields. A value over
+  100000 bytes fails to store ("short write"), or, when only spaces overflow, is stored cut off:
+  dbGet of it errors, the pattern functions skip it, and a snapshot says `<can't be read back: ...>`.
 - getMessage/getMember/getRole return nil pointers for missing things (field access then
   errors); dbGet and userArg return untyped nil (field access reads as no value).
 - Discord functions are mocks. Output is not whitespace-trimmed like YAGPDB's response;
