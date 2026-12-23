@@ -1,0 +1,17 @@
+== host
+vm
+4
+Ubuntu 24.04.5 LTS
+git: /usr/bin/git
+make: /usr/bin/make
+go: /usr/local/go/bin/go
+node: /opt/node22/bin/node
+python3: /usr/local/bin/python3
+== versions (CI pins go 1.27 / node 24; a mismatch warns, below the floor fails)
+go1.27.5, node v22.24.0, python 3.13.18
+warning: node v22.24.0, CI pins 24
+== smoke build
+go: downloading gopkg.in/yaml.v3 v3.0.1
+go: downloading github.com/vmihailenco/msgpack v4.0.4+incompatible
+go: downloading golang.org/x/text v0.45.0
+setup: ok
