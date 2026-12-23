@@ -217,7 +217,7 @@ tools/emulator/
 │   │                     # execTemplate, built-ins, op limit); one EMULATOR PATCH (OnMaxOps)
 │   ├── yagstd/           # `package templates` (YAGPDB's name, so %T prints *templates.SDict),
 │   │                     # imported as yagstd: standard functions, sdict/dict/cslice, regex, sort, copied
-│   ├── discordgo/        # discordgo's User, Member, Role, Emoji, MessageReaction, MessageEmbed, Timestamp, copied
+│   ├── discordgo/        # discordgo's User, Member, Role, Emoji, MessageReaction, MessageEmbed, components, Timestamp, copied
 │   │                     # (testdata/golden.json: the real library's %T, msgpack and JSON)
 │   ├── dstate/           # dstate's MemberState (.TargetMember) and DgoMember, copied
 │   ├── runtime/          # engine.go (Discord/database mocks, Execute), context.go, limits.go

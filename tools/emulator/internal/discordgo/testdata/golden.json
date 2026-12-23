@@ -43,5 +43,35 @@
     "json": "{\"id\":\"5\",\"username\":\"Mock\",\"global_name\":\"G\",\"avatar\":\"a\",\"banner\":\"\",\"banner_color\":\"\",\"locale\":\"\",\"discriminator\":\"0\",\"bot\":true,\"flags\":0,\"public_flags\":64,\"primary_guild\":{\"identity_guild_id\":\"1\",\"identity_enabled\":false,\"tag\":\"T\"}}",
     "msgpack": "8ca24944d30000000000000005a8557365726e616d65a44d6f636baa476c6f62616c6e616d65a147a6417661746172a161a642616e6e6572a0ab42616e6e6572436f6c6f72a0a64c6f63616c65a0ad4469736372696d696e61746f72a130a3426f74c3a5466c616773d30000000000000000ab5075626c6963466c616773d30000000000000040ac5072696d6172794775696c6484af4964656e746974794775696c644944d30000000000000001af4964656e74697479456e61626c6564c2a3546167a154a54261646765a0",
     "type": "*discordgo.User"
+  },
+  "actions_row": {
+    "json": "{\"components\":[{\"label\":\"B \\u003cb\\u003e\",\"style\":1,\"disabled\":false,\"emoji\":{\"name\":\"x\",\"id\":\"4\"},\"custom_id\":\"c\",\"type\":2},{\"custom_id\":\"m\",\"placeholder\":\"\",\"min_values\":1,\"max_values\":2,\"default_values\":[{\"id\":\"9\",\"type\":\"channel\"}],\"disabled\":false,\"required\":false,\"channel_types\":[0,15],\"type\":8}],\"type\":1}",
+    "msgpack": "81aa436f6d706f6e656e74739286a54c6162656ca542203c623ea55374796c65cf0000000000000000a844697361626c6564c2a5456d6f6a6983a44e616d65a178a24944d30000000000000004a8416e696d61746564c2a355524ca0a8437573746f6d4944a1638ba84d656e7554797065cf0000000000000008a8437573746f6d4944a16dab506c616365686f6c646572a0a94d696e56616c756573d30000000000000001a94d617856616c756573d30000000000000002ad44656661756c7456616c7565739182a24944a139a454797065a76368616e6e656ca656616c756573c0a74f7074696f6e73c0a844697361626c6564c2a85265717569726564c2ac4368616e6e656c547970657392d30000000000000000d3000000000000000f",
+    "type": "*discordgo.ActionsRow"
+  },
+  "button": {
+    "json": "{\"label\":\"B \\u003cb\\u003e\",\"style\":1,\"disabled\":false,\"emoji\":{\"name\":\"x\",\"id\":\"4\"},\"custom_id\":\"c\",\"type\":2}",
+    "msgpack": "86a54c6162656ca542203c623ea55374796c65cf0000000000000000a844697361626c6564c2a5456d6f6a6983a44e616d65a178a24944d30000000000000004a8416e696d61746564c2a355524ca0a8437573746f6d4944a163",
+    "type": "*discordgo.Button"
+  },
+  "channel_menu": {
+    "json": "{\"custom_id\":\"m\",\"placeholder\":\"\",\"min_values\":1,\"max_values\":2,\"default_values\":[{\"id\":\"9\",\"type\":\"channel\"}],\"disabled\":false,\"required\":false,\"channel_types\":[0,15],\"type\":8}",
+    "msgpack": "8ba84d656e7554797065cf0000000000000008a8437573746f6d4944a16dab506c616365686f6c646572a0a94d696e56616c756573d30000000000000001a94d617856616c756573d30000000000000002ad44656661756c7456616c7565739182a24944a139a454797065a76368616e6e656ca656616c756573c0a74f7074696f6e73c0a844697361626c6564c2a85265717569726564c2ac4368616e6e656c547970657392d30000000000000000d3000000000000000f",
+    "type": "*discordgo.SelectMenu"
+  },
+  "label": {
+    "json": "{\"label\":\"L\",\"description\":\"D\",\"component\":{\"custom_id\":\"t\",\"label\":\"T\",\"style\":1,\"value\":\"v\",\"required\":false,\"max_length\":9,\"type\":4},\"type\":18}",
+    "msgpack": "84a24944d30000000000000000a54c6162656ca14cab4465736372697074696f6ea144a9436f6d706f6e656e7488a8437573746f6d4944a174a54c6162656ca154a55374796c65cf0000000000000001ab506c616365686f6c646572a0a556616c7565a176a85265717569726564c2a94d696e4c656e677468d30000000000000000a94d61784c656e677468d30000000000000009",
+    "type": "*discordgo.Label"
+  },
+  "string_menu": {
+    "json": "{\"custom_id\":\"s\",\"placeholder\":\"\",\"options\":[{\"label\":\"L\",\"value\":\"v\",\"description\":\"\",\"default\":true}],\"disabled\":false,\"required\":false,\"type\":3}",
+    "msgpack": "8ba84d656e7554797065cf0000000000000003a8437573746f6d4944a173ab506c616365686f6c646572a0a94d696e56616c756573c0a94d617856616c756573d30000000000000000ad44656661756c7456616c756573c0a656616c756573c0a74f7074696f6e739185a54c6162656ca14ca556616c7565a176ab4465736372697074696f6ea0a5456d6f6a69c0a744656661756c74c3a844697361626c6564c2a85265717569726564c2ac4368616e6e656c5479706573c0",
+    "type": "*discordgo.SelectMenu"
+  },
+  "text_input": {
+    "json": "{\"custom_id\":\"t\",\"label\":\"T\",\"style\":1,\"value\":\"v\",\"required\":false,\"max_length\":9,\"type\":4}",
+    "msgpack": "88a8437573746f6d4944a174a54c6162656ca154a55374796c65cf0000000000000001ab506c616365686f6c646572a0a556616c7565a176a85265717569726564c2a94d696e4c656e677468d30000000000000000a94d61784c656e677468d30000000000000009",
+    "type": "*discordgo.TextInput"
   }
 }

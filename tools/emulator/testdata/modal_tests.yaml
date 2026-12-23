@@ -168,7 +168,7 @@ tests:
     context:
       interaction: { type: modal, custom_id: "edit:rule:3", form: label, fields: { rule_text: "kind" } }
     expected:
-      output_equals: "*types.Label kind kind"
+      output_equals: "*discordgo.Label kind kind"
 
   - name: ".Interaction.Message is .Message: the handler makes the submitter its author"
     template_source: |

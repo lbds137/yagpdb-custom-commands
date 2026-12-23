@@ -1,8 +1,8 @@
 // Copied from YAGPDB (github.com/botlabs-gg/yagpdb, commit c579722), lib/discordgo/structs.go,
 // which is discordgo's (github.com/bwmarrin/discordgo) structs.go. BSD license, see LICENSE.
-// Only these blocks are copied: Emoji, Colors, Role, ActivityType, MemberFlags, Member and
-// MessageReaction, each with the methods the emulator's templates can reach. Left out: the
-// rest of the file, including Roles, the gojay decoders and the Discord structs the
+// Only these blocks are copied: ChannelType, Emoji, Colors, Role, ActivityType, MemberFlags,
+// Member and MessageReaction, each with the methods the emulator's templates can reach. Left
+// out: the rest of the file, including Roles, the gojay decoders and the Discord structs the
 // emulator doesn't model. Whitespace in Colors is gofmt's. Member.BannerURL passes the
 // guild's ID where a user's belongs, as YAGPDB's does; it stays.
 
@@ -13,6 +13,29 @@ import (
 	"strings"
 	"time"
 )
+
+// ChannelType is the type of a Channel
+type ChannelType int
+
+// Block contains known ChannelType values
+const (
+	ChannelTypeGuildText          ChannelType = 0  // a text channel within a server
+	ChannelTypeDM                 ChannelType = 1  // a direct message between users
+	ChannelTypeGuildVoice         ChannelType = 2  // a voice channel within a server
+	ChannelTypeGroupDM            ChannelType = 3  // a direct message between multiple users
+	ChannelTypeGuildCategory      ChannelType = 4  // an organizational category that contains up to 50 channels
+	ChannelTypeGuildNews          ChannelType = 5  // a channel that users can follow and crosspost into their own server
+	ChannelTypeGuildStore         ChannelType = 6  // a channel in which game developers can sell their game on Discord
+	ChannelTypeGuildNewsThread    ChannelType = 10 // a temporary sub-channel within a GUILD_NEWS channel
+	ChannelTypeGuildPublicThread  ChannelType = 11 // a temporary sub-channel within a GUILD_TEXT channel
+	ChannelTypeGuildPrivateThread ChannelType = 12 // a temporary sub-channel within a GUILD_TEXT channel that is only viewable by those invited and those with the MANAGE_THREADS permission
+	ChannelTypeGuildStageVoice    ChannelType = 13 // a voice channel for hosting events with an audience
+	ChannelTypeGuildForum         ChannelType = 15 // a channel that can only contain threads
+)
+
+func (t ChannelType) IsThread() bool {
+	return t == ChannelTypeGuildPrivateThread || t == ChannelTypeGuildPublicThread || t == ChannelTypeGuildNewsThread
+}
 
 // Emoji struct holds data related to Emoji's
 type Emoji struct {

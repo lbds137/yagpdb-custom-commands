@@ -626,8 +626,8 @@ gets a failing test first.
   milliseconds (sleep moves it on). The database's entry times follow the calling run's
   clock, so a sleep inside an execCC child doesn't move them, and a setup template's sleeps
   aren't carried into the test (its entries can look newer than the test's clock).
-- Users, members, roles, emoji, reactions, embeds and timestamps are copies of discordgo's
-  types (internal/discordgo, internal/dstate) and print its names; messages, components,
+- Users, members, roles, emoji, reactions, embeds, components and timestamps are copies of
+  discordgo's types (internal/discordgo, internal/dstate) and print its names; messages,
   channels, the guild and interactions still print the emulator's (`*types.CtxMessage`).
   No command compares those names (the `%T` comparisons in commands/ are against
   `*templates.SDict`, `map[string]interface {}` and `string`). A role's `.Colors` is nil

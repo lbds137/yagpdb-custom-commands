@@ -441,6 +441,28 @@ func TestEditResponseEditsAFollowupById(t *testing.T) {
 	}
 }
 
+// TestEditedPublicFollowupKeepsItsAuthor: a public followup is in the channel, and an edit of it
+// by ID leaves the bot as its author, which getMessage reads back from the stored message.
+func TestEditedPublicFollowupKeepsItsAuthor(t *testing.T) {
+	ctx := slashCtxNoOptions(t, DeferModeNone)
+	e := NewEngine(ctx)
+	if _, err := e.sendResponse("sendResponse", true, false, nil, "ack"); err != nil {
+		t.Fatal(err)
+	}
+	followupID, err := e.sendResponse("sendResponseRetID", true, true, nil,
+		&types.MessageSend{Content: "Queued"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.editResponse("editResponse", true, nil, followupID, "Done."); err != nil {
+		t.Fatalf("edit: %v", err)
+	}
+	m := e.getMessage(nil, followupID)
+	if m == nil || m.Author == nil || m.Author.ID != BotUserID || m.Content != "Done." {
+		t.Errorf("the edited followup: %+v", m)
+	}
+}
+
 // TestEditResponseRefusals pins the errors (context_interactions.go:174-185 for the two
 // vendor ones; 10008 is the emulator's stand-in for an original nobody responded with or
 // a followup the run didn't send): an error with -strict or inside {{try}}, else a warning
