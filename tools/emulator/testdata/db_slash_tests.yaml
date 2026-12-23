@@ -467,6 +467,10 @@ tests:
     assertions:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "Exported 4 entries to file" }
+      files:
+        - channel_id: 222222222222222222
+          filename: db_dump_111111111111111111_1767225600.txt
+          content_contains: '"Notes": "invoker note"'
 
   # staff naming THEMSELVES gets their own row, not the global one — the deliberate
   # change from text db (there `db dump:<own id>` still dumped row 0)

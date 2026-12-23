@@ -130,6 +130,9 @@ type ExecutionContext struct {
 	// they joined, the triggering user's included (default DefaultJoinedAgo)
 	MemberNicks     map[int64]string
 	MemberJoinedAgo map[int64]time.Duration
+	// Avatars are users' avatar hashes, as Discord's user "avatar" ("a_" for an animated one);
+	// a user not listed has none, so the default avatar
+	Avatars map[int64]string
 
 	// Reaction trigger: set for commands triggered by a reaction
 	Reaction      *types.CtxReaction
@@ -367,11 +370,7 @@ func (ctx *ExecutionContext) Seed(seed int64) {
 // BuildTemplateData creates the data map passed to template execution (the "dot").
 func (ctx *ExecutionContext) BuildTemplateData() map[string]interface{} {
 	// Build user object
-	user := types.DiscordUser{
-		ID:            ctx.UserID,
-		Username:      ctx.Username,
-		Discriminator: ctx.Discriminator,
-	}
+	user := ctx.User(ctx.UserID)
 
 	member := ctx.member(ctx.UserID)
 
@@ -700,12 +699,20 @@ func (ctx *ExecutionContext) isMember(userID int64) bool {
 // DefaultJoinedAgo is how long before now a member joined, unless a test says otherwise.
 const DefaultJoinedAgo = 30 * 24 * time.Hour
 
+// User is the mock user a test gives an ID: the triggering user has the test's name, any other
+// user is MockUser, and every user has the avatar the test gives (none, so the default). Every
+// mock user is built here, so a user reads the same wherever the test reaches them.
+func (ctx *ExecutionContext) User(id int64) types.DiscordUser {
+	user := types.DiscordUser{ID: id, Username: "MockUser", Discriminator: "0", Avatar: ctx.Avatars[id]}
+	if id == ctx.UserID {
+		user.Username, user.Discriminator = ctx.Username, ctx.Discriminator
+	}
+	return user
+}
+
 // member is what YAGPDB's getMember gives for a server member.
 func (ctx *ExecutionContext) member(userID int64) types.CtxMember {
-	user := types.DiscordUser{ID: userID, Username: "MockUser", Discriminator: "0"}
-	if userID == ctx.UserID {
-		user = types.DiscordUser{ID: userID, Username: ctx.Username, Discriminator: ctx.Discriminator}
-	}
+	user := ctx.User(userID)
 	ago, ok := ctx.MemberJoinedAgo[userID]
 	if !ok {
 		ago = DefaultJoinedAgo
@@ -746,7 +753,7 @@ func (ctx *ExecutionContext) message() types.CtxMessage {
 		ID:        ctx.MessageID,
 		ChannelID: ctx.ChannelID,
 		GuildID:   ctx.GuildID,
-		Author:    types.DiscordUser{ID: ctx.UserID, Username: ctx.Username, Discriminator: ctx.Discriminator},
+		Author:    ctx.User(ctx.UserID),
 		Content:   ctx.MessageContent,
 		Timestamp: types.NewTimestamp(ctx.StartTime),
 	}

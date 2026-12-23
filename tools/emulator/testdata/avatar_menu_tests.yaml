@@ -126,3 +126,25 @@ tests:
         - { nth: 2, components_contains: '"label": "Open image"' }
         - { nth: 2, components_contains: '"url": "https://cdn.discordapp.com/embed/avatars/3.png?size=1024"' }
         - { nth: 2, components_contains: '"label": "Dismiss"' }
+
+  # The first test's member with an avatar of their own: the button links to it, and an
+  # animated one (a_) is a .gif
+  - name: "avatar_menu: a member with their own avatar gets its URL"
+    template: "../../../commands/general/avatar_menu.gohtml"
+    context:
+      interaction: { type: user_menu, target: 555555555555555555 }
+      avatars: { 555555555555555555: "a_0123456789abcdef0123456789abcdef" }
+    strict: true
+    assertions:
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_contains: "Viewing" }
+      sent_messages:
+        - { ephemeral: true, content_contains: "Viewing" }
+        - { nth: 2, embed_title: "Avatar Viewer" }
+        - { nth: 2, embed_contains: "?size=1024" }
+        - { nth: 2, embed_contains: '"name": "Nickname"' }
+        - { nth: 2, embed_contains: '"value": "Tea"' }
+        - { nth: 2, components_contains: '"label": "Open image"' }
+        - { nth: 2, components_contains: '"url": "https://cdn.discordapp.com/avatars/555555555555555555/a_0123456789abcdef0123456789abcdef.gif?size=1024"' }
+        - { nth: 2, components_contains: '"label": "Dismiss"' }
+        - { nth: 2, components_contains: '"custom_id": "templates-dismiss:987654321098765432:1767366245"' }

@@ -49,12 +49,6 @@ picks, then the minifier.
   allows (it's an interaction). Format unconfirmed with Lila: propose CSV when building.
   Shipped 2026-09-27 (channel_activity_pager, main 87): `ca:csv` replies ephemerally with
   `channel_activity.txt` (YAGPDB forces .txt), rows dropped past the 100,000-byte cap.
-- Deferred (found 2026-09-27, building the CSV download): the emulator's YAML tests can't
-  assert an uploaded file's content (`file`/`filename` in complexMessage): only a snapshot
-  pins it (`files:` in the .snap.yaml). Add a `files_contains:` (or `files:` list with
-  `filename`/`content_contains`) check to sent_messages / interaction_responses, mirroring
-  `components_contains`. Trigger: the next command that uploads a file, or a CSV format
-  change that a snapshot diff would hide in noise.
 - UX audit done 2026-09-27 (all 39 commands, vendor c579722; most are fine as is). Lila
   approved ALL of these, build order: (1) channel_activity browse; (2) rules browse, same
   pager, jump-to-rule select, public rulebook posting kept; (3) `/edit` slash opening a
@@ -552,11 +546,6 @@ gets a failing test first.
   two UTF-16 units. If so, an emoji-heavy title or description near the limit would still
   be rejected, and the emulator couldn't show it. Promote on a live rejection of an
   emoji-heavy embed, or on a Discord doc or source that settles how it counts.
-- The mock user factory (runtime/context.go:644) hardcodes a no-avatar user
-  (MockUser/0), so avatar URL assertions only exercise the computed default-avatar path
-  (`embed/avatars/N.png?size=1024` — size passthrough pinned by avatar_menu_tests); a
-  real `cdn/avatars/<id>/<hash>.png` URL is unreachable in tests. Promote when a unit
-  needs to assert a real avatar URL: give the factory an optional avatar field.
 - Discord's error bodies are written as `{"message": "...", "code": N}` (errors.go
   discordError): the spacing is Discord's usual, not captured from a live response, and
   a 50035 Invalid Form Body body also lists the fields at fault, which the emulator's

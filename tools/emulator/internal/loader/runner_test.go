@@ -649,6 +649,87 @@ func TestCheckPins(t *testing.T) {
 	}
 }
 
+// A files check lists every uploaded file in order; unset fields match anything, and
+// content_equals is exact
+func TestCheckFiles(t *testing.T) {
+	got := []runtime.FileUpload{
+		{ChannelID: 9, Filename: "a.txt", Content: "alpha\n"},
+		{ChannelID: 8, Filename: "b.txt", Content: "beta"},
+	}
+	str := func(s string) *string { return &s }
+	cases := []struct {
+		checks []FileCheck
+		fail   string
+	}{
+		{[]FileCheck{{ChannelID: 9, Filename: "a.txt", ContentEquals: str("alpha\n")},
+			{ChannelID: 8, Filename: "b.txt", ContentEquals: str("beta"), ContentContains: "et"}}, ""},
+		{[]FileCheck{{}, {Filename: "b.txt"}}, ""},
+		{[]FileCheck{{}}, "expected 1 files, got 2"},
+		{[]FileCheck{{ChannelID: 9}, {ChannelID: 9}}, "file 1 doesn't match"},
+		{[]FileCheck{{Filename: "a.txt"}, {Filename: "c.txt"}}, "file 1 doesn't match"},
+		{[]FileCheck{{ContentEquals: str("alpha")}, {}}, "file 0 doesn't match"},
+		{[]FileCheck{{}, {ContentEquals: str("")}}, "file 1 doesn't match"},
+		{[]FileCheck{{}, {ContentContains: "zeta"}}, "file 1 doesn't match"},
+		{[]FileCheck{{Filename: "b.txt"}, {Filename: "a.txt"}}, "file 0 doesn't match"},
+	}
+	for i, c := range cases {
+		failures := strings.Join(checkFiles(got, &c.checks), "\n")
+		if (c.fail == "") != (failures == "") || !strings.Contains(failures, c.fail) {
+			t.Errorf("case %d: failures %q, want %q", i, failures, c.fail)
+		}
+	}
+	if f := checkFiles(got, nil); f != nil {
+		t.Errorf("no check: %q", f)
+	}
+	// A failure cuts the content to its first 200 characters, whole runes, then "..."
+	hebrew := strings.Repeat("ש", 300)
+	failures := strings.Join(checkFiles([]runtime.FileUpload{{Filename: "long.txt", Content: hebrew}},
+		&[]FileCheck{{ContentEquals: str("b")}}), "\n")
+	if !strings.Contains(failures, strings.Repeat("ש", 200)+"...") || strings.Contains(failures, strings.Repeat("ש", 201)) {
+		t.Errorf("long content is cut to 200 characters: %q", failures)
+	}
+
+	r := NewRunner(RunnerConfig{})
+	tc := &TestCase{Name: "file", TemplateSource: `{{sendMessage nil (complexMessage "file" "data" "filename" "log")}}`,
+		Assertions: Assertions{Files: &[]FileCheck{}}}
+	tc.applyDefaults()
+	if res := r.RunTest(tc); res.Error != nil || len(res.Failures) != 1 || !strings.Contains(res.Failures[0], "expected 0 files, got 1") {
+		t.Errorf("an upload that files: [] does not allow fails: %v, %q", res.Error, res.Failures)
+	}
+	tc.Assertions.Files = &[]FileCheck{{Filename: "log.txt", ContentEquals: str("data")}}
+	if res := r.RunTest(tc); res.Error != nil || len(res.Failures) != 0 {
+		t.Errorf("the right file passes: %v, %q", res.Error, res.Failures)
+	}
+}
+
+// Avatars come from the file's defaults, and a message's author shows its avatar; a message by
+// the triggering user carries that user's name, as Discord's would
+func TestAvatarsComeFromDefaultsAndMessageAuthors(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "avatars.yaml")
+	src := `defaults:
+  user: { id: 111111111111111111, username: "Me", discriminator: "0" }
+  avatars: { 111111111111111111: "abc", 222222222222222222: "a_def" }
+tests:
+  - name: avatars
+    template_source: '{{(getMessage 123456789012345678 5).Author.AvatarURL ""}}|{{(getMessage 123456789012345678 6).Author.Username}}'
+    context:
+      messages:
+        - { id: 5, channel_id: 123456789012345678, author_id: 222222222222222222 }
+        - { id: 6, channel_id: 123456789012345678, author_id: 111111111111111111 }
+    expected: { output_equals: "https://cdn.discordapp.com/avatars/222222222222222222/a_def.gif|Me" }
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tcs, err := LoadTestFile(path)
+	if err != nil || len(tcs) != 1 {
+		t.Fatalf("load: %v, %d tests", err, len(tcs))
+	}
+	if res := NewRunner(RunnerConfig{}).RunTest(tcs[0]); res.Error != nil || len(res.Failures) != 0 {
+		t.Errorf("avatars from defaults and message authors: %v, %q", res.Error, res.Failures)
+	}
+}
+
 // A failed execCC child fails its test, unless the test expects it with warning_contains
 func TestFailedChildFailsTheTest(t *testing.T) {
 	dir := t.TempDir()
