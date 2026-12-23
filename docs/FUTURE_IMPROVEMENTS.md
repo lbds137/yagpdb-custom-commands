@@ -626,16 +626,21 @@ gets a failing test first.
   milliseconds (sleep moves it on). The database's entry times follow the calling run's
   clock, so a sleep inside an execCC child doesn't move them, and a setup template's sleeps
   aren't carried into the test (its entries can look newer than the test's clock).
-- Users, members, roles, emoji, reactions, embeds, components and timestamps are copies of
-  discordgo's types (internal/discordgo, internal/dstate) and print its names; messages,
-  channels, the guild and interactions still print the emulator's (`*types.CtxMessage`).
+- Users, members, roles, emoji, reactions, embeds, components, messages and timestamps are
+  copies of discordgo's types (internal/discordgo, internal/dstate) and print its names;
+  channels, the guild and interactions still print the emulator's (`*types.CtxChannel`).
   No command compares those names (the `%T` comparisons in commands/ are against
   `*templates.SDict`, `map[string]interface {}` and `string`). A role's `.Colors` is nil
   here, where Discord sends one.
+- A message's MentionRoles, MentionEveryone, Mentions, Reactions, Attachments, Flags,
+  WebhookID, ReferencedMessage, MessageSnapshots, Interaction, Activity, StickerItems,
+  ApplicationID, TTS, Pinned and RoleSubscriptionData are always zero here, so
+  ContentWithMentionsReplaced changes nothing; Discord fills them. Promote when a command
+  reads one.
 - Discord functions are mocks: role changes don't update the
-  members' roles within the run (as in YAGPDB, whose state updates later), `sendTemplate`
-  is a no-op, and there are no components yet (threads are modelled as of 2026-09-27,
-  see the Channels gap above for what's still missing).
+  members' roles within the run (as in YAGPDB, whose state updates later), and `sendTemplate`
+  is a no-op (threads are modelled as of 2026-09-27, see the Channels gap above for what's
+  still missing).
 - Pings: the bot's "Mention @everyone, @here, and All Roles" permission is one setting for
   the whole server (Discord checks it per channel), and it defaults to granted. A role the
   test doesn't declare is never mentionable. A reply to a message the emulator doesn't know

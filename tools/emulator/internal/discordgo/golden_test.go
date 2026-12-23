@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -94,6 +95,52 @@ func TestGolden(t *testing.T) {
 	checkGolden(t, golden, "text_input", input)
 	checkGolden(t, golden, "actions_row", &ActionsRow{Components: []InteractiveComponent{button, menu}})
 	checkGolden(t, golden, "label", &Label{Label: "L", Description: "D", Component: input})
+
+	mock := &User{ID: 5, Username: "Mock"}
+	checkGolden(t, golden, "message_empty", &Message{})
+	checkGolden(t, golden, "message", &Message{ID: 7, ChannelID: 2, GuildID: 1, Content: "hi <@5>",
+		Timestamp: "2026-01-02T03:04:05.000000+00:00", MentionRoles: []int64{8}, Author: mock,
+		Attachments: []*MessageAttachment{{ID: "3", Filename: "f.txt", URL: "u", Size: 4}},
+		Components:  []TopLevelComponent{&ActionsRow{Components: []InteractiveComponent{button}}},
+		Embeds:      []*MessageEmbed{{Title: "T"}}, Mentions: []*User{mock},
+		Type: MessageTypeReply, Member: &Member{GuildID: 1, Nick: "N"},
+		MessageReference: &MessageReference{MessageID: 6, ChannelID: 2, GuildID: 1}})
+}
+
+// TestMessageMethods pins the methods a template reaches on a message: the mention
+// replacement, the link, the reference and the system check on the type.
+func TestMessageMethods(t *testing.T) {
+	mock := &User{ID: 5, Username: "Mock"}
+	msg := &Message{ID: 7, ChannelID: 2, GuildID: 1, Content: "hi <@5>", Mentions: []*User{mock},
+		Type: MessageTypeReply, MessageReference: &MessageReference{MessageID: 6, ChannelID: 2, GuildID: 1}}
+	if got := msg.ContentWithMentionsReplaced(); got != "hi @Mock" {
+		t.Errorf("ContentWithMentionsReplaced: %q, want %q", got, "hi @Mock")
+	}
+	if got := msg.Link(); got != "https://discord.com/channels/1/2/7" {
+		t.Errorf("Link: %q", got)
+	}
+	if ref := msg.Reference(); ref == nil || ref.MessageID != 6 {
+		t.Errorf("Reference: %+v, want the message reference to 6", ref)
+	}
+	if MessageTypeReply.IsSystem() || !MessageTypeChannelPinnedMessage.IsSystem() {
+		t.Errorf("IsSystem: a reply is not a system message and a pin is")
+	}
+}
+
+// TestMessageDecodesComponents pins that a message's components decode to their own types
+// when the message is unmarshalled from JSON.
+func TestMessageDecodesComponents(t *testing.T) {
+	var msg Message
+	raw := `{"id":"7","channel_id":"2","components":[{"type":1,"components":[{"type":2,"label":"L"}]}]}`
+	if err := json.Unmarshal([]byte(raw), &msg); err != nil {
+		t.Fatal(err)
+	}
+	if len(msg.Components) != 1 {
+		t.Fatalf("components: %d, want 1", len(msg.Components))
+	}
+	if _, ok := msg.Components[0].(*ActionsRow); !ok {
+		t.Errorf("component is %T, want *ActionsRow", msg.Components[0])
+	}
 }
 
 // TestComponentsDecode pins the decoder: a component's JSON comes back as its own type with the
@@ -116,6 +163,26 @@ func TestComponentsDecode(t *testing.T) {
 	got, err := MessageComponentFromJSON([]byte(`{"type":99}`))
 	if _, ok := got.(*UnknownComponent); !ok || err != nil {
 		t.Errorf("an unknown type: %T, %v; want an UnknownComponent and no error", got, err)
+	}
+
+	// a label with no component panics on a nil interface when it is decoded, as
+	// discordgo's decoder does
+	func() {
+		defer func() {
+			r := recover()
+			want := "interface conversion: interface is nil, not discordgo.InteractiveComponent"
+			if r == nil || !strings.Contains(fmt.Sprint(r), want) {
+				t.Errorf("a label with no component: recovered %v, want a panic containing %q", r, want)
+			}
+		}()
+		_, _ = MessageComponentFromJSON([]byte(`{"type":18,"label":"L"}`))
+	}()
+	// and a label inside an action row is refused with an error
+	label := `{"type":1,"components":[{"type":18,"label":"L",` +
+		`"component":{"type":4,"custom_id":"t","style":1}}]}`
+	if _, err := MessageComponentFromJSON([]byte(label)); err == nil ||
+		!strings.Contains(err.Error(), "non interactive component passed to actions row") {
+		t.Errorf("a label in an action row: %v", err)
 	}
 }
 

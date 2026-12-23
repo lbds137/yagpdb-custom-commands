@@ -771,7 +771,12 @@ func (e *Engine) getResponse(interactionToken, msgID interface{}) (*types.CtxMes
 		return nil, nil
 	}
 	if in.Deferred && e.ctx.deferMode == DeferModeUpdate && in.Message != nil {
-		// under Update Message Response the original IS the clicked message
+		// under Update Message Response the original IS the clicked message. A fetch gives the
+		// message as the channel has it: its author is the message's, not the clicker in
+		// in.Message (which the run set for .Message)
+		if known := e.ctx.knownMessage(in.Message.ChannelID, in.Message.ID); known != nil {
+			return copyMessage(known), nil
+		}
 		return copyMessage(in.Message), nil
 	}
 	// responded to, by a "thinking..." deferral or the delayed shape: the emulator never saw

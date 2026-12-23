@@ -1145,6 +1145,13 @@ func TestGetResponseUnderADeferralAndUnseen(t *testing.T) {
 		m.Content != "page 1" || len(kinds(clicked, KindResponse)) != 0 {
 		t.Errorf("the clicked message under Update Message Response: %+v / %v", m, err)
 	}
+	// A run's data makes the clicker the interaction message's author and member; the read is
+	// the message as the channel has it, so its author is the stored message's.
+	clicked.BuildTemplateData()
+	if m, err := NewEngine(clicked).getResponse(nil, 0); err != nil || m == nil || m.Author == nil ||
+		m.Author.ID != botUser.ID || m.Member != nil {
+		t.Errorf("the stored message after a run's data: %+v / %v", m, err)
+	}
 
 	unseen := slashCtxNoOptions(t, DeferModeNone)
 	unseen.Interaction.RespondedTo = true // the delayed shape: responded to, nothing recorded

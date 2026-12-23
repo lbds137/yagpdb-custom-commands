@@ -19,6 +19,7 @@ func discordTypesCtx() *ExecutionContext {
 	ctx.AvailableRoles[20] = types.CtxRole{ID: 20, Name: "Mod", Position: 5}
 	ctx.Channels[ctx.ChannelID] = ctx.ChannelName
 	ctx.ChannelOrder = []int64{ctx.ChannelID}
+	ctx.MessageContent = "hi <@5>"
 	return ctx
 }
 
@@ -37,7 +38,10 @@ func TestDiscordValuesAreDiscordgos(t *testing.T) {
 		{`{{printf "%T" .BotUser}}`, "*discordgo.User"},
 		{`{{printf "%T" .Member.User}}`, "*discordgo.User"},
 		{`{{printf "%T" .Message.Author}}`, "*discordgo.User"},
-		{`{{printf "%T" .Message}}`, "*types.CtxMessage"}, // a pointer, as discordgo.Message is
+		{`{{printf "%T" .Message}}`, "*discordgo.Message"},
+		{`{{.Message.Member.User.ID}}`, "42"},
+		{`{{.Message.Type}}|{{.Message.TTS}}`, "0|false"},
+		{`{{.Message.ContentWithMentionsReplaced}}`, "hi <@5>"},
 		{`{{printf "%T" (userArg 5)}}`, "*discordgo.User"},
 		{`{{printf "%T" .Member}}`, "*discordgo.Member"},
 		{`{{printf "%T" (getMember 5)}}`, "*discordgo.Member"},
@@ -118,5 +122,159 @@ func TestMessageKeepsItsContentAfterAnEdit(t *testing.T) {
 	}
 	if ctx.Interaction.Message == nil || ctx.Interaction.Message.Content != "page 2" {
 		t.Errorf("the update did not change the clicked message")
+	}
+}
+
+// execChildSrc runs the child command 7 that withChild sets up.
+const execChildSrc = "{{execCC 7 nil 0 nil}}"
+
+// withChild gives ctx a child command 7 whose template is childSrc, for an execCC call.
+func withChild(t *testing.T, ctx *ExecutionContext, childSrc string) *ExecutionContext {
+	t.Helper()
+	dir := t.TempDir()
+	writeFile(t, dir+"/child.gohtml", childSrc)
+	ctx.TemplateBaseDir = dir
+	ctx.CommandIDMap = map[int64]string{7: "child.gohtml"}
+	return ctx
+}
+
+// runOutput is the output of a run's template. execCC returns nothing, so for execChildSrc
+// the output is the child's own response: the last message it sent to the channel.
+func runOutput(t *testing.T, ctx *ExecutionContext, src string) (string, error) {
+	t.Helper()
+	out, err := run(t, ctx, src)
+	if src == execChildSrc && err == nil && len(ctx.SentMessages) > 0 {
+		out = ctx.SentMessages[len(ctx.SentMessages)-1].Content
+	}
+	return out, err
+}
+
+// messageCtx is a run triggered by a message: the default message, with its trigger text.
+func messageCtx(t *testing.T) *ExecutionContext {
+	t.Helper()
+	ctx := newCtx(false, true)
+	if err := ctx.SetTriggerMessage(Trigger{Type: "Command", Text: "db"}, "-db x"); err != nil {
+		t.Fatal(err)
+	}
+	return ctx
+}
+
+// reactionCtx is a reaction run: the user 987654321 (the default) reacts to message 9, which
+// the test declares in the channel.
+func reactionCtx() *ExecutionContext {
+	ctx := newCtx(false, true)
+	ctx.Reaction = &types.CtxReaction{UserID: 5, MessageID: 9, ChannelID: ctx.ChannelID,
+		GuildID: ctx.GuildID, Emoji: types.CtxEmoji{ID: 4, Name: "e"}}
+	ctx.Messages = []types.CtxMessage{{ID: 9, ChannelID: ctx.ChannelID, GuildID: ctx.GuildID, Author: botUser}}
+	return ctx
+}
+
+// messageMenuCtx is a message context menu run on message 7, quoted by user 6.
+func messageMenuCtx(t *testing.T) *ExecutionContext {
+	t.Helper()
+	ctx := newCtx(false, true)
+	ctx.UserID = 42
+	ctx.Members = []int64{42, 5}
+	ctx.Messages = append(ctx.Messages, types.CtxMessage{ID: 7, ChannelID: ctx.ChannelID,
+		Author: &types.DiscordUser{ID: 6, Username: "Gone"}, Content: "quote me"})
+	msgMenu := Trigger{Type: "Message Context Menu", Text: "Quote Message"}
+	if err := ctx.SetInteractionContextMenu(msgMenu, ContextMenuTarget{MessageID: 7}, DeferModeMessage); err != nil {
+		t.Fatal(err)
+	}
+	return ctx
+}
+
+// msgLink is the link discordgo's Message.Link gives for a message in a guild's channel.
+func msgLink(guild, channel, id int64) string {
+	return fmt.Sprintf("https://discord.com/channels/%d/%d/%d", guild, channel, id)
+}
+
+// TestEveryMessageIsDiscordgos pins that .Message is discordgo's Message, a pointer with its
+// methods, in each kind of run that has one; the same holds for getMessage, for a component
+// click's .Interaction.Message, and for an execCC child's .Message.
+func TestEveryMessageIsDiscordgos(t *testing.T) {
+	const (
+		tmpl    = `{{printf "%T" .Message}} {{.Message.Link}}`
+		getTmpl = `{{printf "%%T" (getMessage nil %d)}} {{(getMessage nil %d).Link}}`
+		comp    = "^pg:"
+	)
+	click := func() *ExecutionContext {
+		return componentCtx(t, Trigger{Type: "Component", Text: comp}, "pg:1", DeferModeNone)
+	}
+	runs := []struct {
+		name  string
+		ctx   func() *ExecutionContext
+		src   string
+		id    int64 // the message the link names
+		known bool  // getMessage finds it
+	}{
+		{"a message trigger", func() *ExecutionContext { return messageCtx(t) }, tmpl, 234567890, true},
+		{"a reaction", reactionCtx, tmpl, 9, true},
+		{"a component click", click, tmpl, 7, true},
+		{"a component click's .Interaction.Message", click,
+			`{{printf "%T" .Interaction.Message}} {{.Interaction.Message.Link}}`, 7, false},
+		{"a modal submission from a message", func() *ExecutionContext { return modalCtx(t, true, DeferModeNone) },
+			tmpl, 7, true},
+		{"a slash command", func() *ExecutionContext { return slashCtxNoOptions(t, DeferModeNone) }, tmpl, 0, false},
+		{"a message context menu", func() *ExecutionContext { return messageMenuCtx(t) }, tmpl, 7, true},
+		{"an execCC child", func() *ExecutionContext { return withChild(t, messageCtx(t), tmpl) },
+			execChildSrc, 234567890, false},
+	}
+	for _, r := range runs {
+		ctx := r.ctx()
+		out, err := runOutput(t, ctx, r.src)
+		if want := "*discordgo.Message " + msgLink(ctx.GuildID, ctx.ChannelID, r.id); err != nil || out != want {
+			t.Errorf("%s: %q, %v; want %q", r.name, out, err, want)
+		}
+		if !r.known {
+			continue
+		}
+		ctx = r.ctx()
+		src := fmt.Sprintf(getTmpl, r.id, r.id)
+		out, err = run(t, ctx, src)
+		if want := "*discordgo.Message " + msgLink(ctx.GuildID, ctx.ChannelID, r.id); err != nil || out != want {
+			t.Errorf("%s, fetched: %q, %v; want %q", r.name, out, err, want)
+		}
+	}
+}
+
+// TestFetchedMessageHasNoMember pins that a message fetched with getMessage has no member, as
+// a fetch from Discord doesn't, while the triggering message and a reaction run's execCC
+// child keep their members.
+func TestFetchedMessageHasNoMember(t *testing.T) {
+	cases := []struct {
+		name string
+		ctx  *ExecutionContext
+		src  string
+		want string
+	}{
+		{"a fetch in a message run", messageCtx(t), `{{(getMessage nil .Message.ID).Member}}`, "<nil>"},
+		{"a fetch in an execCC child", withChild(t, messageCtx(t), `{{(getMessage nil .Message.ID).Member}}`),
+			execChildSrc, "<nil>"},
+		{"a reaction run's .Message", reactionCtx(), `{{.Message.Member}}`, "<nil>"},
+		{"a reaction run's execCC child", withChild(t, reactionCtx(), `{{.Message.Member.User.ID}}`),
+			execChildSrc, "987654321"}, // the reactor, the run's user
+	}
+	for _, c := range cases {
+		out, err := runOutput(t, c.ctx, c.src)
+		if err != nil || out != c.want {
+			t.Errorf("%s: %q, %v; want %q", c.name, out, err, c.want)
+		}
+	}
+}
+
+// TestReplyIsAReply pins that a message sent with "reply" is one: type 19 with a reference to
+// the trigger, as Discord records it. A plain message has type 0 and no reference.
+func TestReplyIsAReply(t *testing.T) {
+	ctx := messageCtx(t)
+	out, err := run(t, ctx, `{{$id := sendMessageRetID nil (complexMessage "content" "x" "reply" .Message.ID)}}`+
+		`{{$m := getMessage nil $id}}{{$m.Type}}|{{$m.MessageReference.MessageID}}|{{$m.MessageReference.ChannelID}}`)
+	if want := fmt.Sprintf("19|%d|%d", ctx.MessageID, ctx.ChannelID); err != nil || out != want {
+		t.Errorf("reply: %q, %v; want %q", out, err, want)
+	}
+	out, err = run(t, messageCtx(t),
+		`{{$id := sendMessageRetID nil "plain"}}{{$m := getMessage nil $id}}{{$m.Type}}|{{$m.MessageReference}}`)
+	if err != nil || out != "0|<nil>" {
+		t.Errorf("plain: %q, %v; want %q", out, err, "0|<nil>")
 	}
 }
