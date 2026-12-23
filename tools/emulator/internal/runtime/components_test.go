@@ -465,3 +465,27 @@ func TestDuplicateCustomIDRefused(t *testing.T) {
 		t.Errorf("distinct: err %v, sent %d", err, len(ctx.SentMessages))
 	}
 }
+
+// TestComponentsAreDiscordgos pins that a template sees discordgo's own component values: their
+// Go type names, and the methods discordgo has (IsAccessory isn't in the hand-cut copy).
+func TestComponentsAreDiscordgos(t *testing.T) {
+	cases := []struct{ src, want string }{
+		{`{{printf "%T" (cbutton "label" "b")}}`, "*discordgo.Button"},
+		{`{{printf "%T" (cmenu "type" "user")}}`, "*discordgo.SelectMenu"},
+		{`{{printf "%T" (ctextInput "label" "x")}}`, "*discordgo.TextInput"},
+		{`{{printf "%T" (clabel "label" "L" "component" (ctextInput "label" "x"))}}`, "*discordgo.Label"},
+		{`{{(cbutton "label" "b").IsAccessory}}`, "true"},
+		{`{{printf "%T" (index (cmenu "type" "channel" "channel_types" (cslice 0 2)).ChannelTypes 0)}}`,
+			"discordgo.ChannelType"},
+	}
+	for _, c := range cases {
+		out, err := run(t, newCtx(true, true), c.src)
+		if err != nil {
+			t.Errorf("%s: %v", c.src, err)
+			continue
+		}
+		if got := strings.TrimSpace(out); got != c.want {
+			t.Errorf("%s: out = %q, want %q", c.src, got, c.want)
+		}
+	}
+}

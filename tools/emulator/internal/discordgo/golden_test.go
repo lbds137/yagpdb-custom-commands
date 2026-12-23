@@ -80,4 +80,79 @@ func TestGolden(t *testing.T) {
 		Fields: []*MessageEmbedField{{Name: "n", Value: "v", Inline: true}}})
 	checkGolden(t, golden, "embed_empty", &MessageEmbed{})
 	checkGolden(t, golden, "embed_marshalnil", (&MessageEmbed{Title: "T"}).MarshalNil(true))
+
+	one := 1
+	button := &Button{Label: "B <b>", Emoji: &ComponentEmoji{Name: "x", ID: 4}, CustomID: "c"}
+	menu := &SelectMenu{MenuType: ChannelSelectMenu, CustomID: "m", MinValues: &one, MaxValues: 2,
+		DefaultValues: []SelectMenuDefaultValue{{ID: "9", Type: SelectMenuDefaultValueChannel}},
+		ChannelTypes:  []ChannelType{ChannelTypeGuildText, ChannelTypeGuildForum}}
+	input := &TextInput{CustomID: "t", Label: "T", Style: TextInputShort, Value: "v", MaxLength: 9}
+	checkGolden(t, golden, "button", button)
+	checkGolden(t, golden, "channel_menu", menu)
+	checkGolden(t, golden, "string_menu", &SelectMenu{MenuType: StringSelectMenu, CustomID: "s",
+		Options: []SelectMenuOption{{Label: "L", Value: "v", Default: true}}})
+	checkGolden(t, golden, "text_input", input)
+	checkGolden(t, golden, "actions_row", &ActionsRow{Components: []InteractiveComponent{button, menu}})
+	checkGolden(t, golden, "label", &Label{Label: "L", Description: "D", Component: input})
+}
+
+// TestComponentsDecode pins the decoder: a component's JSON comes back as its own type with the
+// same JSON, and an unknown type decodes to an UnknownComponent without an error.
+func TestComponentsDecode(t *testing.T) {
+	golden := loadGolden(t)
+	for _, name := range []string{"actions_row", "label"} {
+		want := golden[name]
+		got, err := MessageComponentFromJSON([]byte(want.JSON))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if g := fmt.Sprintf("%T", got); g != want.Type {
+			t.Errorf("%s: decoded as %s, want %s", name, g, want.Type)
+		}
+		if j, err := json.Marshal(got); err != nil || string(j) != want.JSON {
+			t.Errorf("%s: json %s (%v), want %s", name, j, err, want.JSON)
+		}
+	}
+	got, err := MessageComponentFromJSON([]byte(`{"type":99}`))
+	if _, ok := got.(*UnknownComponent); !ok || err != nil {
+		t.Errorf("an unknown type: %T, %v; want an UnknownComponent and no error", got, err)
+	}
+}
+
+// TestValidateComplexMessageEmbeds pins the validation a message's embeds go through
+// (ValidateComplexMessageEmbeds): empty embeds are dropped, a set Type becomes "rich", and an
+// embed with MarshalNil set isn't empty, so it is kept.
+func TestValidateComplexMessageEmbeds(t *testing.T) {
+	image := &MessageEmbed{Title: "T", Type: "image"}
+	untyped := &MessageEmbed{Title: "T"}
+	emptyFields := &MessageEmbed{Fields: []*MessageEmbedField{}}
+	flagged := (&MessageEmbed{}).MarshalNil(true)
+
+	if kept := ValidateComplexMessageEmbeds([]*MessageEmbed{image}); len(kept) != 1 ||
+		kept[0] != image || image.Type != "rich" {
+		t.Errorf("a typed embed: want the same pointer with Type rich, got %v (Type %q)", kept, image.Type)
+	}
+	cases := []struct {
+		name    string
+		in      []*MessageEmbed
+		wantNil bool
+		wantLen int
+	}{
+		{"nil slice", nil, false, 0},
+		{"only nils and empties", []*MessageEmbed{nil, {}}, true, 0},
+		{"a typed embed", []*MessageEmbed{image}, false, 1},
+		{"an untyped embed", []*MessageEmbed{untyped}, false, 1},
+		{"empty non-nil fields", []*MessageEmbed{emptyFields}, false, 1},
+		{"a nil beside an embed", []*MessageEmbed{untyped, nil}, false, 1},
+		{"MarshalNil on an empty embed", []*MessageEmbed{flagged}, false, 1},
+	}
+	for _, c := range cases {
+		got := ValidateComplexMessageEmbeds(c.in)
+		if (got == nil) != c.wantNil || len(got) != c.wantLen {
+			t.Errorf("%s: got %v, want nil=%v with %d embed(s)", c.name, got, c.wantNil, c.wantLen)
+		}
+	}
+	if untyped.Type != "" {
+		t.Errorf("an embed with no Type: Type became %q", untyped.Type)
+	}
 }

@@ -485,12 +485,13 @@ func TestInteractionMessageIsTheHandlersMessage(t *testing.T) {
 }
 
 // clabel without "component": discordgo's Label.UnmarshalJSON asserts a nil interface
-// (components.go:557), a panic safeCall reports with Go's text
+// (components.go:557), a panic. In YAGPDB a template call reports a panic as its error
+// (safeCall), so this runs a template, not CreateLabel, and checks the error contains Go's text.
 func TestCreateLabelWithoutComponent(t *testing.T) {
-	_, err := CreateLabel("label", "L")
+	_, err := run(t, newCtx(false, true), `{{clabel "label" "L"}}`)
 	want := "interface conversion: interface is nil, not discordgo.InteractiveComponent"
-	if err == nil || err.Error() != want {
-		t.Errorf("want %q, got %v", want, err)
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("want an error containing %q, got %v", want, err)
 	}
 }
 

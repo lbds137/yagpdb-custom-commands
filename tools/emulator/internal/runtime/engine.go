@@ -363,7 +363,10 @@ func parseMessageInput(msg interface{}) *types.MessageSend {
 }
 
 // sentEmbeds is the embeds a message holds once sent: discordgo's validation (empty ones are
-// dropped), then a copy of each, since a template can still change its own (MarshalNil).
+// dropped), then a copy of each, since a template can still change its own. MarshalNil sets a
+// top-level field and is the only such change, so the parts (Footer, Fields, ...) stay shared.
+// As in YAGPDB, the validation itself turns a set Type of the template's embed into "rich".
+// Every function that stores a message's embeds calls this itself; a second pass changes nothing.
 func sentEmbeds(embeds []*types.MessageEmbed) []*types.MessageEmbed {
 	var out []*types.MessageEmbed
 	for _, e := range discordgo.ValidateComplexMessageEmbeds(embeds) {
@@ -593,7 +596,7 @@ func (e *Engine) getMessage(channel, msgID interface{}) *types.CtxMessage {
 func copyMessage(m *types.CtxMessage) *types.CtxMessage {
 	fetched := *m
 	fetched.Attachments = append([]interface{}(nil), m.Attachments...)
-	fetched.Embeds = sentEmbeds(m.Embeds) // new embeds, not shared ones
+	fetched.Embeds = sentEmbeds(m.Embeds) // each embed copied (sentEmbeds)
 	fetched.Components = types.CloneComponents(m.Components)
 	return &fetched
 }
