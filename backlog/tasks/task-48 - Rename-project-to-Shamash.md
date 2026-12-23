@@ -4,7 +4,7 @@ title: Rename project to Shamash
 status: In Progress
 assignee: []
 created_date: '2026-11-29T20:03:00Z'
-updated_date: '2026-12-22T20:16:00Z'
+updated_date: '2026-12-23T16:16:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -23,4 +23,6 @@ Lila 11-29 (Deck session 96a99c2b, via AskUserQuestion): 'YAGPDB is a terrible n
 Repo-side part (2026-12-21, branch task-48-shamash): README/CLAUDE.md/Makefile/API_REFERENCE/ARCHITECTURE titles, package.json name, backlog project_name, Go module path github.com/lbds137/shamash/tools/emulator. Left for the GitHub/folder rename: REPO in scripts/deploy-manifest.py (raw URLs), the header comment of .claude/cloud/setup.sh, the vendor path in .claude/skills/yagpdb-delegation/SKILL.md, the live-checks page eyebrow and outbox id, fleet role, memory mentions.
 
 2026-12-22 (agreed with Deck): order is GitHub rename, our PR (REPO in deploy-manifest.py etc.), then the folder move. Deck starts only after the fleet performance work and messages the YAGPDB session first; do not open the rename PR before that. The outbox page id yagpdb-live-checks STAYS (supersedes the scope line above).
+
+2026-12-23 (Lila asked for the rename now): GitHub repo renamed to lbds137/shamash; both rulesets still active, old name redirects. PR #86 merged (REPO, cloud setup comment, vendor path, live-checks project name). Left: the folder move plus role file and label (Deck, after its own PR), then the old name in other repos (Night House comments and its test's public-repo list, one blog link; all redirect).
 <!-- SECTION:NOTES:END -->
