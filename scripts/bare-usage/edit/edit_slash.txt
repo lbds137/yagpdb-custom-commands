@@ -1,0 +1,1 @@
+Use /edit as a slash command: rule · entry · delete_rule · delete_entry

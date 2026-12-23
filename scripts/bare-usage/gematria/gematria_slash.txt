@@ -1,0 +1,1 @@
+Use /gematria as a slash command with the text to calculate

@@ -1,0 +1,1 @@
+Use /db as a slash command: view · browse · set · add · remove · delete · export

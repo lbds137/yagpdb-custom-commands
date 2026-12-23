@@ -1,0 +1,1 @@
+Use /rule as a slash command with a rule number, or alone to browse the rules

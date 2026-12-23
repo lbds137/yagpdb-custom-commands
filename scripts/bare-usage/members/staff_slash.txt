@@ -1,0 +1,1 @@
+Use /staff as a slash command: roles, inactivity_announce, inactivity_prune, inactivity_date, activity, rules, bump_reset, delrep or bootstrap

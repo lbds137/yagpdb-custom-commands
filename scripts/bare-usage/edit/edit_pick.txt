@@ -1,0 +1,1 @@
+Reached by a pick from the /edit entry menu; use /edit entry as a slash command.

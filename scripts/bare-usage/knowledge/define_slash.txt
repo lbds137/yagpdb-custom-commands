@@ -1,0 +1,1 @@
+Use /define as a slash command with the term to look up

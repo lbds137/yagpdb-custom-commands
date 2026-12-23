@@ -1,0 +1,1 @@
+Use /timestamp as a slash command with a Discord ID or mention (default: you)

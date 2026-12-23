@@ -1,0 +1,1 @@
+Reached by submitting a /prompt form; use /prompt as a slash command.

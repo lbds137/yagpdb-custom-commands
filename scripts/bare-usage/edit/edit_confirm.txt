@@ -1,0 +1,1 @@
+Reached by a Delete or Dismiss button an /edit delete_rule or delete_entry confirm sent; use /edit as a slash command.

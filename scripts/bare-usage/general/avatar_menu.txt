@@ -1,0 +1,1 @@
+Use "View Avatar" from a member's context menu.

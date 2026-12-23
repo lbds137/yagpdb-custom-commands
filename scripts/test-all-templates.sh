@@ -1,10 +1,12 @@
 #!/bin/bash
 # Smoke test: run every command once, with no arguments, on the database a fresh
 # bootstrap plus config_sync leave (tools/emulator/testdata/initial_db.json). A command that answers with
-# its parseArgs usage message passes, as does one that exits 0 and prints a Usage: line; either way its
-# usage text must match the pin in scripts/bare-usage/ (same path, .txt), so a wording change
-# fails. Regex-trigger commands are skipped, since an empty message can't match their trigger.
-# What's left failing is a real error. The YAML suites (make test) test commands with arguments.
+# its parseArgs usage message passes. Its usage text, and any redirect reply ("Use /x as a slash
+# command ...", "Reached by ...") it prints, must match the pin in scripts/bare-usage/ (same path,
+# .txt), so a wording change fails. A redirect line with no pin fails. Any other command that exits 0
+# may have a pin, compared with its whole output. A pin with no command to check, or for a Regex
+# trigger command, fails. Regex-trigger commands are skipped, since an empty message can't match their
+# trigger. What's left failing is a real error. The YAML suites (make test) test commands with arguments.
 # Usage: ./scripts/test-all-templates.sh [--verbose] [--stop-on-fail]
 
 set -euo pipefail
@@ -72,13 +74,17 @@ fi
 echo -e "${BLUE}=== Testing All Templates ===${NC}"
 echo ""
 
+is_regex_trigger() {
+    grep -q 'Trigger type: `Regex`' "$1"
+}
+
 test_template() {
     local template="$1"
     local name="${template#"$PROJECT_ROOT"/}"
     local pin="$SCRIPT_DIR/bare-usage/${name#commands/}"
     pin="${pin%.gohtml}.txt"
 
-    if grep -q 'Trigger type: `Regex`' "$template"; then
+    if is_regex_trigger "$template"; then
         echo -e "${YELLOW}SKIP${NC}: $name (regex trigger)"
         ((SKIP++)) || true
         return
@@ -91,43 +97,46 @@ test_template() {
     plain=$(echo "$output" | sed 's/\x1b\[[0-9;]*m//g')
 
     # A run that asks for arguments prints its usage between the Execution Error line and
-    # the Hint line. A run that exits 0 and prints a Usage: line (gematria) prints it all.
-    # Match the line start only: a loose "usage" also hits the checkout path in yagtest warnings.
+    # the Hint line. A run that exits 0 and prints a Usage:, Use or Reached by line (gematria, the
+    # redirect replies) needs a pin, compared with its whole output. Match the line start only: a loose
+    # "usage" also hits the checkout path in yagtest warnings.
     local asks_for_args=false
-    local prints_usage=false
-    local usage=""
+    local needs_pin=false
+    local text=""
     if [[ $exit_code -ne 0 ]] && grep -q 'executing "yagtest" at <parseArgs' <<< "$plain"; then
         asks_for_args=true
-        prints_usage=true
-        usage=$(echo "$plain" | awk '/^Execution Error:/{on=1; next} /^Hint:/{exit} on')
-    elif [[ $exit_code -eq 0 ]] && grep -q '^Usage:' <<< "$plain"; then
-        prints_usage=true
-        usage="$plain"
+        needs_pin=true
+        text=$(echo "$plain" | awk '/^Execution Error:/{on=1; next} /^Hint:/{exit} on')
+    elif [[ $exit_code -eq 0 ]] && grep -qE '^(Usage:|Use |Reached by )' <<< "$plain"; then
+        needs_pin=true
+        text="$plain"
+    elif [[ $exit_code -eq 0 && -f "$pin" ]]; then
+        text="$plain"
     fi
 
-    local usage_problem=""
+    local pin_problem=""
     if [[ -f "$pin" ]]; then
-        if [[ "$prints_usage" != "true" ]]; then
-            usage_problem="pinned, but prints no usage"
-        elif [[ "$usage" != "$(cat "$pin")" ]]; then
-            usage_problem="usage text changed"
+        if [[ $exit_code -ne 0 && "$asks_for_args" != "true" ]]; then
+            pin_problem="pinned, but the run failed"
+        elif [[ "$text" != "$(cat "$pin")" ]]; then
+            pin_problem="text changed"
         fi
-    elif [[ "$prints_usage" == "true" ]]; then
-        usage_problem="no pinned usage text"
+    elif [[ "$needs_pin" == "true" ]]; then
+        pin_problem="no pinned text"
     fi
 
-    if [[ -n "$usage_problem" ]]; then
-        echo -e "${RED}FAIL${NC}: $name ($usage_problem)"
+    if [[ -n "$pin_problem" ]]; then
+        echo -e "${RED}FAIL${NC}: $name ($pin_problem)"
         ((FAIL++)) || true
         if [[ -f "$pin" ]]; then
             echo "  expected (${pin#"$PROJECT_ROOT"/}):"
             sed 's/^/    /' "$pin"
         fi
         echo "  actual:"
-        if [[ "$prints_usage" == "true" ]]; then
-            printf '%s\n' "$usage" | sed 's/^/    /'
-        else
+        if [[ $exit_code -ne 0 && "$asks_for_args" != "true" ]]; then
             echo "$plain" | head -5 | sed 's/^/    /'
+        else
+            printf '%s\n' "$text" | sed 's/^/    /'
         fi
         echo ""
         if [[ "$STOP_ON_FAIL" == "true" ]]; then
@@ -166,6 +175,28 @@ echo -e "${BLUE}--- Commands ---${NC}"
 while IFS= read -r template; do
     test_template "$template"
 done < <(find "$PROJECT_ROOT/commands" -name '*.gohtml' | sort)
+
+# Every pin must belong to a command that is run: a pin whose command is gone, or whose command has
+# a Regex trigger (never run), fails.
+while IFS= read -r pin; do
+    pin_path="${pin#"$PROJECT_ROOT"/}"
+    command_file="$PROJECT_ROOT/commands/${pin#"$SCRIPT_DIR"/bare-usage/}"
+    command_file="${command_file%.txt}.gohtml"
+    pin_problem=""
+    if [[ ! -f "$command_file" ]]; then
+        pin_problem="pin without a command"
+    elif is_regex_trigger "$command_file"; then
+        pin_problem="pin for a regex trigger, which is never run"
+    fi
+    if [[ -n "$pin_problem" ]]; then
+        echo -e "${RED}FAIL${NC}: $pin_path ($pin_problem)"
+        ((FAIL++)) || true
+        if [[ "$STOP_ON_FAIL" == "true" ]]; then
+            echo -e "\n${RED}Stopping on first failure${NC}"
+            exit 1
+        fi
+    fi
+done < <(find "$SCRIPT_DIR/bare-usage" -name '*.txt' | sort)
 
 echo ""
 

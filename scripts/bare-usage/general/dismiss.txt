@@ -1,0 +1,1 @@
+Reached by a Dismiss button under an avatar or emoji embed; use the context menus instead.

@@ -1,0 +1,3 @@
+### Missing Argument
+
+⚠️ You did not provide a key to look up!
