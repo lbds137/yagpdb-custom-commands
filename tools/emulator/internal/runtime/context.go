@@ -456,8 +456,8 @@ func (ctx *ExecutionContext) BuildTemplateData() map[string]interface{} {
 	data := map[string]interface{}{
 		// User/Member
 		"User":   user,
-		"user":   user, // YAGPDB supports both cases
-		"Member": member,
+		"user":   user,    // YAGPDB supports both cases
+		"Member": &member, // a pointer, as YAGPDB's is: memberAbove takes *CtxMember
 
 		// Guild/Server
 		"Guild":        &guild, // pointers, as YAGPDB's are (*dstate.GuildSet, *CtxChannel)

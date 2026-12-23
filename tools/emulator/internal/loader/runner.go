@@ -330,9 +330,12 @@ func (r *Runner) newContext(tc *TestCase, db *state.MockDB) *runtime.ExecutionCo
 	}
 	if name, ok := ctx.Channels[ctx.ChannelID]; ok {
 		ctx.ChannelName = name // declared, the test's channel has its declared name
-	} else if _, declared := ctx.ChannelDetails[ctx.ChannelID]; !declared && len(ctx.Channels) > 0 {
+	} else if _, declared := ctx.ChannelDetails[ctx.ChannelID]; !declared &&
+		(len(ctx.Channels) > 0 || len(ctx.Threads) > 0) {
 		// the test's channel, undeclared: a text channel at position 0 (a declared thread
-		// is not "undeclared": it's deliberately kept out of Channels/ChannelOrder above)
+		// is not "undeclared": it's deliberately kept out of Channels/ChannelOrder above).
+		// A server of only threads still has its own channel: the permission functions look
+		// it up.
 		ctx.Channels[ctx.ChannelID] = ctx.ChannelName
 		ctx.ChannelOrder = append(ctx.ChannelOrder, ctx.ChannelID)
 	}
