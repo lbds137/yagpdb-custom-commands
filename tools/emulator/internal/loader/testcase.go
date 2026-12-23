@@ -464,6 +464,25 @@ type ChannelDef struct {
 	// PermissionOverwrites are the channel's allow/deny bits for roles and members, which
 	// getTargetPermissionsIn applies as YAGPDB does (a thread uses its parent's)
 	PermissionOverwrites []OverwriteDef `yaml:"permission_overwrites"`
+	// OwnerID is the channel's owner (.Channel.OwnerID), a thread's creator
+	OwnerID int64 `yaml:"owner_id"`
+	// Bitrate is a voice channel's bitrate (.Channel.Bitrate)
+	Bitrate int `yaml:"bitrate"`
+	// AppliedTags are the forum tag IDs a thread has applied (.Channel.AppliedTags)
+	AppliedTags []int64 `yaml:"applied_tags"`
+	// Thread is a thread's archive and lock state (types 10, 11 and 12 only); without it
+	// the thread is live, archived for the default 7 days
+	Thread *ThreadDef `yaml:"thread"`
+}
+
+// ThreadDef is a thread's ThreadMetadata, as a test declares it.
+type ThreadDef struct {
+	Archived bool `yaml:"archived"`
+	// AutoArchiveMinutes is 60, 1440, 4320 or 10080 (the default, 7 days); nil is the default
+	AutoArchiveMinutes *int   `yaml:"auto_archive_minutes"`
+	ArchiveTimestamp   string `yaml:"archive_timestamp"`
+	Locked             bool   `yaml:"locked"`
+	Invitable          bool   `yaml:"invitable"`
 }
 
 // OverwriteDef is discordgo's PermissionOverwrite: id is a role's (the guild's ID is
@@ -496,8 +515,10 @@ func (o *OverwriteType) UnmarshalYAML(node *yaml.Node) error {
 
 // TagDef is a forum channel's tag, as a test declares it.
 type TagDef struct {
-	ID   int64  `yaml:"id"`
-	Name string `yaml:"name"`
+	ID        int64  `yaml:"id"`
+	Name      string `yaml:"name"`
+	EmojiID   int64  `yaml:"emoji_id"`
+	EmojiName string `yaml:"emoji_name"`
 }
 
 // GuildDef defines guild/server context.
@@ -769,6 +790,9 @@ func LoadTestCase(filename string) (*TestCase, error) {
 	if err := tc.validateContext(); err != nil {
 		return nil, fmt.Errorf("%s: %w", filename, err)
 	}
+	if err := tc.validateChannels(); err != nil {
+		return nil, fmt.Errorf("%s: %w", filename, err)
+	}
 	if err := tc.validateNoTrigger(); err != nil {
 		return nil, fmt.Errorf("%s: %w", filename, err)
 	}
@@ -827,6 +851,29 @@ func (tc *TestCase) validateContext() error {
 	}
 	if err := c.Interaction.validate(); err != nil {
 		return fmt.Errorf("test %q: %w", tc.Name, err)
+	}
+	return nil
+}
+
+// validateChannels rejects a thread: block on a channel that isn't a thread, and an archive
+// duration Discord doesn't allow.
+func (tc *TestCase) validateChannels() error {
+	for _, ch := range tc.Context.Guild.Channels {
+		if ch.Thread == nil {
+			continue
+		}
+		if !runtime.IsThreadChannelType(ch.Type) {
+			return fmt.Errorf("test %q: channel %d: thread: is for a thread (type 10, 11 or 12), not type %d",
+				tc.Name, ch.ID, ch.Type)
+		}
+		if m := ch.Thread.AutoArchiveMinutes; m != nil {
+			switch *m {
+			case 60, 1440, 4320, 10080:
+			default:
+				return fmt.Errorf("test %q: channel %d: thread auto_archive_minutes is 60, 1440, 4320 or 10080, not %d",
+					tc.Name, ch.ID, *m)
+			}
+		}
 	}
 	return nil
 }
@@ -890,6 +937,9 @@ func LoadTestSuite(filename string) (*TestSuite, error) {
 			return nil, fmt.Errorf("%s: %w", filename, err)
 		}
 		if err := ts.Tests[i].validateContext(); err != nil {
+			return nil, fmt.Errorf("%s: %w", filename, err)
+		}
+		if err := ts.Tests[i].validateChannels(); err != nil {
 			return nil, fmt.Errorf("%s: %w", filename, err)
 		}
 		if err := ts.Tests[i].validateNoTrigger(); err != nil {

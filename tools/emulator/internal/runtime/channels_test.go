@@ -473,3 +473,124 @@ func TestSendToChannelWithoutPermission(t *testing.T) {
 		t.Errorf("got %q, %v, %+v; want the run to continue with nothing sent", out, err, ctx.SentMessages)
 	}
 }
+
+// threadServer declares a server the way the loader does for the thread tests: text channel
+// 42 "Staff-Log" with an overwrite, thread 77 "a-thread" in it (locked, owned by 5), and
+// archived thread 78 "old-thread", which is in ChannelDetails only (YAGPDB's state drops an
+// archived thread). current is the run's channel: 42, or the thread 77.
+func threadServer(current int64) *ExecutionContext {
+	ctx := newCtx(true, true)
+	ctx.ChannelID = current
+	ctx.ChannelName = "current"
+	ctx.Channels = map[int64]string{42: "Staff-Log"}
+	ctx.ChannelOrder = []int64{42}
+	ctx.Threads = map[int64]string{77: "a-thread"}
+	ctx.ThreadOrder = []int64{77}
+	ctx.ChannelDetails = map[int64]types.CtxChannel{
+		42: {ID: 42, Name: "Staff-Log", Type: channelTypeText},
+		77: {ID: 77, Name: "a-thread", Type: channelTypeGuildPublicThread, ParentID: 42, OwnerID: 5,
+			ThreadMetadata: &types.ThreadMetadata{AutoArchiveDuration: 10080, Locked: true}},
+		78: {ID: 78, Name: "old-thread", Type: channelTypeGuildPublicThread, ParentID: 42,
+			ThreadMetadata: &types.ThreadMetadata{Archived: true, AutoArchiveDuration: 60}},
+	}
+	ctx.ChannelOverwrites = map[int64][]types.PermissionOverwrite{42: {{ID: 1, Deny: 1024}}}
+	return ctx
+}
+
+// getThread is YAGPDB's tmplGetThread (vendor common/templates/context_funcs.go:1125-1163):
+// an int is the ID itself, anything else goes through ChannelArg; a thread in state is
+// returned, an archived one is fetched from Discord, and a channel is "invalid thread id".
+func TestGetThread(t *testing.T) {
+	cases := []struct {
+		current  int64
+		src, out string
+		err      string
+	}{
+		{42, `{{(getThread 77).Name}}`, "a-thread", ""},
+		{42, `{{(getThread "77").Name}}`, "a-thread", ""},
+		{42, `{{(getThread "a-thread").Name}}`, "a-thread", ""},
+		{77, `{{(getThread nil).Name}}`, "a-thread", ""},
+		{42, `{{getThread nil}}`, "", "invalid thread id 42"},
+		{42, `{{getThread 42}}`, "", "invalid thread id 42"},
+		{42, `{{getThread 999}}`, "", "failed to get thread 999"},
+		{42, `{{getThread "999"}}`, "", "unknown or invalid thread"},
+		{42, `{{getThread 0}}`, "", "unknown or invalid thread"},
+		{42, `{{getThread "nope"}}`, "", "unknown or invalid thread"},
+		{42, `{{(getThread 78).ThreadMetadata.Archived}}`, "true", ""},
+		{42, `{{getThread "78"}}`, "", "unknown or invalid thread"},
+	}
+	for _, c := range cases {
+		ctx := threadServer(c.current)
+		out, err := run(t, ctx, c.src)
+		if out != c.out || (c.err == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), c.err)) {
+			t.Errorf("%s (current %d): got %q, %v; want %q, %q", c.src, c.current, out, err, c.out, c.err)
+		}
+	}
+}
+
+// With no channels declared, any thread ID is taken to exist as a public thread, with one
+// KindChannel warning per ID (channelArg's convention, sharing its mockChannels).
+func TestGetThreadNothingDeclared(t *testing.T) {
+	ctx := newCtx(true, true)
+	out, err := run(t, ctx, `{{(getThread 555).IsThread}} {{(getThread 555).ID}}`)
+	if err != nil || out != "true 555" {
+		t.Errorf("got %q, %v; want %q", out, err, "true 555")
+	}
+	if got := kinds(ctx, KindChannel); len(got) != 1 {
+		t.Errorf("want one KindChannel warning, got %q", got)
+	}
+}
+
+// getThread counts against the API-call limit as getChannelOrThread does (limitAPI, 100)
+func TestGetThreadCountsAsAnAPICall(t *testing.T) {
+	ctx := threadServer(42)
+	if _, err := run(t, ctx, `{{range seq 0 101}}{{getThread 77}}{{end}}`); err == nil || !strings.Contains(err.Error(), ErrTooManyAPICalls.Error()) {
+		t.Errorf("want the 101st call refused with %v, got %v", ErrTooManyAPICalls, err)
+	}
+}
+
+// A thread's fields reach a template: .Channel.ThreadMetadata (nil for a text channel), the
+// metadata and owner getThread returns, .Guild.Threads (declared threads only, with their
+// metadata, never .Guild.Channels) and the channel's permission overwrites.
+func TestThreadFields(t *testing.T) {
+	ctx := threadServer(42)
+	out, err := run(t, ctx, `{{if .Channel.ThreadMetadata}}set{{else}}nil{{end}} `+
+		`{{(getThread 77).ThreadMetadata.Locked}} {{(getThread 77).OwnerID}} `+
+		`{{len .Guild.Threads}} {{range .Guild.Threads}}{{.ID}}={{.ThreadMetadata.AutoArchiveDuration}}{{end}} `+
+		`{{range .Guild.Channels}}[{{.ID}}]{{end}} `+
+		`{{len .Channel.PermissionOverwrites}} {{(index .Channel.PermissionOverwrites 0).Deny}}`)
+	if want := "nil true 5 1 77=10080 [42] 1 1024"; err != nil || out != want {
+		t.Errorf("got %q, %v; want %q", out, err, want)
+	}
+}
+
+// createThread and createForumPost give the new thread the metadata Discord would: 7 days
+// and not invitable by default; invitable counts only for a private thread, the only kind
+// Discord has the field for; the archive timestamp is the run's clock, 32 characters as
+// Discord writes it. A thread made in a run isn't in .Guild.Threads of that run, since
+// .Guild was built before it (vendor replaces c.GS, but the template keeps the old pointer).
+func TestCreateThreadMetadata(t *testing.T) {
+	// one creation per run: create_thread allows one (limitCreateThread), so each case
+	// gets its own server
+	cases := []struct{ src, out string }{
+		{`{{$a := createThread 42 0 "defaults"}}{{$a.ThreadMetadata.AutoArchiveDuration}} {{$a.ThreadMetadata.Invitable}} {{$a.OwnerID}} {{len $a.ThreadMetadata.ArchiveTimestamp}}`,
+			"10080 false 1234567890 32"},
+		{`{{$b := createThread 42 0 "private" true 60 true}}{{$b.Type}} {{$b.ThreadMetadata.AutoArchiveDuration}} {{$b.ThreadMetadata.Invitable}}`,
+			"12 60 true"},
+		{`{{$c := createThread 42 0 "public" false 1440 true}}{{$c.ThreadMetadata.AutoArchiveDuration}} {{$c.ThreadMetadata.Invitable}}`,
+			"1440 false"},
+		{`{{$p := createForumPost 43 "post" "first"}}{{if $p.ThreadMetadata}}{{$p.ThreadMetadata.Archived}} {{$p.ThreadMetadata.AutoArchiveDuration}} {{len $p.ThreadMetadata.ArchiveTimestamp}}{{else}}nil{{end}}`,
+			"false 0 32"},
+		{`{{$x := createThread 42 0 "later"}}{{len .Guild.Threads}}`, "1"},
+	}
+	for _, c := range cases {
+		ctx := threadServer(42)
+		ctx.Channels[43] = "Forum"
+		ctx.ChannelOrder = append(ctx.ChannelOrder, 43)
+		ctx.ChannelDetails[43] = types.CtxChannel{ID: 43, Name: "Forum", Type: channelTypeForum}
+		out, err := run(t, ctx, c.src)
+		if err != nil || out != c.out {
+			t.Errorf("%s: got %q, %v; want %q", c.src, out, err, c.out)
+		}
+	}
+}

@@ -116,10 +116,15 @@ func (e *Engine) createForumPost(channel, name, content interface{}, optional ..
 		e.ctx.forumPosts = map[int64]bool{}
 	}
 	e.ctx.forumPosts[threadID] = true
+	// AutoArchiveDuration is left 0: vendor's ThreadStart doesn't send it (see
+	// processThreadArgs), and which duration Discord then picks isn't known, so none is
+	// guessed here
 	e.ctx.ChannelDetails[threadID] = types.CtxChannel{ID: threadID, Name: title,
-		Type:        channelTypeGuildPublicThread,
-		ParentID:    cID,
-		AppliedTags: *partialThreaad.AppliedTags}
+		Type:           channelTypeGuildPublicThread,
+		ParentID:       cID,
+		AppliedTags:    *partialThreaad.AppliedTags,
+		OwnerID:        BotUserID,
+		ThreadMetadata: e.ctx.newThreadMetadata(0, false)}
 
 	e.ctx.RecordSentMessage(threadID, contentText, embeds, components, Pings{})
 
@@ -134,9 +139,9 @@ func (e *Engine) createForumPost(channel, name, content interface{}, optional ..
 // Threads/ThreadOrder (resolvable by ChannelArg and getChannelOrThread, absent from
 // .Guild.Channels and getChannel, as YAGPDB's state tracker keeps it) and the create_thread
 // counter is taken by withLimits (limitedFuncs), as YAGPDB's IncreaseCheckCallCounterPremium
-// call does there. Not modeled: the thread's metadata (the auto_archive_duration and
-// invitable it was created with — ChannelDetails carries neither, and no template surface
-// reads them back).
+// call does there. The thread's metadata is kept as Discord records it: the
+// auto_archive_duration (7 days by default) and, for a private thread only, the invitable
+// flag it was created with.
 func (e *Engine) createThread(channel, msgID, name interface{}, optionals ...interface{}) (*types.CtxChannel, error) {
 
 	cID := e.channelArg(channel)
@@ -152,8 +157,11 @@ func (e *Engine) createThread(channel, msgID, name interface{}, optionals ...int
 
 	cstate := e.ctx.channelState(cID)
 
-	// vendor's ThreadStart: type public thread; the optionals are positional
+	// vendor's ThreadStart: type public thread, a 7-day archive and not invitable unless
+	// the optionals say otherwise; the optionals are positional
 	threadType := channelTypeGuildPublicThread
+	autoArchive := 10080
+	invitable := false
 	mID := funcs.ToInt64(msgID)
 	for index, opt := range optionals {
 		switch index {
@@ -167,17 +175,18 @@ func (e *Engine) createThread(channel, msgID, name interface{}, optionals ...int
 				return nil, errors.New("createThread 'private' must be a boolean")
 			}
 		case 1:
-			// discordgo.AutoArchiveDuration OneHour, OneDay, ThreeDays, OneWeek; parsed and
-			// validated, then not modeled (see the function comment)
-			switch yagstd.ToIntTmpl(opt) {
+			// discordgo.AutoArchiveDuration OneHour, OneDay, ThreeDays, OneWeek
+			duration := yagstd.ToIntTmpl(opt)
+			switch duration {
 			case 60, 1440, 4320, 10080:
+				autoArchive = duration
 			default:
 				return nil, errors.New("createThread 'auto_archive_duration' must be 60, 1440, 4320, or 10080")
 			}
 		case 2:
-			// invitable is parsed and validated, then not modeled (see the function comment)
-			switch opt.(type) {
+			switch opt := opt.(type) {
 			case bool:
+				invitable = opt
 			default:
 				return nil, errors.New("createThread 'invitable' must be a boolean")
 			}
@@ -220,13 +229,29 @@ func (e *Engine) createThread(channel, msgID, name interface{}, optionals ...int
 	}
 	e.ctx.Threads[threadID] = title
 	e.ctx.ThreadOrder = append(e.ctx.ThreadOrder, threadID)
+	// Discord keeps invitable on private threads only (a news channel's private request
+	// became a news thread above, so it isn't one either)
+	invitable = invitable && threadType == channelTypeGuildPrivateThread
 	e.ctx.ChannelDetails[threadID] = types.CtxChannel{ID: threadID, Name: title,
-		Type:     threadType,
-		ParentID: cID}
+		Type:           threadType,
+		ParentID:       cID,
+		OwnerID:        BotUserID,
+		ThreadMetadata: e.ctx.newThreadMetadata(autoArchive, invitable)}
 
 	// no first message goes out with it: the thread is created empty
 	thread := e.ctx.channelState(threadID)
 	return &thread, nil
+}
+
+// newThreadMetadata is the metadata a thread the bot creates starts with: not archived or
+// locked, and the archive timestamp the run's clock, RFC 3339 in UTC with microseconds as
+// Discord writes its timestamps.
+func (ctx *ExecutionContext) newThreadMetadata(autoArchiveDuration int, invitable bool) *types.ThreadMetadata {
+	return &types.ThreadMetadata{
+		AutoArchiveDuration: autoArchiveDuration,
+		ArchiveTimestamp:    ctx.Now().UTC().Format("2006-01-02T15:04:05.000000-07:00"),
+		Invitable:           invitable,
+	}
 }
 
 // tagIDFromName is vendor's (context_funcs.go:1544-1558): the available tag with that

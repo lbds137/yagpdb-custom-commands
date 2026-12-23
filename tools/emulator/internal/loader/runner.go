@@ -297,9 +297,14 @@ func (r *Runner) newContext(tc *TestCase, db *state.MockDB) *runtime.ExecutionCo
 	}
 	ctx.ChannelDetails = map[int64]types.CtxChannel{}
 	for _, ch := range tc.Context.Guild.Channels {
-		ctx.ChannelDetails[ch.ID] = types.CtxChannel{ID: ch.ID, Name: ch.Name, Type: ch.Type,
+		details := types.CtxChannel{ID: ch.ID, Name: ch.Name, Type: ch.Type,
 			ParentID: ch.ParentID, Position: ch.Position, Topic: ch.Topic, NSFW: ch.NSFW,
-			AvailableTags: forumTags(ch.AvailableTags)}
+			AvailableTags: forumTags(ch.AvailableTags), OwnerID: ch.OwnerID, Bitrate: ch.Bitrate,
+			AppliedTags: ch.AppliedTags}
+		if runtime.IsThreadChannelType(ch.Type) {
+			details.ThreadMetadata = threadMetadata(ch.Thread)
+		}
+		ctx.ChannelDetails[ch.ID] = details
 		if len(ch.PermissionOverwrites) > 0 {
 			if ctx.ChannelOverwrites == nil {
 				ctx.ChannelOverwrites = map[int64][]types.PermissionOverwrite{}
@@ -321,8 +326,12 @@ func (r *Runner) newContext(tc *TestCase, db *state.MockDB) *runtime.ExecutionCo
 		// still resolve them (baseChannelArg, vendor common/templates/context_funcs.go), so
 		// they're declared into Threads/ThreadOrder instead of Channels/ChannelOrder.
 		if runtime.IsThreadChannelType(ch.Type) {
-			ctx.Threads[ch.ID] = ch.Name
-			ctx.ThreadOrder = append(ctx.ThreadOrder, ch.ID)
+			// an archived thread is in ChannelDetails only: YAGPDB's state drops it, so
+			// only getThread, which fetches it from Discord, finds it
+			if ch.Thread == nil || !ch.Thread.Archived {
+				ctx.Threads[ch.ID] = ch.Name
+				ctx.ThreadOrder = append(ctx.ThreadOrder, ch.ID)
+			}
 			continue
 		}
 		ctx.Channels[ch.ID] = ch.Name
@@ -330,11 +339,10 @@ func (r *Runner) newContext(tc *TestCase, db *state.MockDB) *runtime.ExecutionCo
 	}
 	if name, ok := ctx.Channels[ctx.ChannelID]; ok {
 		ctx.ChannelName = name // declared, the test's channel has its declared name
-	} else if _, declared := ctx.ChannelDetails[ctx.ChannelID]; !declared &&
-		(len(ctx.Channels) > 0 || len(ctx.Threads) > 0) {
-		// the test's channel, undeclared: a text channel at position 0 (a declared thread
-		// is not "undeclared": it's deliberately kept out of Channels/ChannelOrder above).
-		// A server of only threads still has its own channel: the permission functions look
+	} else if _, declared := ctx.ChannelDetails[ctx.ChannelID]; !declared && len(tc.Context.Guild.Channels) > 0 {
+		// the test's channel, undeclared, on a server that declares channels: a text channel
+		// at position 0. A declared thread is in ChannelDetails, so it isn't undeclared. A
+		// server of only threads still has its own channel: the permission functions look
 		// it up.
 		ctx.Channels[ctx.ChannelID] = ctx.ChannelName
 		ctx.ChannelOrder = append(ctx.ChannelOrder, ctx.ChannelID)
@@ -375,6 +383,20 @@ func (r *Runner) newContext(tc *TestCase, db *state.MockDB) *runtime.ExecutionCo
 	return ctx
 }
 
+// threadMetadata is a declared thread's metadata: Discord's 7-day archive duration unless
+// the test gives another, and not archived, locked or invitable unless it says so.
+func threadMetadata(d *ThreadDef) *types.ThreadMetadata {
+	m := &types.ThreadMetadata{AutoArchiveDuration: 10080}
+	if d == nil {
+		return m
+	}
+	if d.AutoArchiveMinutes != nil {
+		m.AutoArchiveDuration = *d.AutoArchiveMinutes
+	}
+	m.Archived, m.ArchiveTimestamp, m.Locked, m.Invitable = d.Archived, d.ArchiveTimestamp, d.Locked, d.Invitable
+	return m
+}
+
 // forumTags converts a channel's declared tags; nil when none are, so a forum channel
 // without them applies no "tags" argument silently (vendor's nil AvailableTags).
 func forumTags(defs []TagDef) []types.ForumTag {
@@ -383,7 +405,7 @@ func forumTags(defs []TagDef) []types.ForumTag {
 	}
 	tags := make([]types.ForumTag, len(defs))
 	for i, d := range defs {
-		tags[i] = types.ForumTag{ID: d.ID, Name: d.Name}
+		tags[i] = types.ForumTag{ID: d.ID, Name: d.Name, EmojiID: d.EmojiID, EmojiName: d.EmojiName}
 	}
 	return tags
 }

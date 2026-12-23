@@ -130,6 +130,7 @@ var limitedFuncs = map[string]limitedFunc{
 	"getMember":                 {limits: []callLimit{limitAPI}},
 	"getChannel":                {limits: []callLimit{limitAPI}},
 	"getChannelOrThread":        {limits: []callLimit{limitAPI}},
+	"getThread":                 {limits: []callLimit{limitAPI}},
 	"getTargetPermissionsIn":    {limits: []callLimit{limitAPI}},
 	"hasPermissions":            {limits: []callLimit{limitAPI}},
 	"hasAnyPermissions":         {limits: []callLimit{limitAPI}},

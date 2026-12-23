@@ -134,6 +134,7 @@ func (e *Engine) BuildFuncMap() template.FuncMap {
 		// Channel functions
 		"getChannel":         e.getChannel,
 		"getChannelOrThread": e.getChannelOrThread,
+		"getThread":          e.getThread,
 
 		// Forum functions
 		"createForumPost": e.createForumPost,
@@ -741,6 +742,52 @@ func (e *Engine) getChannelOrThread(channel interface{}) (*types.CtxChannel, err
 		return nil, nil
 	}
 	c := e.ctx.channelState(id)
+	return &c, nil
+}
+
+// getThread is YAGPDB's tmplGetThread (vendor common/templates/context_funcs.go:1125-1163).
+// An int is the ID itself, with no lookup; anything else goes through channelArg. A thread
+// in state is returned, and so is an archived one, which YAGPDB's state drops and Discord
+// serves (the loader keeps it in ChannelDetails only). Otherwise the fetch fails: a channel
+// is "invalid thread id", and with channels or threads declared an unknown ID is "failed to
+// get thread". With nothing declared, a public thread is assumed, once per ID, as channelArg
+// assumes a channel.
+func (e *Engine) getThread(channel interface{}) (*types.CtxChannel, error) {
+	var id int64
+	switch t := channel.(type) {
+	case int, int64:
+		id = funcs.ToInt64(t)
+	default:
+		id = e.channelArg(channel)
+	}
+	if id == 0 {
+		return nil, errors.New("unknown or invalid thread")
+	}
+	if _, ok := e.ctx.Threads[id]; ok {
+		c := e.ctx.channelState(id)
+		return &c, nil
+	}
+	if d, ok := e.ctx.ChannelDetails[id]; ok && IsThreadChannelType(d.Type) {
+		c := e.ctx.channelState(id)
+		return &c, nil
+	}
+	_, isChannel := e.ctx.Channels[id]
+	if isChannel || id == e.ctx.ChannelID {
+		return nil, fmt.Errorf("invalid thread id %d", id)
+	}
+	if len(e.ctx.Channels) > 0 || len(e.ctx.Threads) > 0 || len(e.ctx.ChannelDetails) > 0 {
+		return nil, fmt.Errorf("failed to get thread %d", id)
+	}
+	if !e.mockChannels[id] {
+		if e.mockChannels == nil {
+			e.mockChannels = make(map[int64]bool)
+		}
+		e.mockChannels[id] = true
+		e.ctx.Warn(KindChannel, "thread %d is assumed to exist, since no guild channels are declared (a test's guild.channels)", id)
+	}
+	c := e.ctx.channelState(id)
+	c.Type = channelTypeGuildPublicThread
+	c.IsThread = true
 	return &c, nil
 }
 
