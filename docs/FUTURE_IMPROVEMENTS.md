@@ -677,6 +677,8 @@ gets a failing test first.
   takes `thread: { human_spoke: false }`. Only a role mention was probed: users, @everyone
   and a reply's author are assumed to follow the same rule. Pinned by
   `TestNoPingInABotThreadUntilAHumanSpeaks` and `TestThreadHumanSpokeSilencesABotThread`.
+  Promote the assumed half when a command must ping a user, @everyone or a reply's author in a
+  bot-made thread, or relies on a human speaking there mid-run.
 - Not probed (2026-12-23): whether Discord notifies for the mentions in the edit that fills
   a deferred response. The emulator records none, as for every other edit. Promote when a
   command with a Defer mode prints a mention that must ping.
@@ -761,17 +763,12 @@ gets a failing test first.
   that ask for arguments (their parseArgs block, from the `Execution Error:` line to the
   `Hint:` line) and gematria (exit 0; its `Usage:` line, which is its whole output). The
   script strips ANSI and compares. A mismatch fails and prints the expected and actual text;
-  a command that prints usage with no pin fails; a pin whose command prints no usage fails.
-  Not pinned: the bare redirect lines ("Use /x as a slash command …", "Reached by …"), which
-  the `Usage:` check cannot see; see the deferred entry below.
-- Deferred (2026-10-20, found while pinning the entry above): the bare redirect lines are
-  unpinned. Sweep of the 54 non-Regex commands (2026-10-20): 43 exit 0 with non-empty
-  output, of which gematria is pinned, 22 are redirects, 1 is `### Missing Argument`
-  (db_get_text), and 19 are warnings, embed dicts, bump or staff-permission lines. Shape: the same file-per-command check,
-  keyed on the whole output, with no `Usage:` prefix needed. Also unchecked: a pin whose
-  command file is deleted, renamed, or has a Regex trigger (the script skips Regex before
-  any pin check; it walks `commands/`, not the pins). Trigger:
-  Lila's go, or the next unit that edits one of those messages.
+  a command that prints usage with no pin fails; a pin whose text differs fails.
+- Shipped (2026-12-23, TASK-37): the same check pins the 23 redirect replies ("Use /x as a slash
+  command …", "Use "View Avatar" …", "Reached by …") and db_get_text's `### Missing Argument`. A
+  redirect line with no pin fails; any other command that exits 0 may have a pin, compared with
+  its whole output. A pin whose command file is gone or has a Regex trigger fails. Not pinned:
+  the outputs that are warnings, embed dicts, bump or staff-permission lines.
 - DECIDED (Lila 2026-09-27, both parts; part 1 after the channel_activity + db_get
   deploys, part 2 with the slash work). Shape for part 1: a generated
   commands/plumbing/config_sync.gohtml (Hourly interval) with panel.json's ids baked in
@@ -870,11 +867,8 @@ until the tap). Trigger: the z.ai reset on Wed 11-11 or an agy dispatch, in the 
   today: falsified — the emulator runs children inline
   (`internal/runtime/engine.go:1110`, `childEngine.Execute`), so the race became real
   only with the pool, which the per-call construction covers.
-- Queued (from the pool review): no standing race gate anywhere (no `-race` in
-  Makefile/CI; host gcc lacks glibc headers, so `-race` runs only in the tools
-  distrobox). The pool's standing protection is the unit-level race run, not CI. A CI
-  job with a -race-built yagtest over the YAML suite costs about +30-60s — CI-budget
-  call, parked for Lila.
+- Shipped (from the pool review): `test.yml` has a `race` job that runs the YAML suite on a
+  -race build. It warns and never blocks; TASK-42 is the question of making it blocking.
 - Deferred: cache parsed snapshot files per run (`snapshot.go:178-191`; today the whole
   398 KB `command_tests.snap.yaml` is re-parsed for each of 206 snapshot tests). Estimated
   saving: 1.3-2s per suite run.

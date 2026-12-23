@@ -1,0 +1,1 @@
+Use /role_ping as a slash command: role (required), message (optional)

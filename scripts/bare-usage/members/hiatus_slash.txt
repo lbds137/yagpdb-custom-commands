@@ -1,0 +1,1 @@
+Use /hiatus as a slash command

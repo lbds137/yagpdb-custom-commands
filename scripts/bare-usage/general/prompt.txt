@@ -1,0 +1,1 @@
+Use /prompt as a slash command: an optional channel, thread toggle, and role to ping.

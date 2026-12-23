@@ -1,0 +1,1 @@
+Use "Expand Emoji" from a message's context menu.
