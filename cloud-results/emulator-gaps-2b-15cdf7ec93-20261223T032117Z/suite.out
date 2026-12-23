@@ -1,0 +1,1672 @@
+⚠️  shellcheck SKIPPED: not installed (run: mise x shellcheck -- make lint-shell)
+🔨 Building emulator...
+✅ Emulator built successfully
+✅ ../../dist/free is up to date
+🔍 Running linter...
+⚠️ commands/bump/bump_check.gohtml:25:25 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/bump/bump_check.gohtml:27:25 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/bump/bump_check.gohtml:33:21 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/bump/bump_check.gohtml:37:4 [error-no-try-catch] Discord API call 'deleteMessage' should be wrapped in try-catch block
+⚠️ commands/bump/bump_remind.gohtml:26:12 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/bump/bump_remind.gohtml:30:16 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/bump/bump_remind.gohtml:34:8 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/bump/bump_remind.gohtml:38:12 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/bump/bump_reset.gohtml:28:22 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/bump/bump_reset.gohtml:31:8 [error-no-try-catch] Discord API call 'deleteMessage' should be wrapped in try-catch block
+⚠️ commands/channels/channel_activity_pager.gohtml:279:11 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/channels/channel_activity_pager.gohtml:284:9 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/channels/channel_activity_pager.gohtml:286:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/channels/channel_link.gohtml:47:26 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/channels/channel_tracker.gohtml:15:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/channels/directory.gohtml:153:30 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/channels/directory.gohtml:157:11 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/channels/directory.gohtml:160:11 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/channels/directory.gohtml:162:8 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/channels/directory.gohtml:174:5 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/channels/pointer_slash.gohtml:106:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/cipher/cipher_slash.gohtml:411:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/color/color_slash.gohtml:238:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/db/db_get_text.gohtml:93:4 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/db/db_slash.gohtml:196:7 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/edit/edit_confirm.gohtml:144:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/edit/edit_modal.gohtml:245:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/edit/edit_pick.gohtml:72:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/edit/edit_slash.gohtml:341:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/gematria/gematria_slash.gohtml:45:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/general/avatar_menu.gohtml:82:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/general/dismiss.gohtml:20:6 [error-no-try-catch] Discord API call 'deleteMessage' should be wrapped in try-catch block
+⚠️ commands/general/dismiss.gohtml:29:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/general/emoji_menu.gohtml:108:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/general/hugemoji.gohtml:85:56 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/general/hugemoji.gohtml:101:21 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/general/hugemoji.gohtml:104:6 [error-no-try-catch] Discord API call 'deleteMessage' should be wrapped in try-catch block
+⚠️ commands/general/hugemoji.gohtml:114:27 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/general/hugemoji.gohtml:118:6 [error-no-try-catch] Discord API call 'deleteMessage' should be wrapped in try-catch block
+⚠️ commands/general/prompt.gohtml:61:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/general/prompt_post.gohtml:266:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/general/timestamp_slash.gohtml:83:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/hebrew/hebrew_slash.gohtml:375:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/hebrew/pyramid.gohtml:65:30 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/hebrew/pyramid.gohtml:68:9 [error-no-try-catch] Discord API call 'deleteMessage' should be wrapped in try-catch block
+⚠️ commands/knowledge/define_slash.gohtml:83:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/members/hiatus_slash.gohtml:49:8 [error-no-try-catch] Discord API call 'takeRoleID' should be wrapped in try-catch block
+⚠️ commands/members/hiatus_slash.gohtml:87:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/members/inactivity.gohtml:108:59 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/members/inactivity.gohtml:112:20 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/members/inactivity_prune_pick.gohtml:148:12 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/members/inactivity_prune_pick.gohtml:178:16 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/members/inactivity_prune_pick.gohtml:198:13 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/members/inactivity_prune_pick.gohtml:209:13 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/members/inactivity_prune_pick.gohtml:211:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/members/role_ping_slash.gohtml:13:3 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/members/role_ping_slash.gohtml:45:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/members/staff_roles_pick.gohtml:70:13 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/members/staff_roles_pick.gohtml:78:12 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/members/staff_roles_pick.gohtml:80:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/members/staff_slash.gohtml:158:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/members/unhiatus_slash.gohtml:72:1 [permission-conditional-staff] Command performs staff operations but lacks permission checks
+⚠️ commands/members/unhiatus_slash.gohtml:61:8 [error-no-try-catch] Discord API call 'giveRoleID' should be wrapped in try-catch block
+⚠️ commands/members/unhiatus_slash.gohtml:102:1 [trigger-deletion-missing] Command should include deleteTrigger call
+ℹ️ commands/members/unhiatus_slash.gohtml:72:7 [database-global-write] Global database write - verify this is intentional and properly secured
+⚠️ commands/plumbing/bootstrap.gohtml:34:12 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/plumbing/bootstrap.gohtml:48:16 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/plumbing/bootstrap.gohtml:124:8 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/plumbing/embed_exec.gohtml:134:25 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/plumbing/embed_exec.gohtml:136:25 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/plumbing/embed_exec.gohtml:139:12 [error-no-try-catch] Discord API call 'deleteMessage' should be wrapped in try-catch block
+⚠️ commands/plumbing/log_user.gohtml:29:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/plumbing/message_link.gohtml:254:20 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/plumbing/setup_slash.gohtml:160:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/rules/rule_slash.gohtml:97:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ commands/rules/rules.gohtml:157:13 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/rules/rules_pager.gohtml:10:52 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/rules/rules_pager.gohtml:112:13 [error-no-try-catch] Discord API call 'deleteMessage' should be wrapped in try-catch block
+⚠️ commands/rules/rules_pager.gohtml:217:13 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ commands/rules/rules_pager.gohtml:219:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ dist/free/channels/channel_activity_pager.gohtml:8:6132 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ dist/free/channels/channel_activity_pager.gohtml:8:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ dist/free/cipher/cipher_slash.gohtml:55:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ dist/free/db/db_slash.gohtml:41:2942 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ dist/free/edit/edit_modal.gohtml:190:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ dist/free/edit/edit_slash.gohtml:29:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ dist/free/general/prompt_post.gohtml:31:20 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ dist/free/general/prompt_post.gohtml:58:18 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ dist/free/general/prompt_post.gohtml:74:21 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ dist/free/general/prompt_post.gohtml:98:16 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ dist/free/general/prompt_post.gohtml:100:16 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ dist/free/general/prompt_post.gohtml:124:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ dist/free/hebrew/hebrew_slash.gohtml:36:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ dist/free/rules/rules_pager.gohtml:8:1517 [error-no-try-catch] Discord API call 'deleteMessage' should be wrapped in try-catch block
+⚠️ dist/free/rules/rules_pager.gohtml:8:3713 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ dist/free/rules/rules_pager.gohtml:8:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ docs/cookbook/economy.gohtml:6:1 [header-author-format] Author should include 'Vladlena Costescu (@lbds137)'
+⚠️ docs/cookbook/economy.gohtml:31:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ docs/cookbook/leaderboard.gohtml:6:1 [header-author-format] Author should include 'Vladlena Costescu (@lbds137)'
+⚠️ docs/cookbook/leaderboard.gohtml:18:5 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ docs/cookbook/leaderboard.gohtml:19:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ docs/cookbook/leveling.gohtml:6:1 [header-author-format] Author should include 'Vladlena Costescu (@lbds137)'
+⚠️ docs/cookbook/leveling.gohtml:21:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ docs/cookbook/moderation_log.gohtml:6:1 [header-author-format] Author should include 'Vladlena Costescu (@lbds137)'
+⚠️ docs/cookbook/moderation_log.gohtml:25:5 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ docs/cookbook/moderation_log.gohtml:36:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ docs/cookbook/reaction_roles.gohtml:6:1 [header-author-format] Author should include 'Vladlena Costescu (@lbds137)'
+⚠️ docs/cookbook/reaction_roles.gohtml:23:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ docs/cookbook/welcome.gohtml:6:1 [header-author-format] Author should include 'Vladlena Costescu (@lbds137)'
+⚠️ docs/cookbook/welcome.gohtml:11:4 [error-no-try-catch] Discord API call 'giveRoleID' should be wrapped in try-catch block
+⚠️ docs/cookbook/welcome.gohtml:12:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ retired/admit_user.gohtml:84:24 [error-no-try-catch] Discord API call 'giveRoleID' should be wrapped in try-catch block
+⚠️ retired/admit_user.gohtml:87:24 [error-no-try-catch] Discord API call 'giveRoleID' should be wrapped in try-catch block
+⚠️ retired/admit_user.gohtml:91:16 [error-no-try-catch] Discord API call 'giveRoleID' should be wrapped in try-catch block
+⚠️ retired/admit_user.gohtml:92:16 [error-no-try-catch] Discord API call 'takeRoleID' should be wrapped in try-catch block
+⚠️ retired/admit_user.gohtml:114:20 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ retired/agree.gohtml:37:8 [error-no-try-catch] Discord API call 'giveRoleID' should be wrapped in try-catch block
+⚠️ retired/agree.gohtml:39:12 [error-no-try-catch] Discord API call 'giveRoleID' should be wrapped in try-catch block
+⚠️ retired/agree.gohtml:42:12 [error-no-try-catch] Discord API call 'giveRoleID' should be wrapped in try-catch block
+⚠️ retired/agree.gohtml:45:12 [error-no-try-catch] Discord API call 'giveRoleID' should be wrapped in try-catch block
+⚠️ retired/archive.gohtml:85:16 [error-no-try-catch] Discord API call 'addMessageReactions' should be wrapped in try-catch block
+⚠️ retired/contrasts.gohtml:56:33 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ retired/contrasts.gohtml:69:23 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ retired/contrasts.gohtml:72:8 [error-no-try-catch] Discord API call 'deleteMessage' should be wrapped in try-catch block
+⚠️ retired/db.gohtml:195:12 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ retired/hiatus.gohtml:31:16 [error-no-try-catch] Discord API call 'takeRoleID' should be wrapped in try-catch block
+⚠️ retired/reject_user.gohtml:67:12 [error-no-try-catch] Discord API call 'deleteMessage' should be wrapped in try-catch block
+⚠️ retired/role_ping.gohtml:43:12 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ retired/role_ping_pick.gohtml:49:1 [trigger-deletion-missing] Command should include deleteTrigger call
+⚠️ retired/screen_user.gohtml:82:12 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ retired/screen_user.gohtml:89:12 [error-no-try-catch] Discord API call 'sendMessage' should be wrapped in try-catch block
+⚠️ retired/unhiatus.gohtml:30:16 [error-no-try-catch] Discord API call 'giveRoleID' should be wrapped in try-catch block
+
+📊 Summary: 131 warnings, 1 info
+🧪 Running template tests...
+[1m=== Running 994 test(s) ===[0m
+
+[32m✓ PASS[0m admit_user: admits an adult
+[32m✓ PASS[0m admit_user: no welcome message configured
+[32m✓ PASS[0m admit_user: malformed link
+[32m✓ PASS[0m admit_user: deleted introduction
+[32m✓ PASS[0m admit_user: link to another channel
+[32m✓ PASS[0m admit_user: guest already left
+[32m✓ PASS[0m admit_user: missing user type
+[32m✓ PASS[0m reject_user: rejects with a reason
+[32m✓ PASS[0m reject_user: malformed link
+[32m✓ PASS[0m reject_user: guest already left
+[32m✓ PASS[0m screen_user: opens a screening ticket
+[32m✓ PASS[0m screen_user: malformed link
+[32m✓ PASS[0m screen_user: guest already left
+[32m✓ PASS[0m archive: malformed link
+[32m✓ PASS[0m archive: deleted introduction
+[32m✓ PASS[0m archive: archives an adult's introduction
+[32m✓ PASS[0m archive: member with neither age role
+[32m✓ PASS[0m guest: kicks a guest past the grace period
+[32m✓ PASS[0m guest: a guest within the grace period stays
+[32m✓ PASS[0m guest: leaves a member alone
+[32m✓ PASS[0m guest: user not in the server
+[32m✓ PASS[0m guest: not a user ID
+[32m✓ PASS[0m ticket_adduser_exec: adds the user to the ticket
+[32m✓ PASS[0m ticket_adduser_exec: no user ID, no exec
+[32m✓ PASS[0m avatar_menu: a member with a nickname gets the ephemeral receipt and the embed
+[32m✓ PASS[0m avatar_menu: a member without a nickname gets no Nickname field
+[32m✓ PASS[0m avatar_menu: the embed takes the viewed member's role colour
+[32m✓ PASS[0m avatar_menu: a member with no coloured role gets the server's Embed Color
+[32m✓ PASS[0m avatar_menu: a user who left still gets their avatar, without a nickname
+[32m✓ PASS[0m avatar_menu: a member with their own avatar gets its URL
+[32m✓ PASS[0m avatar_viewer: a whois message gives the looked-up user's avatar
+[32m✓ PASS[0m avatar_viewer: a whois message without name tracking
+[32m✓ PASS[0m avatar_viewer: an embed with other fields isn't taken for whois
+[32m✓ PASS[0m avatar_viewer: a link to a message that's gone
+[32m✓ PASS[0m avatar_viewer: a mod log entry gives the moderated user's avatar
+[32m✓ PASS[0m avatar_viewer: a warning in the mod log
+[32m✓ PASS[0m avatar_viewer: a role given in the mod log
+[32m✓ PASS[0m avatar_viewer: an older mod log entry
+[32m✓ PASS[0m avatar_viewer: a mod log name full of digits
+[32m✓ PASS[0m avatar_viewer: an ordinary message gives its author's avatar
+[32m✓ PASS[0m avatar_viewer: a user ID
+[32m✓ PASS[0m avatar_viewer: no argument shows your own
+[32m✓ PASS[0m avatar_viewer: the server's ID with no icon gives the Default Avatar
+[32m✓ PASS[0m avatar_viewer: the server's ID gives its icon
+[32m✓ PASS[0m avatar_viewer: an animated (a_) server icon is a gif
+[32m✓ PASS[0m avatar_viewer: a plain server icon stays a png even with Guild Premium Tier 1
+[32m✓ PASS[0m avatar_viewer: the embed takes the viewed member's role colour
+[32m✓ PASS[0m avatar_viewer: a member with no coloured role gets the server's Embed Color
+[32m✓ PASS[0m batch_delrep: IDs in the message become delrep exec calls
+[32m✓ PASS[0m batch_delrep: more than 5 IDs purges only the first 5, listing the rest as not purged
+[32m✓ PASS[0m batch_delrep: no IDs at all shows the missing-IDs error and purges nothing
+[32m✓ PASS[0m bump_remind: no bump role, so it pings the server owner
+[32m✓ PASS[0m bump_remind: pings the bump role
+[32m✓ PASS[0m bump_check: before the cooldown, it says so and doesn't touch Last Bump
+[32m✓ PASS[0m bump_check: past the cooldown, it updates Last Bump
+[32m✓ PASS[0m bump_reset: clears Last Bump
+[32m✓ PASS[0m channel_tracker: normal channel records .Channel.ID with a numeric value
+[32m✓ PASS[0m channel_tracker: a thread credits .Channel.ParentID, not the thread itself
+[32m✓ PASS[0m channel_activity: entry path sends page 1 of Stale with the counts and buttons; ordering, exclusion, deleted-channel cleanup
+[32m✓ PASS[0m channel_activity: nothing recorded yet
+[32m✓ PASS[0m channel_activity: stale empty, quiet non-empty: opens on Quiet
+[32m✓ PASS[0m channel_activity: stale and quiet both non-empty: opens on Stale
+[32m✓ PASS[0m channel_activity: only never-seen channels and an ineligible tracked entry: opens on Never seen
+[32m✓ PASS[0m channel_activity: only active channels (none untracked): opens on Active
+[32m✓ PASS[0m channel_activity: tracking date is the earliest created_at, not the first in value order
+[32m✓ PASS[0m channel_activity_pager: buckets by days quiet (quiet page: 7 and 29 days, oldest first)
+[32m✓ PASS[0m channel_activity_pager: active page (under 7 days) and stale page (30 days and up)
+[32m✓ PASS[0m channel_activity_pager: never-seen page lists untracked eligible channels with the caveat
+[32m✓ PASS[0m channel_activity_pager: a click deletes nothing (the cleanup is channel_activity's)
+[32m✓ PASS[0m channel_activity_pager: CSV download is an ephemeral file reply (quoted name, never-seen row)
+[32m✓ PASS[0m channel_activity_pager: page 1 of 2 (17 stale channels): prev disabled, next enabled
+[32m✓ PASS[0m channel_activity_pager: page 2 of 2: next disabled, prev enabled, the last two lines
+[32m✓ PASS[0m channel_activity: 200-entry cap hit -> note appears, Never seen shows ? and is disabled, no third call
+[32m✓ PASS[0m channel_activity: second call ran (100-199 entries) and never seen is still counted
+[32m✓ PASS[0m channel_activity: deleted-channel cleanup deletes exactly 6 of 8 stale entries, oldest first
+[32m✓ PASS[0m channel_activity_pager: ExecData Bucket quiet is honoured (sent message, no interaction)
+[32m✓ PASS[0m channel_activity_pager: ExecData Page 2 is honoured
+[32m✓ PASS[0m channel_activity_pager: ExecData without DeleteAck answers a slash and deletes nothing
+[32m✓ PASS[0m channel_activity_pager: ca:noop (the disabled page counter) rebuilds Stale page 1
+[32m✓ PASS[0m channel_activity_pager: an unknown bucket (ca:bogus:1) falls back to Stale page 1
+[32m✓ PASS[0m channel_activity_pager: a click on an empty bucket (ca:quiet:1:b) shows Nothing here.
+[32m✓ PASS[0m channel_activity_pager: a page past the end (ca:stale:99) clamps to the last page
+[32m✓ PASS[0m channel_activity_pager: exactly 15 entries are one page (next disabled)
+[32m✓ PASS[0m channel_activity_pager: the CSV stops at YAGPDB's 100,000-byte file cap, on a row boundary, and says so
+[32m✓ PASS[0m channel_link: links both channels by editing its placeholders
+[32m✓ PASS[0m channel_link: a staff member moves the conversation
+[32m✓ PASS[0m channel_link: the target channel refuses the message, so it says so instead of aborting
+  [33m⚠ [limit] sendMessage: Discord refuses this (HTTP 403 Forbidden, {"message": "Missing Permissions", "code": 50013}): the bot lacks permission to send messages in channel 900000000000000002[0m
+[32m✓ PASS[0m channel_link: mentioning the current channel shows its own Channel Details
+[32m✓ PASS[0m channel_link: mentioning a channel that doesn't exist also shows the current channel's Channel Details
+[32m✓ PASS[0m matches a real JVM: nextInt, nextInt(125), nextInt(64), nextInt(2^30+1) with live rejections, six seeds
+[32m✓ PASS[0m encode: the canonical vector LEMON / ATTACKATDAWN answers publicly with LXFOPVEFRNHR
+[32m✓ PASS[0m encode: case is preserved, non-letters pass through, the key advances on letters only
+[32m✓ PASS[0m decode: the roundtrip with a mixed-case key answers privately with the plaintext
+[32m✓ PASS[0m encode: a keyword with non-letters is an ephemeral refusal
+[32m✓ PASS[0m encode: text with no letters at all is an ephemeral refusal
+[32m✓ PASS[0m decode: text with no letters at all is an ephemeral refusal
+[32m✓ PASS[0m crack: text with no letters at all is an ephemeral not-enough-text refusal
+[32m✓ PASS[0m crack: seven letters is under the eight-letter minimum
+[32m✓ PASS[0m crack: structureless letters get no key guessed, privately
+[32m✓ PASS[0m encode: the crack fixture, prose with NIGHTHOUSE, is pinned byte for byte
+[32m✓ PASS[0m crack: the NIGHTHOUSE ciphertext is cracked, privately, with a confidence line
+[32m✓ PASS[0m encode: text over 2000 characters is an ephemeral refusal
+[32m✓ PASS[0m encode: the 2000 cap counts characters, not bytes
+[32m✓ PASS[0m newcipher: truth vector 1 (her 2009 Cipher.java, JDK 8) decodes exactly, privately
+[32m✓ PASS[0m newcipher: truth vector 2 (her 2009 Cipher.java, JDK 8) decodes exactly, privately
+[32m✓ PASS[0m newcipher: a draw shift past the character code wraps like Java's (char) cast
+[32m✓ PASS[0m newcipher: Cyrillic plaintext (ciphertext above U+0400) decodes exactly
+[32m✓ PASS[0m newcipher: a Hebrew seed character (code point above 1024) decodes exactly
+[32m✓ PASS[0m newcipher: curly quotes and an em dash decode exactly
+[32m✓ PASS[0m newcipher: an emoji plaintext (a surrogate pair, two Java chars) decodes exactly
+[32m✓ PASS[0m newcipher: a decoded unit past U+FFFF wraps like Java's (char) cast
+[32m✓ PASS[0m newcipher: a lone surrogate in the decode comes out as U+FFFD
+[32m✓ PASS[0m newcipher: empty text is an ephemeral refusal
+[32m✓ PASS[0m newcipher: text over 2000 characters is an ephemeral refusal
+[32m✓ PASS[0m newcipher: the 2000 cap counts characters, not bytes
+[32m✓ PASS[0m oldcipher: the two-line truth vector decodes privately through the child
+[32m✓ PASS[0m oldcipher: the quirk truth vector keeps punctuation and digits and strips them from the metrics
+[32m✓ PASS[0m oldcipher: no cipher_old id is an ephemeral not-set-up refusal
+[32m✓ PASS[0m cipher_old: a run with no interaction to answer still errors
+[32m✓ PASS[0m oldcipher: a disabled child is the try/catch refusal, answered once
+[32m✓ PASS[0m cipher_slash: a late answer posts nothing (oldcipher decodes)
+  [33m⚠ [limit] execCC 1 (cipher_old.gohtml): sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m cipher_slash: a late answer posts nothing (oldcipher refuses the text)
+  [33m⚠ [limit] execCC 1 (cipher_old.gohtml): sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m cipher_slash: a late refusal posts nothing (a disabled cipher_old)
+  [33m⚠ [limit] sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m oldcipher: text over 2000 characters is an ephemeral refusal from the child
+[32m✓ PASS[0m oldcipher: the 2000 cap counts characters, not bytes
+[32m✓ PASS[0m oldcipher: empty text is an ephemeral refusal from the child
+[32m✓ PASS[0m oldcipher: text with no letters is an ephemeral refusal from the child
+[32m✓ PASS[0m cipher_old: a direct run with no ExecData prints nothing
+[32m✓ PASS[0m oldcipher: an interior double space keeps its empty token in the metrics
+[32m✓ PASS[0m oldcipher: a line's trailing space drops the trailing empty token
+[32m✓ PASS[0m oldcipher: a leading newline counts its empty first line
+[32m✓ PASS[0m oldcipher: a leading-space line walks the shared word index
+[32m✓ PASS[0m oldcipher: an empty middle line keeps the line count
+[32m✓ PASS[0m oldcipher: leading spaces keep their leading empty tokens
+[32m✓ PASS[0m oldcipher: a spaces-only line adds no words
+[32m✓ PASS[0m oldcipher: a lone-space line advances on the stale next char
+[32m✓ PASS[0m crack: 2000 letters under a 16-letter key stays inside the operation limit
+[32m✓ PASS[0m crack: 2000 characters of prose under a 5-letter key stays inside the operation limit
+[32m✓ PASS[0m crack: a 6-letter key is reported as itself, not doubled
+[32m✓ PASS[0m crack: a 2-letter key is reported as itself, not as a multiple
+[32m✓ PASS[0m color_slash contrast: a hex code answers publicly with the three ratios and the average
+[32m✓ PASS[0m color_slash contrast: the # is optional and the case is folded
+[32m✓ PASS[0m color_slash contrast: a role answers with the ratios of its color
+[32m✓ PASS[0m color_slash contrast: a role with no color shows #000000
+[32m✓ PASS[0m color_slash contrasts: an unknown role ID is skipped silently beside a valid hex
+[32m✓ PASS[0m color_slash contrast: both a color and a role is an ephemeral refusal
+[32m✓ PASS[0m color_slash contrast: neither a color nor a role is an ephemeral refusal
+[32m✓ PASS[0m color_slash contrast: an invalid hex code is an ephemeral refusal
+[32m✓ PASS[0m color_slash contrasts: hex codes and role IDs or mentions each get an embed in ONE response
+[32m✓ PASS[0m color_slash contrasts: over 10 colors analyzes 10 in one response, with the warning line
+[32m✓ PASS[0m color_slash contrasts: exactly one color over the cap says 'color was'
+[32m✓ PASS[0m color_slash contrasts: no valid color is an ephemeral refusal
+[32m✓ PASS[0m color_slash random: a fixed seed answers publicly with the Color Generator embed
+[32m✓ PASS[0m color_slash hex: a hex code answers publicly with its integer value
+[32m✓ PASS[0m color_slash: a late answer posts nothing
+  [33m⚠ [limit] execCC 123 (embed_exec.gohtml): sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m color_slash hex: a bare code and a mixed-case code convert too
+[32m✓ PASS[0m color_slash hex: an invalid code is an ephemeral refusal
+[32m✓ PASS[0m color_slash: a bare run prints the usage hint
+[32m✓ PASS[0m color_slash: without embed_exec in Commands is an ephemeral refusal
+[32m✓ PASS[0m color_slash: an embed_exec id YAGPDB cannot execCC is an ephemeral refusal
+[32m✓ PASS[0m color_slash: a disabled embed_exec is an ephemeral refusal
+[32m✓ PASS[0m color_slash: a late refusal posts nothing
+  [33m⚠ [limit] sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m hex_to_int: a hashed hex code (#ff0000) decodes to 16711680
+[32m✓ PASS[0m hex_to_int: a bare hex code (ff0000, no #) does not trigger it
+[32m✓ PASS[0m hex_to_int: an ordinary a-f word (decade) does not trigger it
+[32m✓ PASS[0m hex_to_int: the execCC path (.ExecData.Hex) that rand_color uses
+[32m✓ PASS[0m rand_color: a fixed seed makes the execCC to hex_to_int deterministic
+[32m✓ PASS[0m alefbet - Paleo-Hebrew to Hebrew
+[32m✓ PASS[0m alefbet - Rejects text that is already Hebrew
+[32m✓ PASS[0m alefbet - Arabic to Hebrew
+[32m✓ PASS[0m atbash - Basic cipher
+[32m✓ PASS[0m atbash - No mapped characters gets an error instead of an empty cipher
+[32m✓ PASS[0m contrast - Valid hex color
+[32m✓ PASS[0m contrast - Hex without hash
+[32m✓ PASS[0m contrast - Role ID
+[32m✓ PASS[0m contrast - White is the embed color once
+[32m✓ PASS[0m contrasts - Multiple colors
+[32m✓ PASS[0m contrasts - Colors separated by a comma
+[32m✓ PASS[0m contrasts - Colors in a sentence
+[32m✓ PASS[0m contrasts - A role ID
+[32m✓ PASS[0m contrasts - A role ID and a color
+[32m✓ PASS[0m contrasts - Only invalid words
+[32m✓ PASS[0m contrasts - Extra colors beyond the execCC limit get a warning
+[32m✓ PASS[0m contrasts - ExecCC Limit 1 uses singular grammar for the limit itself
+[32m✓ PASS[0m contrasts - ExecCC Limit above 10 still clamps to YAGPDB's per-run cap
+[32m✓ PASS[0m hugemoji - Discord custom emoji
+[32m✓ PASS[0m hugemoji - Animated emoji
+[32m✓ PASS[0m hugemoji - ExecCC Limit above 10 still clamps to YAGPDB's per-run cap
+[32m✓ PASS[0m hugemoji - ExecCC Limit 1 uses singular grammar for the limit itself
+[32m✓ PASS[0m hugemoji - Emoji taken from a linked message
+[32m✓ PASS[0m hugemoji - A link to an NSFW channel from a non-NSFW channel is refused for a non-staff user
+[32m✓ PASS[0m hugemoji - Two links refused for NSFW use plural grammar
+[32m✓ PASS[0m hugemoji - An NSFW refusal alongside an expanded emoji: the warning goes first
+[32m✓ PASS[0m hugemoji - Plain text with no custom emoji sends an Invalid Argument error
+[32m✓ PASS[0m hugemoji - A link to an NSFW channel from a non-NSFW channel is allowed for staff
+[32m✓ PASS[0m hugemoji - Exactly one emoji over the limit uses singular grammar
+[32m✓ PASS[0m kb - Knowledge base lookup
+[32m✓ PASS[0m define - Simple term slugifies to lowercase-hyphenated
+[32m✓ PASS[0m define - Multi-word term with internal spaces
+[32m✓ PASS[0m define - All-caps term lowercases in the slug
+[32m✓ PASS[0m define - Existing hyphen in the term is kept as one hyphen
+[32m✓ PASS[0m define - Accented letters fold to their base letter
+[32m✓ PASS[0m define - Another accented term folds correctly
+[32m✓ PASS[0m define - Punctuation runs collapse and edges trim
+[32m✓ PASS[0m define - No argument links the bare glossary page
+[32m✓ PASS[0m define - All-punctuation term has no slug, so links the bare glossary page
+[32m✓ PASS[0m define - Unquoted multi-token args rejoin into one term
+[32m✓ PASS[0m define - Macron vowel folds to its base letter
+[32m✓ PASS[0m define - Retired kb entry 'The Seven Tenets' aliases to the glossary's Seven Tenets
+[32m✓ PASS[0m define - Retired kb entry 'Seven Satanic Tenets' aliases to the glossary's Seven Tenets
+[32m✓ PASS[0m define - Retired kb entry 'The Seven Satanic Tenets' aliases to the glossary's Seven Tenets
+[32m✓ PASS[0m define - 'Seven Tenets' itself already works
+[32m✓ PASS[0m message_pointer - Valid message link
+[32m✓ PASS[0m pyramid - Simple text
+[32m✓ PASS[0m pyramid - ExecCC Limit above 10 still clamps to YAGPDB's per-run cap
+[32m✓ PASS[0m pyramid - ExecCC Limit 1 schedules one word and warns about the rest
+[32m✓ PASS[0m pyramid - Several words each schedule their own pyramid execCC
+[32m✓ PASS[0m rand_hebrew - Generate random letters
+[32m✓ PASS[0m rand_hebrew - NxM group mode
+[32m✓ PASS[0m rand_hebrew - An invalid format is rejected
+[32m✓ PASS[0m rule - View rule 1
+[32m✓ PASS[0m rule - View rule 2
+[32m✓ PASS[0m rule - Reads a rule past a gap
+[32m✓ PASS[0m rules - Skips a gap without a lookup failure or counting it
+[32m✓ PASS[0m rules - Three rules pack into one message, in order
+[32m✓ PASS[0m rules - An animated (a_) guild icon is a gif in the author
+[32m✓ PASS[0m rules - A plain guild icon stays a png even with Guild Premium Tier 1
+[32m✓ PASS[0m rules - No actual rules is treated as none configured
+[32m✓ PASS[0m rules - A skipped gap doesn't count toward the 10-embeds-per-message pack
+[32m✓ PASS[0m rules - 12 short rules pack into 2 messages (10 + 2)
+[32m✓ PASS[0m rules - Embeds exceeding 6,000 characters together split before the limit
+[32m✓ PASS[0m bootstrap - Initialize with a staff role ID
+[32m✓ PASS[0m bootstrap - Without a staff role ID, the Staff role already set stays
+[32m✓ PASS[0m bootstrap - The old three-ID form is refused, not stored as the Staff role
+[32m✓ PASS[0m bootstrap - A non-Administrator is refused and nothing is written (F16)
+[32m✓ PASS[0m inactivity - Prune an inactive member
+[32m✓ PASS[0m inactivity - date action rotates the previous/next dates via the db execCC
+[32m✓ PASS[0m inactivity - date action without a parameter asks for one
+[32m✓ PASS[0m inactivity - start action posts the opening announcement with placeholders filled in
+[32m✓ PASS[0m inactivity - end action posts the closing announcement with placeholders filled in
+[32m✓ PASS[0m inactivity - remind action pings the Inactive role
+[32m✓ PASS[0m inactivity - an invalid action is rejected
+[32m✓ PASS[0m role_ping - Ping a role
+[32m✓ PASS[0m role_ping - A lowercase role name without a message
+[32m✓ PASS[0m role_ping - An unknown role sends only the error
+[32m✓ PASS[0m role_ping - (nil) sends the message without a ping
+[32m✓ PASS[0m rule_edit - Add a new rule
+[32m✓ PASS[0m rule_edit - Update a rule shows the old text in a Was field
+[32m✓ PASS[0m rule_edit - Setting the same text is a no-op
+[32m✓ PASS[0m rule_edit - Remove an existing rule
+[32m✓ PASS[0m rule_edit - Removing a missing rule reports not found and leaves the DB unchanged
+[32m✓ PASS[0m rule_edit - Invalid rule number is rejected
+[32m✓ PASS[0m rule_edit - A non-string old value's Was field is fenced json
+[32m✓ PASS[0m rule_edit - Removing a non-string rule shows fenced json
+[32m✓ PASS[0m simple_db_lookup - Lookup knowledge entry
+[32m✓ PASS[0m simple_db_lookup - Commands category keeps its lowercase key
+[32m✓ PASS[0m simple_db_edit - Update an existing Knowledge key shows the old text
+[32m✓ PASS[0m simple_db_edit - Add a new key
+[32m✓ PASS[0m simple_db_edit - An unknown category is refused and the DB stays unchanged
+[32m✓ PASS[0m simple_db_edit - new: creates a category that doesn't exist yet
+[32m✓ PASS[0m simple_db_edit - new: with nothing after it is refused
+[32m✓ PASS[0m simple_db_edit - new: with only whitespace after it is refused
+[32m✓ PASS[0m simple_db_edit - new: on an existing category just proceeds
+[32m✓ PASS[0m simple_db_edit - A key that gets title-cased shows Stored as
+[32m✓ PASS[0m simple_db_edit - Commands category key is not title-cased
+[32m✓ PASS[0m simple_db_edit - A non-dict category is refused
+[32m✓ PASS[0m simple_db_edit - Remove an existing key
+[32m✓ PASS[0m simple_db_edit - Removing a missing key reports not found
+[32m✓ PASS[0m simple_db_edit - A long non-string old value's Was field ends with a closed fence
+[32m✓ PASS[0m simple_db_edit - Deleting an existing key by its lowercase form has no Stored as field
+[32m✓ PASS[0m simple_db_edit - A not-found delete of a lowercase-typed key has no Stored as field
+[32m✓ PASS[0m simple_db_edit - A 1,100-rune lowercase key's Stored as value is capped at 1,024 runes ending an ellipsis
+[32m✓ PASS[0m db dump - Dump all keys
+[32m✓ PASS[0m db dump - Dump specific key
+[32m✓ PASS[0m db dump - Includes keys the old hardcoded list missed
+[32m✓ PASS[0m db dump - Doesn't re-fetch entries dbGetPattern already has
+[32m✓ PASS[0m db add - Append to array via nested key
+[32m✓ PASS[0m db add - JSON array appends to a stored array
+[32m✓ PASS[0m db add - JSON merges into a nested dictionary
+[32m✓ PASS[0m db add - A missing key is not a success
+[32m✓ PASS[0m db add - A missing nested key is not a success
+[32m✓ PASS[0m db add - Text into a dictionary is refused
+[32m✓ PASS[0m db get - Read a nested array
+[32m✓ PASS[0m db remove - Remove item from array via nested key
+[32m✓ PASS[0m db remove - An item not in the array is not a success
+[32m✓ PASS[0m db remove - A key not in the dictionary is not a success
+[32m✓ PASS[0m db remove - JSON removes from a nested dictionary
+[32m✓ PASS[0m db remove - Remove with JSON from dict
+[32m✓ PASS[0m db keys - List dictionary keys
+[32m✓ PASS[0m db delete - Delete a nested key
+[32m✓ PASS[0m db get - A stored false is a value
+[32m✓ PASS[0m db get - A stored 0 is a value
+[32m✓ PASS[0m db get - A path through a missing key finds nothing
+[32m✓ PASS[0m db get - A path through a value that isn't a dictionary finds nothing
+[32m✓ PASS[0m db delete - A stored false is deleted
+[32m✓ PASS[0m db delete - A stored 0 is deleted
+[32m✓ PASS[0m db set - A path through a missing key is refused
+[32m✓ PASS[0m db set - A nested key
+[32m✓ PASS[0m message_pointer - Not a link
+[32m✓ PASS[0m message_pointer - A long comment is cut between characters
+[32m✓ PASS[0m message_pointer - A comment of exactly 1024 characters is kept whole
+[32m✓ PASS[0m db add - JSON merges into a nested dictionary made by db set
+[32m✓ PASS[0m db get - A key in a nested dictionary made by db set
+[32m✓ PASS[0m db add - JSON array appends to an array made by db set
+[32m✓ PASS[0m db get - A stored empty text is a value
+[32m✓ PASS[0m db_get_text - A stored false is a value
+[32m✓ PASS[0m db_get_text - A key in a nested dictionary made by db set
+[32m✓ PASS[0m db_get_text - A key past a text value finds nothing
+[32m✓ PASS[0m db_get_text - A missing nested key keeps its title
+[32m✓ PASS[0m db_get_embed - A stored 0 is a value
+[32m✓ PASS[0m db_get_text - A key without a colon
+[32m✓ PASS[0m db_get_text - A missing key without a colon
+[32m✓ PASS[0m db_get_text - A stored empty text is a value
+[32m✓ PASS[0m db_get_embed - A key without a colon
+[32m✓ PASS[0m db_get_embed - A key in a nested dictionary made by db set
+[32m✓ PASS[0m db_get_text - A member can't look up user 0 (Admin dict)
+[32m✓ PASS[0m db_get_text - A member can't look up another member's entries
+[32m✓ PASS[0m db_get_text - A member looking up their own ID works
+[32m✓ PASS[0m db_get_text - Staff can look up user 0 (Admin dict)
+[32m✓ PASS[0m db_get_text - A member with one argument reads their own key
+[32m✓ PASS[0m db_get_text - ExecData with a UserID stays trusted (no staff check)
+[32m✓ PASS[0m db_get_embed - A member can't look up user 0 (Admin dict)
+[32m✓ PASS[0m db_get_embed - A member can't look up another member's entries
+[32m✓ PASS[0m db_get_embed - A member looking up their own ID works
+[32m✓ PASS[0m db_get_embed - Staff can look up user 0 (Admin dict)
+[32m✓ PASS[0m db_get_embed - A member with one argument reads their own key
+[32m✓ PASS[0m db_get_embed - ExecData with a UserID stays trusted (no staff check)
+[32m✓ PASS[0m define - A 300-character term truncates the embed title and keeps the URL
+[32m✓ PASS[0m An embed with 3 buttons and a menu: rows, prefixed IDs, read back
+[32m✓ PASS[0m Components alone are not an empty message
+[32m✓ PASS[0m A custom ID over 90 characters is YAGPDB's error
+[32m✓ PASS[0m A link button needs a url; a button needs a label or emoji
+[32m✓ PASS[0m An edit replaces the buttons; the edited message shows them
+[32m✓ PASS[0m Two buttons on one custom ID: YAGPDB builds it, Discord refuses it (a warning, nothing sent)
+  [33m⚠ [limit] sendMessage: Discord refuses this (HTTP 400 Bad Request, {"message": "Invalid Form Body", "code": 50035}): two components share the custom_id "templates-pg:1" (COMPONENT_CUSTOM_ID_DUPLICATED); YAGPDB doesn't check this, so give every button and menu a distinct custom_id[0m
+[32m✓ PASS[0m Two buttons on one custom ID: the error in strict mode
+  [33m⚠ [limit] sendMessage: Discord refuses this (HTTP 400 Bad Request, {"message": "Invalid Form Body", "code": 50035}): two components share the custom_id "templates-pg:1" (COMPONENT_CUSTOM_ID_DUPLICATED); YAGPDB doesn't check this, so give every button and menu a distinct custom_id[0m
+[32m✓ PASS[0m Pager click: updateMessage edits the message in place (update response)
+[32m✓ PASS[0m The clicked message: .Message has the clicker as author, getMessage the bot; a getMessage after the update sees it
+[32m✓ PASS[0m Printed output with ephemeralResponse becomes an ephemeral reply (message response)
+[32m✓ PASS[0m A second response is the vendor error (sendResponse, then updateMessage)
+[32m✓ PASS[0m A sendResponse after the response is a followup, not an error; RetID returns its ID
+[32m✓ PASS[0m Defer mode Ephemeral Message Response: the output edits the deferred response
+[32m✓ PASS[0m Defer mode Update Message Response: the output edits the clicked message's content, keeping its embed
+[32m✓ PASS[0m A deferred run that prints nothing warns; updateMessage after a deferral is Discord's 40060
+  [33m⚠ [limit] updateMessage: Discord refuses this (HTTP 400 Bad Request, {"message": "Interaction has already been acknowledged", "code": 40060}): the interaction was deferred (Defer mode: `Message Response`), which is its response; print the update instead, or set Defer mode to None[0m
+  [33m⚠ [response] the run was deferred (Defer mode: `Message Response`) but printed nothing, so the "thinking..." response is never filled[0m
+[32m✓ PASS[0m updateMessage after a deferral: the 40060 warning names the defer mode
+  [33m⚠ [limit] updateMessage: Discord refuses this (HTTP 400 Bad Request, {"message": "Interaction has already been acknowledged", "code": 40060}): the interaction was deferred (Defer mode: `Update Message Response`), which is its response; print the update instead, or set Defer mode to None[0m
+[32m✓ PASS[0m updateMessage after a deferral is an error with -strict, and inside try
+  [33m⚠ [limit] updateMessage: Discord refuses this (HTTP 400 Bad Request, {"message": "Interaction has already been acknowledged", "code": 40060}): the interaction was deferred (Defer mode: `Message Response`), which is its response; print the update instead, or set Defer mode to None[0m
+[32m✓ PASS[0m updateMessage after a deferral is the run's error with -strict (outside try)
+  [33m⚠ [limit] updateMessage: Discord refuses this (HTTP 400 Bad Request, {"message": "Interaction has already been acknowledged", "code": 40060}): the interaction was deferred (Defer mode: `Message Response`), which is its response; print the update instead, or set Defer mode to None[0m
+  [33m⚠ [response] the run was deferred (Defer mode: `Message Response`) but printed nothing, so the "thinking..." response is never filled[0m
+[32m✓ PASS[0m A token of another interaction warns and sends nothing (not modelled)
+  [33m⚠ [response] sendResponse: the token isn't this run's interaction's; a followup to another interaction isn't modelled, so nothing was sent[0m
+[32m✓ PASS[0m An execCC child of a component run reads .Message: the clicked message, clicker as author
+[32m✓ PASS[0m sendResponseNoEscape lets a role ping; sendResponse filters it
+[32m✓ PASS[0m deleteResponse on an interaction response records the deletion
+[32m✓ PASS[0m A run that never responds warns (Discord: The application did not respond)
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m An execCC child inherits the interaction: its sendResponse is the response, the caller's output a followup
+[32m✓ PASS[0m A custom ID that doesn't match the trigger doesn't run the command
+[32m✓ PASS[0m The templates- prefix is stripped before matching (a test may give it)
+[32m✓ PASS[0m Case sensitive: a differently-cased ID doesn't match
+[32m✓ PASS[0m updateMessage without an interaction is the vendor error
+[32m✓ PASS[0m sendResponse without an interaction is an invalid token; ephemeralResponse is a no-op
+[32m✓ PASS[0m A menu click exposes .Values and .MenuType; the arguments after the match are .CmdArgs
+[32m✓ PASS[0m A user menu's .MenuType is user
+[32m✓ PASS[0m A plain-string updateMessage replaces content, embeds and buttons (the response data has no omitempty)
+[32m✓ PASS[0m config_sync: main guild writes its ids as strings and keeps an extra key
+[32m✓ PASS[0m config_sync: a server with no Commands dict yet gets one
+[32m✓ PASS[0m config_sync: an unknown guild leaves the Commands dict untouched
+[32m✓ PASS[0m config_sync: an unknown guild without a Commands dict doesn't create one
+[32m✓ PASS[0m User menu: .TargetUser and .TargetMember are the target, .Author the invoker; no .User, .Member or .Message
+[32m✓ PASS[0m User menu on a user who left: .TargetMember is nil
+[32m✓ PASS[0m TargetMember is the MemberState shape: Nick lives under .Member
+[32m✓ PASS[0m Message menu: .Message is the message used on, its author the target; sendDM sends nothing
+  [33m⚠ [response] sendDM: the run has no member (a context menu or scheduled run), so YAGPDB sends no DM and returns ""[0m
+[32m✓ PASS[0m Message menu on a message by someone who left: the target user is known, the member nil
+  [33m⚠ [response] sendDM: the run has no member (a context menu or scheduled run), so YAGPDB sends no DM and returns ""[0m
+[32m✓ PASS[0m The entry's name is matched trimmed, in any case; an execCC child inherits the interaction and the blank message
+[32m✓ PASS[0m An execCC child of a message menu run gets the clicked message
+[32m✓ PASS[0m Message menu deferred (Message Response): the output fills the deferral, visibly
+[32m✓ PASS[0m Cookbook economy: new member has no coins
+[32m✓ PASS[0m Cookbook economy: daily claim
+[32m✓ PASS[0m Cookbook economy: second claim is on cooldown
+[32m✓ PASS[0m Cookbook warn: staff warns a member
+[32m✓ PASS[0m Cookbook warn: members without the staff role are refused
+[32m✓ PASS[0m Cookbook welcome: role and greeting
+[32m✓ PASS[0m Cookbook reaction roles: reacting gives the role
+[32m✓ PASS[0m Cookbook reaction roles: removing the reaction takes it
+[32m✓ PASS[0m Cookbook reaction roles: other messages are ignored
+[32m✓ PASS[0m Cookbook leveling: crossing 100 XP is level 1
+[32m✓ PASS[0m Cookbook leveling: no XP during the cooldown
+[32m✓ PASS[0m Cookbook leaderboard: highest XP first
+[32m✓ PASS[0m db_slash view: a top key of the invoker's own row
+[32m✓ PASS[0m db_slash view: a nested key
+[32m✓ PASS[0m db_slash view: a missing key
+[32m✓ PASS[0m db_slash view: `user` from a non-staff member is ignored (own row)
+[32m✓ PASS[0m db_slash browse: a dictionary's keys
+[32m✓ PASS[0m db_slash browse: a non-dictionary key
+[32m✓ PASS[0m db_slash set: a nested key under a missing group says the group doesn't exist
+[32m✓ PASS[0m db_slash set: a plain string is stored as-is
+[32m✓ PASS[0m db_slash set: a malformed JSON object is refused and leaves the value unchanged
+[32m✓ PASS[0m db_slash set: an object with surrounding whitespace is parsed as a group
+[32m✓ PASS[0m db_slash set: a JSON list is refused and leaves the value unchanged
+[32m✓ PASS[0m db_slash set: a plain string keeps its surrounding spaces exactly
+[32m✓ PASS[0m db_slash set: a whitespace-only value is refused as empty
+[32m✓ PASS[0m db_slash add: a whitespace-only value is refused as empty
+[32m✓ PASS[0m db_slash ExecData set: a whitespace-only value is refused as empty
+[32m✓ PASS[0m db_slash set: a JSON object over a list is refused and leaves the list unchanged
+[32m✓ PASS[0m db_slash set: a JSON object over a nested list is refused and leaves the group unchanged
+[32m✓ PASS[0m db_slash set: a plain string over a group is refused and leaves it unchanged
+[32m✓ PASS[0m db_slash set: a plain string over a list is refused and leaves it unchanged
+[32m✓ PASS[0m db_slash set: a plain string inside a group is stored as-is
+[32m✓ PASS[0m db_slash set: a JSON object value
+[32m✓ PASS[0m db_slash set: a nested key
+[32m✓ PASS[0m db_slash add: merges into a dictionary
+[32m✓ PASS[0m db_slash remove: removes a dictionary key
+[32m✓ PASS[0m db_slash add: appends to an array
+[32m✓ PASS[0m db_slash add: a value with surrounding whitespace is appended exactly as typed
+[32m✓ PASS[0m db_slash remove: a padded item is matched exactly and removed
+[32m✓ PASS[0m db_slash remove: a whitespace-only value is refused as empty
+[32m✓ PASS[0m db_slash remove: removes an array item
+[32m✓ PASS[0m db_slash remove: an item the array doesn't hold
+[32m✓ PASS[0m db_slash add: a key with no array or dictionary behind it
+[32m✓ PASS[0m db_slash delete: a top-level key (value echoed)
+[32m✓ PASS[0m db_slash delete: a nested key
+[32m✓ PASS[0m db_slash export: staff default is the global row (file)
+[32m✓ PASS[0m db_slash export: with a key
+[32m✓ PASS[0m db_slash export: a non-staff member's own row (file)
+[32m✓ PASS[0m db_slash export: staff naming themselves get their own row (file)
+[32m✓ PASS[0m db_slash export: staff naming another member (file)
+[32m✓ PASS[0m db_slash view: staff targeting another member's row
+[32m✓ PASS[0m db_slash view: staff without `user` get the global row
+[32m✓ PASS[0m db_slash set: staff without `user` writes the global row
+[32m✓ PASS[0m db_slash set: staff targeting another member's row
+[32m✓ PASS[0m db_slash ExecData: inactivity's date exec still answers through embed_exec
+[32m✓ PASS[0m db_slash view: Whose data names the member for their own row
+[32m✓ PASS[0m db_slash view: Whose data says Server-wide for the global row, outside a code block
+[32m✓ PASS[0m db_slash ExecData: the embed_exec path shows Whose data too
+[32m✓ PASS[0m Get existing database entry
+[32m✓ PASS[0m Get non-existent key in a regular user's own namespace
+[32m✓ PASS[0m Invalid operation
+[32m✓ PASS[0m Keys operation on dictionary
+[32m✓ PASS[0m db get - A long value is cut between characters, fence and all
+[32m✓ PASS[0m embed_exec cuts a long description between characters
+[32m✓ PASS[0m embed_exec keeps a description of exactly 4096 characters
+[32m✓ PASS[0m embed_exec cuts the description to keep the whole embed within 6000 characters
+[32m✓ PASS[0m embed_exec drops the description when the rest of the embed leaves no room
+  [33m⚠ [limit] execCC 123 (embed_exec.gohtml): sendMessage: Discord rejects this message (HTTP 400 Bad Request, {"message": "Invalid Form Body", "code": 50035}): the embeds total 6018 characters (max 6000)[0m
+[32m✓ PASS[0m define_slash: no term links the whole glossary
+[32m✓ PASS[0m define_slash: an accented term folds into its slug
+[32m✓ PASS[0m define_slash: a late answer posts nothing
+  [33m⚠ [limit] execCC 1 (embed_exec.gohtml): sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m define_slash: a multi-word term is hyphenated, with spaces trimmed
+[32m✓ PASS[0m define_slash: a retired kb slug aliases to seven-tenets
+[32m✓ PASS[0m define_slash: without embed_exec in Commands is an ephemeral refusal
+[32m✓ PASS[0m define_slash: a bare run prints the usage hint
+[32m✓ PASS[0m define_slash: a disabled embed_exec is an ephemeral refusal
+[32m✓ PASS[0m define_slash: an embed_exec id YAGPDB cannot execCC is an ephemeral refusal
+[32m✓ PASS[0m define_slash: a late refusal posts nothing
+  [33m⚠ [limit] sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m Valid dice roll 2d6
+[32m✓ PASS[0m Valid dice roll 1d20
+[32m✓ PASS[0m Invalid dice format
+[32m✓ PASS[0m directory - lists the channels by category
+[32m✓ PASS[0m dismiss: the invoker's click deletes the embed and acks ephemerally
+[32m✓ PASS[0m dismiss: another member's click is refused ephemerally, nothing deleted
+[32m✓ PASS[0m dismiss: staff may dismiss someone else's embed
+[32m✓ PASS[0m edit rule: a >4000-rune rule opens a no-prefill modal
+[32m✓ PASS[0m edit_pick: a >4000-rune Reminder opens a no-prefill form with the placeholder
+[32m✓ PASS[0m edit entry: a >4000-rune stored text opens a no-prefill form with the placeholder
+[32m✓ PASS[0m edit rule: an existing rule opens the rule's modal
+[32m✓ PASS[0m edit rule: a missing rule opens a new-rule modal
+[32m✓ PASS[0m edit rule: a non-string rule value opens a no-prefill modal
+[32m✓ PASS[0m edit rule: a number under 1 is refused
+[32m✓ PASS[0m edit rule: 10000 is over the bound and refused
+[32m✓ PASS[0m edit rule: 9999 is the last accepted number
+[32m✓ PASS[0m edit delete_rule: 10000 is not bounded (the repair path)
+[32m✓ PASS[0m edit entry: a known category and key open the entry modal
+[32m✓ PASS[0m edit entry: an unknown key opens a blank form
+[32m✓ PASS[0m edit entry: a list entry is refused ephemerally, no modal (F2)
+[32m✓ PASS[0m edit entry: a group of settings is refused too, a text entry still opens (F2)
+[32m✓ PASS[0m edit entry: a text entry in the same section still opens the modal (F2)
+[32m✓ PASS[0m edit entry: no options open a blank form
+[32m✓ PASS[0m edit entry: create true opens the modal with the :new: custom_id
+[32m✓ PASS[0m edit entry: create true with an existing category still opens the modal
+[32m✓ PASS[0m edit entry: an unknown category without create is refused, no modal
+[32m✓ PASS[0m edit entry: an unknown category with create true opens the modal
+[32m✓ PASS[0m edit entry: a new: prefix with create true is refused, no modal
+[32m✓ PASS[0m edit entry: create false behaves as absent
+[32m✓ PASS[0m edit delete_rule: a seeded rule gets a danger confirm, record written
+[32m✓ PASS[0m edit delete_entry: a seeded entry gets a danger confirm, record written
+[32m✓ PASS[0m edit delete_rule: an unknown rule is refused
+[32m✓ PASS[0m edit delete_entry: an unknown entry is refused with the text command's wording
+[32m✓ PASS[0m edit delete_entry: an unknown category is refused with the text command's wording
+[32m✓ PASS[0m edit delete_entry: a non-dictionary section says it can't be edited by name
+[32m✓ PASS[0m edit delete_rule: rule 0 is refused (an explicit 0 is a given, not absent)
+[32m✓ PASS[0m edit rule: a non-staff member is refused
+[32m✓ PASS[0m submit rule: an update stores the text and acks Was
+[32m✓ PASS[0m submit rule: a new number adds the rule
+[32m✓ PASS[0m submit rule: the same text acks unchanged, nothing written
+[32m✓ PASS[0m submit rule: (nil) is refused, nothing written
+[32m✓ PASS[0m submit rule: a stale stamp is expired
+[32m✓ PASS[0m submit rule: rule number 0 is refused
+[32m✓ PASS[0m submit rule: 10000 is over the bound, refused, nothing written
+[32m✓ PASS[0m submit rule: 9999 is accepted and stored
+[32m✓ PASS[0m submit entry: a new key adds the entry, Saved as when the casing differs
+[32m✓ PASS[0m submit entry: an update acks Was and Saved as
+[32m✓ PASS[0m submit entry: a list entry is refused, nothing written (F2)
+[32m✓ PASS[0m submit entry: the same value acks unchanged
+[32m✓ PASS[0m submit entry: a :new: custom_id creates the category
+[32m✓ PASS[0m submit entry: a :new: custom_id writes into an existing category
+[32m✓ PASS[0m submit entry: a new: prefix without create is an unknown category, nothing written
+[32m✓ PASS[0m submit entry: a new: prefix with create is refused, nothing written
+[32m✓ PASS[0m submit entry: an unknown category is refused, nothing written
+[32m✓ PASS[0m submit entry: a non-dictionary category is refused
+[32m✓ PASS[0m submit entry: a Commands key keeps its case (no Saved as)
+[32m✓ PASS[0m submit entry: (nil) is refused, nothing written
+[32m✓ PASS[0m submit entry: a stale stamp is expired
+[32m✓ PASS[0m submit entry: a stale stamp on a :new: form is expired
+[32m✓ PASS[0m submit entry: a :new: form into a non-dictionary category is refused
+[32m✓ PASS[0m submit entry: a new: prefix after spaces with create is refused, nothing written
+[32m✓ PASS[0m submit: a non-staff member is refused (defense; Discord won't send this)
+[32m✓ PASS[0m submit: a wrong-shape custom ID doesn't trigger
+[32m✓ PASS[0m edit entry menu: all five prune settings seeded as text, offered in order
+[32m✓ PASS[0m edit entry menu: a text entry is offered, a number entry is not
+[32m✓ PASS[0m edit entry menu: create false alone with the section seeded opens the menu
+[32m✓ PASS[0m edit entry: create true alone with the section seeded opens the :new: form, no menu
+[32m✓ PASS[0m edit entry: a section given without a name opens the form, not the menu
+[32m✓ PASS[0m edit entry menu: Inactivity Prune holding only dates falls back to the blank form
+[32m✓ PASS[0m edit entry: edit_pick missing from Commands opens the blank form, not a menu nothing answers
+[32m✓ PASS[0m edit_pick: a prune date is not one of the menu's settings: refused, no modal
+[32m✓ PASS[0m edit_pick: Opening Announcement opens its text in a form
+[32m✓ PASS[0m edit_pick: Closing Announcement opens its text in a form
+[32m✓ PASS[0m edit_pick: Reminder opens its text in a form
+[32m✓ PASS[0m edit_pick: Message Threshold opens its text in a form
+[32m✓ PASS[0m edit_pick: Minute Threshold opens its text, stamped with the pick's own time, not the menu's
+[32m✓ PASS[0m edit_pick: an entry gone since the menu is refused, no modal
+[32m✓ PASS[0m edit_pick: a list entry is refused, no modal
+[32m✓ PASS[0m edit_pick: a stale stamp is expired, no modal
+[32m✓ PASS[0m edit_pick: a non-staff member is refused, no modal
+[32m✓ PASS[0m edit_pick: a wrong-shape custom ID doesn't trigger
+[32m✓ PASS[0m submit pick: Opening Announcement stores the new text under its name, others kept
+[32m✓ PASS[0m submit pick: Closing Announcement stores the new text under its name, others kept
+[32m✓ PASS[0m submit pick: Reminder stores the new text under its name, others kept
+[32m✓ PASS[0m submit pick: Message Threshold stores the new text under its name, others kept
+[32m✓ PASS[0m submit pick: Minute Threshold stores the new text under its name, others kept
+[32m✓ PASS[0m submit pick: a non-staff member is refused, nothing written
+[32m✓ PASS[0m submit pick: the section deleted since the pick is refused, not recreated
+[32m✓ PASS[0m submit pick: an entry that became a list since the pick is refused, the list kept
+[32m✓ PASS[0m submit pick: an entry deleted since the pick is added back with the submitted text
+[32m✓ PASS[0m submit pick: a stale stamp is expired, nothing written
+[32m✓ PASS[0m submit pick: (nil) is refused, nothing written
+[32m✓ PASS[0m submit pick: a name that isn't one of the menu's five is refused, nothing written
+[32m✓ PASS[0m confirm go: a rule is deleted, record consumed, ack replaces the confirm
+[32m✓ PASS[0m confirm go: an entry is deleted, record consumed, ack replaces the confirm
+[32m✓ PASS[0m confirm go: an already-deleted rule acks not found
+[32m✓ PASS[0m confirm no: dismiss consumes the record and changes nothing
+[32m✓ PASS[0m confirm: no pending record is a refusal
+[32m✓ PASS[0m confirm: a stale stamp is expired
+[32m✓ PASS[0m confirm: a non-staff click is refused
+[32m✓ PASS[0m confirm: a wrong-shape id doesn't trigger
+[32m✓ PASS[0m confirm go: an older spawn's button is refused, the newer target survives
+[32m✓ PASS[0m confirm go: the matching stamp deletes the record's target
+[32m✓ PASS[0m confirm go: a record without a stamp (pre-fix) is refused
+[32m✓ PASS[0m confirm no: a stale Dismiss closes its message and keeps the newer record
+[32m✓ PASS[0m confirm no: the matching Dismiss clears the record
+[32m✓ PASS[0m confirm no: Dismiss with nothing pending still closes the message
+[32m✓ PASS[0m embed_exec: a description over 4096 alone is cut to exactly 4096 (4095 chars + the ellipsis)
+[32m✓ PASS[0m embed_exec: fields that push the whole embed past 6000 shrink the description budget further
+[32m✓ PASS[0m embed_exec: a title over 256 characters truncates to 255 chars + the ellipsis
+[32m✓ PASS[0m embed_exec: a title of exactly 256 characters is sent unchanged
+[32m✓ PASS[0m embed_exec: a multi-byte title truncates by runes, not bytes
+[32m✓ PASS[0m embed_exec: a 300-char title shrinks the description budget by its truncated (256), not raw, length
+[32m✓ PASS[0m embed_exec: an animated (a_) guild icon is a gif in the author
+[32m✓ PASS[0m embed_exec: a plain guild icon stays a png even with Guild Premium Tier 1
+[32m✓ PASS[0m embed_exec Respond: the embed answers the interaction publicly and deletes nothing
+[32m✓ PASS[0m embed_exec Respond: DeleteResponse makes the answer ephemeral instead of deleting it
+[32m✓ PASS[0m embed_exec DeleteAck: the root's ack is deleted beside the answer, in the same run
+[32m✓ PASS[0m embed_exec Respond: Components ride the interaction response
+[32m✓ PASS[0m embed_exec Embeds: a list goes out as one message, each embed with the same author
+[32m✓ PASS[0m embed_exec Embeds + Respond: a list answers the interaction in one response
+[32m✓ PASS[0m embed_exec Embeds: the 6000 total covers all embeds, so a second long description is cut
+[32m✓ PASS[0m embed_exec: a Respond answer that fails for another reason still errors
+[32m✓ PASS[0m emoji_menu: one static emoji gets the receipt, the embed and the message link
+[32m✓ PASS[0m emoji_menu: an animated emoji expands to a .gif URL
+[32m✓ PASS[0m emoji_menu: a message without custom emoji is refused, and no embed lands
+[32m✓ PASS[0m emoji_menu: two distinct emojis expand in content order
+[32m✓ PASS[0m emoji_menu: a repeated emoji is expanded once, at its first occurrence
+[32m✓ PASS[0m emoji_menu: 11 emojis with limit 20 clamp to ten, and the ack says the rest
+[32m✓ PASS[0m emoji_menu: a configured limit of 2 shows the first 2 of 3 emojis
+[32m✓ PASS[0m Basic execCC call
+[32m✓ PASS[0m execCC with channel override
+[32m✓ PASS[0m execCC to an unmapped command warns and carries on
+  [33m⚠ [execcc] execCC 999 isn't in the test's command_map, so it didn't run (YAGPDB runs that command, or fails "Couldn't find custom command" if there's none; a test can declare that failure with command_status)[0m
+[32m✓ PASS[0m execCC depth limit
+  [33m⚠ [execcc] execCC 101 (recursive_command.gohtml): execCC 101 (recursive_command.gohtml) failed: Failed executing template: template: CC #101:6:3: executing "CC #101" at <execCC 101 nil 0 (sdict "Depth" (add $depth 1))>: error calling execCC: Max nested immediate execCC calls reached (2)[0m
+[32m✓ PASS[0m execCC shares database state
+[32m✓ PASS[0m execCC with a delay schedules the run instead of running it
+[32m✓ PASS[0m cancelScheduledUniqueCC removes the run
+[32m✓ PASS[0m gematria_slash: a Hebrew word answers publicly with its gematria
+[32m✓ PASS[0m gematria_slash: a late answer posts nothing
+  [33m⚠ [limit] execCC 1 (gematria.gohtml): execCC 2 (embed_exec.gohtml): sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m gematria_slash: several words get the per-word and total values
+[32m✓ PASS[0m gematria_slash: gematria without embed_exec in Commands is an ephemeral refusal
+[32m✓ PASS[0m gematria_slash: a bare run prints the usage hint
+[32m✓ PASS[0m gematria_slash: without gematria in Commands is an ephemeral refusal
+[32m✓ PASS[0m gematria_slash: a gematria command the server lacks is an ephemeral refusal
+[32m✓ PASS[0m gematria_slash: a gematria id YAGPDB cannot execCC is an ephemeral refusal
+[32m✓ PASS[0m gematria_slash: a late refusal posts nothing (a gematria command the server lacks)
+  [33m⚠ [limit] sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m gematria_slash: a late refusal posts nothing (no embed_exec in Commands)
+  [33m⚠ [limit] execCC 1 (gematria.gohtml): sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m gematria_slash: an embed_exec id YAGPDB cannot execCC, behind gematria, is an ephemeral refusal
+[32m✓ PASS[0m gematria_slash: a disabled embed_exec behind gematria is an ephemeral refusal
+[32m✓ PASS[0m gematria_slash: a late refusal posts nothing (a disabled embed_exec behind gematria)
+  [33m⚠ [limit] execCC 1 (gematria.gohtml): sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m gematria: a Hebrew word and its reduction
+[32m✓ PASS[0m gematria: a single letter gets its tarot number
+[32m✓ PASS[0m gematria: several words, with per-word and total values
+[32m✓ PASS[0m gematria: a full-alphabet pangram draws all 22 arcana, so the fields are suppressed
+[32m✓ PASS[0m gematria: a Greek word exercises the 500-800 range and final sigma
+[32m✓ PASS[0m gematria: Arabic ghayn reaches the 1000 cap and The Devil
+[32m✓ PASS[0m gematria: a runic word draws The Fool with numeral 0
+[32m✓ PASS[0m gematria: Hebrew and Latin letters pool into shared card counts
+[32m✓ PASS[0m gematria: a Greek diacritic variant resolves to its base value
+[32m✓ PASS[0m gematria: ExecData Respond is passed on, so the embed answers the interaction
+[32m✓ PASS[0m gematria: without Respond the embed is posted as a message, not an interaction response
+[32m✓ PASS[0m hebrew_slash atbash: a Hebrew word answers publicly with the cipher and the plaintext
+[32m✓ PASS[0m hebrew_slash: a late answer posts nothing
+  [33m⚠ [limit] execCC 1 (gematria.gohtml): execCC 2 (embed_exec.gohtml): sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m hebrew_slash atbash: a multi-word text keeps its spacing and a sofit ends each word
+[32m✓ PASS[0m hebrew_slash atbash: nothing to encipher is an ephemeral refusal and no execCC
+[32m✓ PASS[0m hebrew_slash alefbet: Paleo-Hebrew becomes Hebrew, with a final letter at the word's end
+[32m✓ PASS[0m hebrew_slash alefbet: no convertible letter is an ephemeral refusal
+[32m✓ PASS[0m hebrew_slash pyramid: one word answers publicly with its pyramid and the word's gematria
+[32m✓ PASS[0m hebrew_slash pyramid: a line of 2+ letters ends in its final form, values unchanged
+[32m✓ PASS[0m hebrew_slash pyramid: a word with no gematria letter is an ephemeral refusal
+[32m✓ PASS[0m hebrew_slash pyramid: several words answer with the count, then one followup embed per word, no delayed runs
+[32m✓ PASS[0m hebrew_slash pyramid: a word with no gematria letter is left out before the count, and the line says so
+[32m✓ PASS[0m hebrew_slash pyramid: no word with a gematria letter is one ephemeral refusal, no announcement
+[32m✓ PASS[0m hebrew_slash pyramid: a no-letter word among the first 10 of 12 leaves 10 to post, and the count says 10
+[32m✓ PASS[0m hebrew_slash pyramid: a gematria id YAGPDB cannot execCC sends one ephemeral refusal after the count
+[32m✓ PASS[0m hebrew_slash pyramid: several words without gematria in Commands is one ephemeral refusal, no announcement
+[32m✓ PASS[0m hebrew_slash pyramid: words past the ExecCC limit are skipped with a warning line
+[32m✓ PASS[0m hebrew_slash pyramid: one skipped word is singular
+[32m✓ PASS[0m hebrew_slash random: one letters-only group answers publicly as Hebrew Generator
+[32m✓ PASS[0m hebrew_slash random: groups give space-separated groups with no leading space
+[32m✓ PASS[0m hebrew_slash random: a single letter has no sofit
+[32m✓ PASS[0m hebrew_slash random: zero letters is an ephemeral refusal
+[32m✓ PASS[0m hebrew_slash random: zero groups is an ephemeral refusal
+[32m✓ PASS[0m hebrew_slash random: more than 1000 letters in all is an ephemeral refusal
+[32m✓ PASS[0m hebrew_slash random: huge letters and groups whose product wraps to 0 are refused
+[32m✓ PASS[0m hebrew_slash random: exactly 1000 letters in all is allowed
+[32m✓ PASS[0m hebrew_slash: a bare run prints the usage hint
+[32m✓ PASS[0m hebrew_slash: without gematria in Commands is an ephemeral refusal
+[32m✓ PASS[0m hebrew_slash: a disabled gematria is an ephemeral refusal
+[32m✓ PASS[0m hebrew_slash: a gematria id YAGPDB cannot execCC is an ephemeral refusal
+[32m✓ PASS[0m hebrew_slash: a late refusal posts nothing
+  [33m⚠ [limit] sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m hiatus_slash: success removes the held roles, records in Mod Log, replies ephemerally
+[32m✓ PASS[0m hiatus_slash: only the staff roles the invoker holds are removed and recorded
+[32m✓ PASS[0m hiatus_slash: a second hiatus adds to the earlier record instead of replacing it
+[32m✓ PASS[0m hiatus_slash: a role already in the earlier record is not recorded twice
+[32m✓ PASS[0m hiatus_slash: a role listed twice in Staff.Roles is removed and recorded once
+[32m✓ PASS[0m hiatus_slash: an unset YAGPDB channel still changes the roles, posts the record and replies
+[32m✓ PASS[0m unhiatus_slash: an unset YAGPDB channel still restores the roles, posts the record and replies
+[32m✓ PASS[0m hiatus_slash: an unset Mod Log posts the record in the current channel
+[32m✓ PASS[0m hiatus_slash: holding none of the staff roles is an ephemeral refusal
+[32m✓ PASS[0m hiatus_slash: no staff role IDs defined is an ephemeral refusal
+[32m✓ PASS[0m hiatus_slash: without embed_exec in Commands is an ephemeral refusal
+[32m✓ PASS[0m hiatus_slash: a bare run prints the usage hint
+[32m✓ PASS[0m unhiatus_slash: success restores the recorded roles, records in Mod Log, replies ephemerally
+[32m✓ PASS[0m unhiatus_slash: a recorded role no longer in Staff.Roles is not restored
+[32m✓ PASS[0m unhiatus_slash: no recorded role still staff is an ephemeral refusal and keeps the entry
+[32m✓ PASS[0m unhiatus_slash: an unset Mod Log posts the record in the current channel
+[32m✓ PASS[0m unhiatus_slash: not on hiatus is an ephemeral refusal
+[32m✓ PASS[0m unhiatus_slash: no staff role IDs defined is an ephemeral refusal
+[32m✓ PASS[0m unhiatus_slash: without embed_exec in Commands is an ephemeral refusal
+[32m✓ PASS[0m unhiatus_slash: a bare run prints the usage hint
+[32m✓ PASS[0m hiatus: holding none of the staff roles writes nothing and errors in the current channel
+[32m✓ PASS[0m hiatus: a second hiatus for an already-hiatused user leaves the earlier record alone
+[32m✓ PASS[0m hiatus: an unset Mod Log posts the record in the current channel instead
+[32m✓ PASS[0m unhiatus: an unset Mod Log posts the record in the current channel instead
+[32m✓ PASS[0m inactivity: prune <inactive user> posts the confirm panel instead of kicking
+[32m✓ PASS[0m inactivity: text date stores the date and its title names the category once
+[32m✓ PASS[0m inactivity: prune with an unknown user keeps the text path's error embed
+[32m✓ PASS[0m inactivity: a bare prune posts the picker panel
+[32m✓ PASS[0m inactivity: the bare-prune panel (user select, prev/next dates)
+[32m✓ PASS[0m inactivity: date with a param still goes through db_slash
+[32m✓ PASS[0m inactivity_prune_pick: selecting an inactive member shows the confirm with Kick enabled
+[32m✓ PASS[0m inactivity_prune_pick: selecting an active member disables Kick
+[32m✓ PASS[0m inactivity_prune_pick: a member with both the Inactive and Active roles isn't pruned
+[32m✓ PASS[0m inactivity_prune_pick: Kick re-checks, execs, posts the result and restores the picker
+[32m✓ PASS[0m inactivity_prune_pick: a kick that comes back as failure text is reported, not 'kicked'
+[32m✓ PASS[0m inactivity_prune_pick: a kick that errors (exec/execadmin, run) is caught and reported, not 'kicked'
+[32m✓ PASS[0m inactivity_prune_pick: Kick on a member who left shows the verdict, no exec
+[32m✓ PASS[0m inactivity_prune_pick: Kick on a member who became active shows the verdict, no exec
+[32m✓ PASS[0m inactivity_prune_pick: Cancel restores the picker state
+[32m✓ PASS[0m inactivity_prune_pick: the ExecData path posts the confirm for an inactive member
+[32m✓ PASS[0m inactivity_prune_pick: the ExecData path posts the verdict for an active member
+[32m✓ PASS[0m inactivity_prune_pick: the ExecData path with an answered interaction and no DeleteAck deletes nothing
+[32m✓ PASS[0m inactivity_prune_pick: the /staff path's non-staff refusal replaces the router's ack
+[32m✓ PASS[0m inactivity_prune_pick: a non-staff click is refused ephemerally
+[32m✓ PASS[0m Strict: 11 database calls fail without premium
+  [33m⚠ [limit] too many calls to this function (dbGet: over the limit of 10 db_interactions calls per run)[0m
+[32m✓ PASS[0m Strict: premium allows 50 database calls
+[32m✓ PASS[0m Permissive: the same loop warns and finishes
+  [33m⚠ [limit] too many calls to this function (dbGet: over the limit of 10 db_interactions calls per run); YAGPDB stops the command here[0m
+[32m✓ PASS[0m Database call inside a loop is flagged
+[32m✓ PASS[0m Strict: a second DM is dropped silently
+  [33m⚠ [limit] too many calls to this function (sendDM: over the limit of 1 send_dm calls per run); YAGPDB skips this call silently[0m
+[32m✓ PASS[0m Strict: a DM with an embed is sent with the server-info button
+[32m✓ PASS[0m Snapshot: welcome embed
+[32m✓ PASS[0m log_user: the watched placeholder ID fires one execCC with the expected ExecData
+[32m✓ PASS[0m log_user: an ordinary user -> no exec
+[32m✓ PASS[0m db_slash view: a 1100-character key is cut to fit the Key field
+[32m✓ PASS[0m db_slash ExecData: a 1100-character key is cut to fit the Key field
+[32m✓ PASS[0m submit entry: a 300-character key can't push the title past 256
+[32m✓ PASS[0m submit entry: a long key, Was, Saved as and a 4000-character value fit 6000
+[32m✓ PASS[0m submit entry: a 2100-character unknown category is refused within 2000
+[32m✓ PASS[0m edit delete_entry: a 1100-character key can't push the title past 256
+[32m✓ PASS[0m edit delete_entry: a 2100-character unknown key is refused within 2000
+[32m✓ PASS[0m edit delete_entry: a 2100-character unknown category is refused within 2000
+[32m✓ PASS[0m edit entry: a 4001-character category and key still open the modal
+[32m✓ PASS[0m confirm go: a 1100-character key can't push the removed title past 256
+[32m✓ PASS[0m confirm go: a 2100-character gone key acks not found within 2000
+[32m✓ PASS[0m submit entry: a 300-character key, value unchanged, keeps the title within 256
+[32m✓ PASS[0m submit entry: a 2100-character category holding a string is refused within 2000
+[32m✓ PASS[0m message_link: expands a quoted link
+[32m✓ PASS[0m message_link: an animated (a_) guild icon is a gif in the footer
+[32m✓ PASS[0m message_link: a plain guild icon stays a png even with Guild Premium Tier 1
+[32m✓ PASS[0m message_link: a guild with no icon shows the Default Avatar in the footer
+[32m✓ PASS[0m message_link: shows the author's nickname
+[32m✓ PASS[0m message_link: deleted message is ignored
+[32m✓ PASS[0m message_link: exec_data bypasses the code-block ignore filter
+[32m✓ PASS[0m message_link: the linker left the server
+[32m✓ PASS[0m message_link: execCC data without a link
+[32m✓ PASS[0m message_link: a quoted embed's parts become fields
+[32m✓ PASS[0m message_link: a quoted embed's long description is cut to Discord's 1024
+[32m✓ PASS[0m message_link: a quoted embed's description of exactly 1024 is kept
+[32m✓ PASS[0m message_link: linking a Message Link re-sends its embed
+[32m✓ PASS[0m message_link: exec_data mirrors log_user (DisableAuthor/DisableQuote/KeepTrigger)
+[32m✓ PASS[0m A button run opens a modal: the response is the modal, with its fields in order
+[32m✓ PASS[0m A slash run opens a modal built with modalBuilder, clabel and ctextInput
+[32m✓ PASS[0m A second sendModal in one run is the vendor error
+[32m✓ PASS[0m sendModal after sendResponse is the one-response error (the shared counter)
+[32m✓ PASS[0m sendModal without an interaction is the vendor error
+[32m✓ PASS[0m The submission: .Values in field order, .ModalValues by ID, .CustomID/.CmdArgs, the source .Message; an ephemeral reply
+[32m✓ PASS[0m .Values keeps the modal's order, not the IDs' sort order
+[32m✓ PASS[0m A modal a slash run opened has no source message: .Message is a blank one by the submitter
+[32m✓ PASS[0m The submission updates the source message in place (updateMessage)
+[32m✓ PASS[0m A submission can't be answered with another modal (Discord refuses it)
+  [33m⚠ [limit] sendModal: Discord refuses this (HTTP 400 Bad Request, {"message": "Invalid Form Body", "code": 50035}): a modal submission can't be answered with another modal; reply with a message (or updateMessage), then open the next modal from a button[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m A modal of labels comes back as labels (form: label): the same .Values and .ModalValues
+[32m✓ PASS[0m .Interaction.Message is .Message: the handler makes the submitter its author
+[32m✓ PASS[0m A followup after the failed Update deferral of a modal no message opened isn't delivered
+  [33m⚠ [response] Defer mode `Update Message Response` on a modal no message opened: Discord refuses a deferred update there (INF), so YAGPDB's deferral fails and the run's output has no message to edit[0m
+  [33m⚠ [limit] sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown Webhook", "code": 10015}): the interaction was never acknowledged (the deferred update of a modal no message opened failed), so it takes no followup[0m
+[32m✓ PASS[0m A modal's .Data sent as a message: Discord refuses its text inputs outside a modal
+  [33m⚠ [limit] sendMessage: Discord refuses this (HTTP 400 Bad Request, {"message": "Invalid Form Body", "code": 50035}): the message holds a text input or a label, which only go in a modal (sendModal)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m A custom ID that doesn't match the trigger doesn't run the command
+[32m✓ PASS[0m Without the permission only a mentionable role pings
+[32m✓ PASS[0m With the permission every allowed mention pings
+[32m✓ PASS[0m A reply to the trigger pings its author when replied_user is allowed
+[32m✓ PASS[0m pointer_slash: an embed_exec id YAGPDB cannot execCC is an ephemeral refusal
+[32m✓ PASS[0m pointer_slash: a disabled embed_exec is an ephemeral refusal
+[32m✓ PASS[0m pointer_slash: a late refusal posts nothing
+  [33m⚠ [limit] sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m pointer_slash: a link without a comment answers publicly with the channel and message fields
+[32m✓ PASS[0m pointer_slash: a late answer posts nothing
+  [33m⚠ [limit] execCC 1 (embed_exec.gohtml): sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m pointer_slash: a comment is posted as the first field
+[32m✓ PASS[0m pointer_slash: the link is found inside surrounding text
+[32m✓ PASS[0m pointer_slash: a ptb. link is accepted
+[32m✓ PASS[0m pointer_slash: a canary. link is accepted
+[32m✓ PASS[0m pointer_slash: a link to a message that does not exist is an ephemeral refusal
+[32m✓ PASS[0m pointer_slash: a string that is not a link is an ephemeral refusal
+[32m✓ PASS[0m pointer_slash: without embed_exec in Commands is an ephemeral refusal
+[32m✓ PASS[0m pointer_slash: a link into a channel the invoker can't view is the invalid-link refusal
+[32m✓ PASS[0m pointer_slash: a link to a thread whose parent hides it is refused
+[32m✓ PASS[0m pointer_slash: a link to a thread of a channel the invoker can view is posted
+[32m✓ PASS[0m pointer_slash: an invoker with the Admin role sees a hidden channel's message
+[32m✓ PASS[0m pointer_slash: a link to a hidden channel's missing message is the same refusal
+[32m✓ PASS[0m pointer_slash: a bare run prints the usage hint
+[32m✓ PASS[0m pointer_slash: a 1100-character comment is cut to 1023 characters and an ellipsis
+[32m✓ PASS[0m prompt: a forum channel forces thread mode, both fields, the forum ID in the custom ID
+[32m✓ PASS[0m prompt: no options targets this channel, inline mode, the body field alone
+[32m✓ PASS[0m prompt: the thread toggle turns a text channel into thread mode
+[32m✓ PASS[0m prompt: a non-staff run is refused ephemerally, no modal opens
+[32m✓ PASS[0m prompt_post: thread mode posts the bare body into the created thread and pings the run channel
+[32m✓ PASS[0m prompt_post: the thread toggle in a text channel creates a thread and pings the run channel
+[32m✓ PASS[0m prompt_post: mentions typed in the body render in the forum ping but never fire
+[32m✓ PASS[0m prompt_post: mentions typed in the body render in the thread ping but never fire
+[32m✓ PASS[0m prompt_post: excerpt A, forum ping cuts before a word straddling character 300
+[32m✓ PASS[0m prompt_post: excerpt B, thread ping keeps a word ending at character 300
+[32m✓ PASS[0m prompt_post: excerpt C, forum ping keeps a 300-character body whole without ellipsis
+[32m✓ PASS[0m prompt_post: excerpt D, thread ping hard-cuts a 396-rune whitespace-free body at 300 runes
+[32m✓ PASS[0m prompt_post: excerpt E, forum ping keeps line breaks in a short multi-line body
+[32m✓ PASS[0m prompt_post: excerpt F, forum ping trims outer whitespace while the post keeps it
+[32m✓ PASS[0m prompt_post: excerpt G, forum ping cut crosses line breaks and keeps them
+[32m✓ PASS[0m prompt_post: inline mode sends to the target channel and links the message
+[32m✓ PASS[0m prompt_post: with no role, a typed role mention renders but never pings; a user does
+[32m✓ PASS[0m prompt_post: a non-staff submission is refused ephemerally, nothing posted
+[32m✓ PASS[0m prompt_post: a body over 2000 characters is refused ephemerally, nothing posted
+[32m✓ PASS[0m prompt_post: an unknown thread target creates nothing; the refusal is bare
+[32m✓ PASS[0m prompt_post: inline mode posts straight into a thread target
+[32m✓ PASS[0m prompt_post: the date is Eastern in winter (23:30 EST is still the 1st)
+[32m✓ PASS[0m prompt_post: the date is Eastern in summer (00:30 EDT is already the 2nd)
+[32m✓ PASS[0m prompt_post: a hand-made over-length title is refused server-side (the field caps at 88)
+[32m✓ PASS[0m prompt_post: a malformed custom ID fails soft
+[32m✓ PASS[0m prompt_post: the role ping can push the content over the limit
+[32m✓ PASS[0m prompt_post: a run-channel ping that cannot send is acknowledged honestly (forum path)
+  [33m⚠ [limit] sendMessage: Discord refuses this (HTTP 403 Forbidden, {"message": "Missing Permissions", "code": 50013}): the bot lacks permission to send messages in channel 123456789012345678; inside {{try}}, so its {{catch}} runs, as in YAGPDB[0m
+[32m✓ PASS[0m prompt_post: a prompt that cannot send into the new thread is acknowledged honestly
+  [33m⚠ [limit] sendMessage: Discord refuses this (HTTP 403 Forbidden, {"message": "Missing Permissions", "code": 50013}): the bot lacks permission to send messages in channel 1200000000000000000; inside {{try}}, so its {{catch}} runs, as in YAGPDB[0m
+[32m✓ PASS[0m prompt_post: a body plus the role over 2000 refuses only in inline mode
+[32m✓ PASS[0m prompt_post: pin, forum post's starter message is pinned in the new thread
+[32m✓ PASS[0m prompt_post: pin, thread-mode prompt is pinned in the created thread
+[32m✓ PASS[0m prompt_post: pin, inline prompt is pinned in the target channel
+[32m✓ PASS[0m prompt_post: pin refused, forum post still lands and the ack says it couldn't pin
+  [33m⚠ [limit] pinMessage: Discord refuses this (HTTP 400 Bad Request, {"message": "Maximum number of pins reached", "code": 30003}): channel 1200000000000000000's pin list is full (a test's pins_full); inside {{try}}, so its {{catch}} runs, as in YAGPDB[0m
+[32m✓ PASS[0m prompt_post: pin refused, created thread still holds the prompt and the ack says it couldn't pin
+  [33m⚠ [limit] pinMessage: Discord refuses this (HTTP 400 Bad Request, {"message": "Maximum number of pins reached", "code": 30003}): channel 1200000000000000000's pin list is full (a test's pins_full); inside {{try}}, so its {{catch}} runs, as in YAGPDB[0m
+[32m✓ PASS[0m prompt_post: pin refused, inline prompt still sends and the ack says it couldn't pin
+  [33m⚠ [limit] pinMessage: Discord refuses this (HTTP 400 Bad Request, {"message": "Maximum number of pins reached", "code": 30003}): channel 444444444444444444's pin list is full (a test's pins_full); inside {{try}}, so its {{catch}} runs, as in YAGPDB[0m
+[32m✓ PASS[0m prompt_post: pin refused and ping refused, both suffixes apply
+  [33m⚠ [limit] pinMessage: Discord refuses this (HTTP 400 Bad Request, {"message": "Maximum number of pins reached", "code": 30003}): channel 1200000000000000000's pin list is full (a test's pins_full); inside {{try}}, so its {{catch}} runs, as in YAGPDB[0m
+  [33m⚠ [limit] sendMessage: Discord refuses this (HTTP 403 Forbidden, {"message": "Missing Permissions", "code": 50013}): the bot lacks permission to send messages in channel 123456789012345678; inside {{try}}, so its {{catch}} runs, as in YAGPDB[0m
+[32m✓ PASS[0m role_ping_slash: staff with a message answer publicly, mention leading, the role allowlisted
+[32m✓ PASS[0m role_ping_slash: staff without a message answer with the mention alone, still pinging
+[32m✓ PASS[0m role_ping_slash: a non-staff run is refused ephemerally, pinging no one
+[32m✓ PASS[0m role_ping_slash: a bare run prints the usage hint
+[32m✓ PASS[0m role_ping_slash: a message that would overflow is clamped to 2000 characters
+[32m✓ PASS[0m role_ping: the text path sends the message and pings the role
+[32m✓ PASS[0m role_ping: the text path (nil) sends only the message
+[32m✓ PASS[0m role_ping: an unknown name is the text path's error embed
+[32m✓ PASS[0m role_ping: a bare run posts the picker panel
+[32m✓ PASS[0m role_ping: the panel's options come from the Roles dictionary
+[32m✓ PASS[0m role_ping: with no usable Roles entries the bare run posts an error embed, no select
+[32m✓ PASS[0m role_ping_pick: a staff pick answers publicly with the role's mention
+[32m✓ PASS[0m role_ping_pick: a key that left the Roles dictionary is refused ephemerally
+[32m✓ PASS[0m role_ping_pick: a non-staff pick is refused ephemerally
+[32m✓ PASS[0m rule_slash: a number shows that rule publicly
+[32m✓ PASS[0m rule_slash: the only rule is titled Rules
+[32m✓ PASS[0m rule_slash: a missing rule is an ephemeral refusal with no execCC
+[32m✓ PASS[0m rule_slash: a missing middle rule is not claimed to be in a valid range
+[32m✓ PASS[0m rule_slash: rule 0 is a lookup that fails, not the browse view
+[32m✓ PASS[0m rule_slash: no rules configured says so, ephemerally
+[32m✓ PASS[0m rule_slash: no number opens the browse view as ONE public response with components
+[32m✓ PASS[0m rule_slash: browse without rules_pager in Commands is an ephemeral refusal
+[32m✓ PASS[0m rule_slash: a number without embed_exec in Commands is an ephemeral refusal
+[32m✓ PASS[0m rule_slash: a bare run prints the usage hint
+[32m✓ PASS[0m rule_slash: a disabled embed_exec is an ephemeral refusal
+[32m✓ PASS[0m rule_slash: a disabled rules_pager is an ephemeral browse refusal
+[32m✓ PASS[0m rule_slash: an embed_exec id YAGPDB cannot execCC is an ephemeral refusal
+[32m✓ PASS[0m rule_slash: a rules_pager id YAGPDB cannot execCC is an ephemeral browse refusal
+[32m✓ PASS[0m rule_slash: a late answer posts nothing (a number, through embed_exec)
+  [33m⚠ [limit] execCC 123 (embed_exec.gohtml): sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m rule_slash: a late answer posts nothing (no number, through rules_pager)
+  [33m⚠ [limit] execCC 130 (rules_pager.gohtml): sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m rule_slash: a late answer posts nothing (an empty rulebook, through rules_pager)
+  [33m⚠ [limit] execCC 130 (rules_pager.gohtml): sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m rule_slash: a late refusal posts nothing
+  [33m⚠ [limit] sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m rule_slash: a late refusal posts nothing (a disabled rules_pager)
+  [33m⚠ [limit] sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m rule_slash: a browse answer that fails for another reason still errors (a rulebook with rules)
+  [33m⚠ [execcc] execCC 130 (rules_pager.gohtml) failed: Failed executing template: template: CC #130:213:20: executing "CC #130" at <sendResponse nil $msg>: error calling sendResponse: cannot respond to an interaction > 1 time; consider using a followup[0m
+  [33m⚠ [limit] execCC 130 (rules_pager.gohtml): sendResponse: Discord rejects this message (HTTP 400 Bad Request, {"message": "Invalid Form Body", "code": 50035}): embed 1 author name is 300 characters (max 256)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m rule_slash: a browse answer that fails for another reason still errors (an empty rulebook)
+  [33m⚠ [execcc] execCC 130 (rules_pager.gohtml) failed: Failed executing template: template: CC #130:213:20: executing "CC #130" at <sendResponse nil $msg>: error calling sendResponse: cannot respond to an interaction > 1 time; consider using a followup[0m
+  [33m⚠ [limit] execCC 130 (rules_pager.gohtml): sendResponse: Discord rejects this message (HTTP 400 Bad Request, {"message": "Invalid Form Body", "code": 50035}): embed 1 author name is 300 characters (max 256)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m rule browse: opens page 1 (lowest rule) via the pager, trigger deleted
+[32m✓ PASS[0m rule browse: rules_pager missing from Commands says so instead of execCC 0
+[32m✓ PASS[0m rule 2 still views rule 2 through embed_exec
+[32m✓ PASS[0m rule: a non-number still fails with the old usage text (the second parse)
+[32m✓ PASS[0m rule: no argument fails with the old usage text
+[32m✓ PASS[0m rules_pager: next button shows rule 2, prev re-enabled
+[32m✓ PASS[0m rules_pager: an animated (a_) guild icon is a gif in the author
+[32m✓ PASS[0m rules_pager: a plain guild icon stays a png even with Guild Premium Tier 1
+[32m✓ PASS[0m rules_pager: last page disables next; an out-of-range click clamps to it
+[32m✓ PASS[0m rules_pager: the jump select opens the chosen rule and marks its option default
+[32m✓ PASS[0m rules_pager: a deleted middle rule leaves a 2-page book (browse opens the lowest)
+[32m✓ PASS[0m rules_pager: a jump past a gap lands on the next existing rule
+[32m✓ PASS[0m rules_pager: no rules at all is one informational page with only a dismiss button
+[32m✓ PASS[0m rules_pager: the opener's dismiss click deletes the browser and confirms ephemerally
+[32m✓ PASS[0m rules_pager: someone else's dismiss click is refused ephemerally, nothing deleted
+[32m✓ PASS[0m rules_pager: a rule over the description cap is cut with an ellipsis (one rule: title Rules)
+[32m✓ PASS[0m rules_pager: the description cut is by code point, not bytes (a multibyte char is never torn)
+[32m✓ PASS[0m rules_pager: a stray huge Rule #1000000 does not break the browser (page 1 opens)
+[32m✓ PASS[0m rules_pager: with a stray Rule #1000000, page 2 shows it
+[32m✓ PASS[0m rules: with a stray Rule #1000000 the no-argument listing prints both rules
+[32m✓ PASS[0m rules: with a stray Rule #1000000, `rules 1 5` prints only rule 1
+[32m✓ PASS[0m rules_pager: a stored Rule #0 is skipped, page 1 is Rule #1
+[32m✓ PASS[0m rules: a stored Rule #0 is not listed
+[32m✓ PASS[0m rules_pager: another member paging keeps the opener's Dismiss and paging ids
+[32m✓ PASS[0m rules_pager: another member paging keeps the opener in the next button id
+[32m✓ PASS[0m rules_pager: another member paging keeps the opener in the jump select id
+[32m✓ PASS[0m rules_pager: the jump select keeps the opener too
+[32m✓ PASS[0m rules_pager: after B paged A's browser, B's Dismiss is refused (the id names A)
+[32m✓ PASS[0m rules_pager: a legacy rules:2 id still pages, Dismiss falls back to the clicker
+[32m✓ PASS[0m rules_pager: a legacy rules:jump id still jumps, Dismiss falls back to the clicker
+[32m✓ PASS[0m setup_slash: view with nothing set shows every key as not set
+[32m✓ PASS[0m setup_slash: view with everything set shows the mentions, both sections
+[32m✓ PASS[0m setup_slash: view's one embed also holds the Channels section
+[32m✓ PASS[0m setup_slash: roles with two options writes them as strings and leaves the rest
+[32m✓ PASS[0m setup_slash: roles shows only the Roles section
+[32m✓ PASS[0m setup_slash: roles with no options shows the section and writes nothing
+[32m✓ PASS[0m setup_slash: roles with no options and no dict yet writes nothing
+[32m✓ PASS[0m setup_slash: channels with both options writes them as strings
+[32m✓ PASS[0m setup_slash: an announcement channel is accepted
+[32m✓ PASS[0m setup_slash: @everyone is refused and nothing is written
+[32m✓ PASS[0m setup_slash: a managed role is refused and nothing is written
+[32m✓ PASS[0m setup_slash: two refused options report the first in display order
+[32m✓ PASS[0m setup_slash: staff from a non-Administrator is refused and nothing is written
+[32m✓ PASS[0m setup_slash: a non-Administrator can still set the other roles
+[32m✓ PASS[0m setup_slash: the server owner may set staff without an Administrator role
+[32m✓ PASS[0m setup_slash: a category channel is refused and nothing is written
+[32m✓ PASS[0m setup_slash: a voice channel is refused and nothing is written
+[32m✓ PASS[0m setup_slash: a mixed run (one valid, one invalid) writes nothing
+[32m✓ PASS[0m setup_slash: a mixed channels run writes nothing
+[32m✓ PASS[0m setup_slash: view of channels unset points at /setup channels, set shows the job
+[32m✓ PASS[0m setup_slash: a bare run prints the usage hint
+[32m✓ PASS[0m Basic addition
+[32m✓ PASS[0m String manipulation
+[32m✓ PASS[0m SDict creation and access
+[32m✓ PASS[0m Database set and get
+[32m✓ PASS[0m Database with SDict value
+[32m✓ PASS[0m parseArgs basic usage
+[32m✓ PASS[0m parseArgs insufficient args
+[32m✓ PASS[0m Conditional logic
+[32m✓ PASS[0m Range over slice
+[32m✓ PASS[0m JSON encoding
+[32m✓ PASS[0m Pings: a typed role mention doesn't ping; sendMessageNoEscape's does
+[32m✓ PASS[0m Deletions: the trigger, a message, and the sent response
+[32m✓ PASS[0m Deletions: none without deleteTrigger and friends
+[32m✓ PASS[0m Reactions: on the trigger, a declared message and the response
+[32m✓ PASS[0m Every option type: .Options by name, .Args with the name first, .CmdArgs in definition order
+[32m✓ PASS[0m Absent optional options are skipped in .CmdArgs and unset in .Options; a mentionable that isn't a role is a user
+[32m✓ PASS[0m A subcommand: .SubCommand, its own options, an optional integer given; the ephemeral deferral is filled by the output
+[32m✓ PASS[0m Another subcommand of the same command, its optional option absent
+[32m✓ PASS[0m An execCC child of a slash run inherits the interaction and the blank message (ID 0, by the invoker)
+[32m✓ PASS[0m Option names are matched in any case, as the handler lowercases what Discord sends; .Interaction.DataCommand is the command data
+[32m✓ PASS[0m A user option naming a non-member is still a user (Discord resolves any user); getMember of them is nil
+[32m✓ PASS[0m ephemeralResponse makes the printed reply private; sendResponse is the response, the output a followup
+[32m✓ PASS[0m A slash run has no message to update: updateMessage is refused, the printed reply still responds
+  [33m⚠ [limit] updateMessage: Discord refuses this (HTTP 400 Bad Request, {"message": "Invalid Form Body", "code": 50035}): a slash command or context menu interaction (or a modal no message opened) has no message to update; use sendResponse or print the reply[0m
+[32m✓ PASS[0m The name is matched in any case (the panel stores it lowercase); a command with no options has an empty .CmdArgs
+[32m✓ PASS[0m staff_roles: valid role IDs are stored, and the configured Roles > Staff is added when missing from the trigger
+[32m✓ PASS[0m staff_roles: invalid role IDs are rejected and never stored
+[32m✓ PASS[0m staff_roles: a missing Roles dictionary doesn't crash (Roles falls back to empty)
+[32m✓ PASS[0m staff_roles: a missing Staff dictionary is created instead of storing null
+[32m✓ PASS[0m staff_roles: an unset Roles > Staff doesn't crash the reFind presence check
+[32m✓ PASS[0m staff_roles: no valid role IDs leaves the configured staff roles untouched
+[32m✓ PASS[0m staff_roles: a bare run posts the picker panel and leaves Staff.Roles alone
+[32m✓ PASS[0m staff_roles: a bare run with no configured roles posts the empty-state panel
+[32m✓ PASS[0m staff_roles: the bare-run panel carries the current roles as default_values
+[32m✓ PASS[0m staff_roles_pick: a staff submit saves Staff.Roles and rebuilds the panel
+[32m✓ PASS[0m staff_roles_pick: a non-staff submit is refused ephemerally and saves nothing
+[32m✓ PASS[0m staff_roles_pick: a submit without the Staff role keeps it (rides along)
+[32m✓ PASS[0m staff_roles_pick: a submit that already has the Staff role gets no duplicate
+[32m✓ PASS[0m staff_slash inactivity_prune: only inactivity_prune_pick missing from Commands refuses up front
+[32m✓ PASS[0m staff_slash inactivity_date: still works with inactivity_prune_pick missing from Commands
+[32m✓ PASS[0m staff_slash inactivity: every execCC id missing from Commands refuses up front, no announcement
+[32m✓ PASS[0m channel_activity: the /staff entry without channel_activity_pager in Commands refuses before the cleanup deletes anything
+[32m✓ PASS[0m staff_slash activity: the browse view is the interaction response (router -> channel_activity -> pager)
+[32m✓ PASS[0m staff_slash rules: works without embed_exec in Commands (the /staff path never execCCs it)
+[32m✓ PASS[0m staff_slash inactivity_announce: the router's ephemeral ack is replaced by the handler's ack, no late initial response
+[32m✓ PASS[0m inactivity: a /staff handler run that starts with the interaction answered replaces the ack (delayed shape)
+[32m✓ PASS[0m staff_slash inactivity_announce start: the announcement and the Member ping are channel posts, ack is ephemeral
+[32m✓ PASS[0m staff_slash inactivity_announce end: the Closing Announcement pings the Member role
+[32m✓ PASS[0m staff_slash inactivity_announce remind: the Reminder pings the Inactive role
+[32m✓ PASS[0m staff_slash inactivity_date: the dict is written directly (Previous Date = the old Next Date), result public
+[32m✓ PASS[0m staff_slash inactivity_date: a blank date is an ephemeral refusal, nothing written
+[32m✓ PASS[0m staff_slash inactivity_prune <inactive user>: the confirm panel is the public interaction response
+[32m✓ PASS[0m staff_slash inactivity_prune <active user>: the verdict has Kick disabled
+[32m✓ PASS[0m staff_slash inactivity_prune <unknown user>: ephemeral refusal
+[32m✓ PASS[0m staff_slash inactivity_prune (no user): the picker panel is the public response
+[32m✓ PASS[0m staff_slash inactivity_announce: an unknown announcement is the router's ephemeral refusal, no execCC
+[32m✓ PASS[0m staff_slash inactivity_announce: prune is not an announcement, refused before any execCC
+[32m✓ PASS[0m staff_slash inactivity_announce: ' Start ' is trimmed and lowercased to the start announcement
+[32m✓ PASS[0m staff_slash inactivity_date: 'March 1' is stored as the next date
+[32m✓ PASS[0m inactivity_prune_pick: Kick still works on the /staff entry's confirm message
+[32m✓ PASS[0m channel_activity: the /staff entry (ExecData.Staff) deletes no trigger and hands page 1 to the pager
+[32m✓ PASS[0m channel_activity_pager: a slash root's execCC (the /staff chain) answers the inherited interaction, public
+[32m✓ PASS[0m channel_activity_pager: a next-page click still works on the /staff entry's page (17 stale channels)
+[32m✓ PASS[0m channel_activity_pager: the CSV button still works after a /staff entry
+[32m✓ PASS[0m staff_slash rules: no range posts every rule as channel messages, ephemeral ack
+[32m✓ PASS[0m staff_slash rules: from/to select a range
+[32m✓ PASS[0m staff_slash rules: from only posts from that rule to the last
+[32m✓ PASS[0m staff_slash rules: out-of-range values clamp silently (from and to past the max)
+[32m✓ PASS[0m staff_slash rules: to below from is ignored (to the last rule)
+[32m✓ PASS[0m staff_slash rules: no rules configured is an ephemeral refusal, nothing posted
+[32m✓ PASS[0m staff_slash roles: staff_roles without embed_exec in Commands refuses up front, nothing stored
+[32m✓ PASS[0m staff_slash delrep: batch_delrep without embed_exec in Commands refuses up front, no delrep exec
+[32m✓ PASS[0m staff_slash roles: role IDs are stored (the Staff role rides along), answered publicly
+[32m✓ PASS[0m staff_slash roles: only invalid role IDs are an ephemeral refusal, nothing stored
+[32m✓ PASS[0m staff_slash roles: no roles opens the picker panel publicly, with the sr: select
+[32m✓ PASS[0m staff_slash: a disabled handler is an ephemeral refusal and nothing ran
+[32m✓ PASS[0m staff_slash: a failed ack runs no handler and posts nothing
+  [33m⚠ [limit] sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true); inside {{try}}, so its {{catch}} runs, as in YAGPDB[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m staff_slash: a refusal that can't be delivered raises no error
+  [33m⚠ [limit] sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m staff_slash bump_reset: Last Bump is cleared, the reply is ephemeral and never deleted
+[32m✓ PASS[0m staff_slash delrep: the IDs become delrep exec calls, the result embed is public
+[32m✓ PASS[0m staff_slash delrep: user1 and user3 set purge both, listed in one embed
+[32m✓ PASS[0m staff_slash delrep: the same member picked twice is purged once
+[32m✓ PASS[0m staff_slash delrep: all five pickers purge five members
+[32m✓ PASS[0m staff_slash bootstrap: the staff_role option sets Roles > Staff, the completion embed is public
+[32m✓ PASS[0m staff_slash bootstrap: no staff_role keeps the current Staff role
+[32m✓ PASS[0m staff_slash bootstrap: a non-Administrator is refused ephemerally, nothing written (F16)
+[32m✓ PASS[0m staff_slash bootstrap: needs no embed_exec key (it sends its own embed)
+[32m✓ PASS[0m staff_slash bootstrap: no Commands entry is an ephemeral refusal naming the text trigger, nothing runs
+[32m✓ PASS[0m staff_slash bootstrap: a failed execCC replaces the ack with the text-trigger refusal
+[32m✓ PASS[0m staff_slash bump_reset: a missing handler keeps the old 'isn't installed' text
+[32m✓ PASS[0m staff_slash: a handler missing from the Commands dict is an ephemeral refusal with no execCC
+[32m✓ PASS[0m staff_slash: a bare run prints the usage hint
+[32m✓ PASS[0m ticket_clean: a correctly formatted ticket open command is left alone
+[32m✓ PASS[0m ticket_clean: anything else gets the usage embed, and the trigger and response are deleted
+[32m✓ PASS[0m timestamp_slash: an embed_exec in a disabled group is an ephemeral refusal
+[32m✓ PASS[0m timestamp_slash: a late refusal posts nothing
+  [33m⚠ [limit] sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m timestamp_slash: an embed_exec id YAGPDB cannot execCC is an ephemeral refusal
+[32m✓ PASS[0m timestamp_slash: no id decodes the invoker's own ID
+[32m✓ PASS[0m timestamp_slash: a late answer posts nothing
+  [33m⚠ [limit] execCC 1 (embed_exec.gohtml): sendResponse: Discord refuses this (HTTP 404 Not Found, {"message": "Unknown interaction", "code": 10062}): the interaction's 3-second window for the initial response is gone (expired: true)[0m
+  [33m⚠ [response] the run ended without responding to the interaction: Discord shows "The application did not respond" (print something, or call sendResponse/updateMessage, or set a Defer mode)[0m
+[32m✓ PASS[0m timestamp_slash: a bare snowflake decodes to its known time
+[32m✓ PASS[0m timestamp_slash: a user mention <@id>
+[32m✓ PASS[0m timestamp_slash: a nickname mention <@!id>
+[32m✓ PASS[0m timestamp_slash: a role mention <@&id>
+[32m✓ PASS[0m timestamp_slash: a channel mention <#id>, with surrounding spaces
+[32m✓ PASS[0m timestamp_slash: invalid input is an ephemeral refusal with no execCC
+[32m✓ PASS[0m timestamp_slash: a short number is refused too
+[32m✓ PASS[0m timestamp_slash: a 20-digit id is refused, not decoded as MaxInt64
+[32m✓ PASS[0m timestamp_slash: a 20-digit mention is refused too
+[32m✓ PASS[0m timestamp_slash: backticks in the echoed input become quotes
+[32m✓ PASS[0m timestamp_slash: without embed_exec in Commands is an ephemeral refusal
+[32m✓ PASS[0m timestamp_slash: a bare run prints the usage hint
+[32m✓ PASS[0m timestamp_slash: the echoed input is cut to exactly 100 characters
+[32m✓ PASS[0m timestamp: a known snowflake decodes to its known time
+[32m✓ PASS[0m timestamp: no argument decodes the caller's own ID
+[32m✓ PASS[0m timestamp: an invalid argument falls back to the caller's own ID (not an error)
+[32m✓ PASS[0m timestamp: a 20-digit argument falls back to the caller's own ID (no int64 overflow)
+
+[1m=== Database calls in loops ===[0m
+[33m⚠ commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern. (first seen in "channel_activity: entry path sends page 1 of Stale with the counts and buttons; ordering, exclusion, deleted-channel cleanup")[0m
+[33m⚠ inline template of "Strict: 11 database calls fail without premium":1: dbGet inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern. (first seen in "Strict: 11 database calls fail without premium")[0m
+[33m⚠ inline template of "Strict: premium allows 50 database calls":1: dbGet inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern. (first seen in "Strict: premium allows 50 database calls")[0m
+[33m⚠ inline template of "Permissive: the same loop warns and finishes":1: dbGet inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern. (first seen in "Permissive: the same loop warns and finishes")[0m
+[33m⚠ inline template of "Database call inside a loop is flagged":1: dbGet inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern. (first seen in "Database call inside a loop is flagged")[0m
+[33m⚠ execCC 21 (channel_activity.gohtml): commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern. (first seen in "staff_slash activity: the browse view is the interaction response (router -> channel_activity -> pager)")[0m
+
+[1m=== Summary ===[0m
+Total: 994 | [32mPassed: 994[0m | Failed: 0 | Errors: 0 | [33mWith warnings: 53[0m
+🧪 Running deploy tooling tests...
+TAP version 13
+# Subtest: normalize/sha256hex match the Python manifest normalization for real command files
+ok 1 - normalize/sha256hex match the Python manifest normalization for real command files
+  ---
+  duration_ms: 191.819811
+  type: 'test'
+  ...
+# Subtest: normalize matches Python's rstrip()/isspace() exactly on synthetic edge cases
+ok 2 - normalize matches Python's rstrip()/isspace() exactly on synthetic edge cases
+  ---
+  duration_ms: 653.027164
+  type: 'test'
+  ...
+# Subtest: deploy-manifest.py --hash with no path argument prints usage and exits 2
+ok 3 - deploy-manifest.py --hash with no path argument prints usage and exits 2
+  ---
+  duration_ms: 104.120372
+  type: 'test'
+  ...
+# Subtest: parseHeader reads a Command header
+ok 4 - parseHeader reads a Command header
+  ---
+  duration_ms: 1.596215
+  type: 'test'
+  ...
+# Subtest: parseHeader reads the Group line when it follows Trigger type (no Trigger line)
+ok 5 - parseHeader reads the Group line when it follows Trigger type (no Trigger line)
+  ---
+  duration_ms: 5.140137
+  type: 'test'
+  ...
+# Subtest: parseHeader reads every committed command's Group line as a known panel group
+ok 6 - parseHeader reads every committed command's Group line as a known panel group
+  ---
+  duration_ms: 12.161391
+  type: 'test'
+  ...
+# Subtest: panelGroupName trims the panel's option text
+ok 7 - panelGroupName trims the panel's option text
+  ---
+  duration_ms: 1.032576
+  type: 'test'
+  ...
+# Subtest: parseHeader reads a Regex header with backslashes
+ok 8 - parseHeader reads a Regex header with backslashes
+  ---
+  duration_ms: 0.638857
+  type: 'test'
+  ...
+# Subtest: parseHeader reads a None header (no Trigger line)
+ok 9 - parseHeader reads a None header (no Trigger line)
+  ---
+  duration_ms: 0.780681
+  type: 'test'
+  ...
+# Subtest: panelTypeName maps panel select labels to header vocabulary
+ok 10 - panelTypeName maps panel select labels to header vocabulary
+  ---
+  duration_ms: 2.168746
+  type: 'test'
+  ...
+# Subtest: panelTypeName handles the panel's actual multi-line Command label (observed 2026-09-27)
+ok 11 - panelTypeName handles the panel's actual multi-line Command label (observed 2026-09-27)
+  ---
+  duration_ms: 0.663121
+  type: 'test'
+  ...
+# Subtest: decide: raw fetch mismatch fails even in a dry run
+ok 12 - decide: raw fetch mismatch fails even in a dry run
+  ---
+  duration_ms: 0.647061
+  type: 'test'
+  ...
+# Subtest: decide: live already matches the manifest -> same (raw still had to match first)
+ok 13 - decide: live already matches the manifest -> same (raw still had to match first)
+  ---
+  duration_ms: 0.658716
+  type: 'test'
+  ...
+# Subtest: decide: live differs from manifest -> would-update in a dry run, update otherwise
+ok 14 - decide: live differs from manifest -> would-update in a dry run, update otherwise
+  ---
+  duration_ms: 0.658348
+  type: 'test'
+  ...
+# Subtest: classifyReadBack: read-back sha decides success, an alert is only a note
+ok 15 - classifyReadBack: read-back sha decides success, an alert is only a note
+  ---
+  duration_ms: 1.343787
+  type: 'test'
+  ...
+# Subtest: panelDangerMessages reads the showAlerts argument: danger messages only
+ok 16 - panelDangerMessages reads the showAlerts argument: danger messages only
+  ---
+  duration_ms: 2.133371
+  type: 'test'
+  ...
+# Subtest: findErrorAlert: showAlerts danger message and the existing alert div, success ignored
+ok 17 - findErrorAlert: showAlerts danger message and the existing alert div, success ignored
+  ---
+  duration_ms: 0.927684
+  type: 'test'
+  ...
+# Subtest: classifyReadBack puts the panel's danger message in a failed status only
+ok 18 - classifyReadBack puts the panel's danger message in a failed status only
+  ---
+  duration_ms: 0.670869
+  type: 'test'
+  ...
+# Subtest: header golden covers exactly the committed command files
+ok 19 - header golden covers exactly the committed command files
+  ---
+  duration_ms: 1.088645
+  type: 'test'
+  ...
+# Subtest: parseHeader reads the defer mode, slash description and slash rows as the emulator does
+ok 20 - parseHeader reads the defer mode, slash description and slash rows as the emulator does
+  ---
+  duration_ms: 13.552702
+  type: 'test'
+  ...
+# Subtest: parseHeader reads the golden's valid samples (other defer modes, descriptions) as the emulator does
+ok 21 - parseHeader reads the golden's valid samples (other defer modes, descriptions) as the emulator does
+  ---
+  duration_ms: 1.666666
+  type: 'test'
+  ...
+# Subtest: parseHeader rejects the same headers with the same message as the emulator
+ok 22 - parseHeader rejects the same headers with the same message as the emulator
+  ---
+  duration_ms: 10.823101
+  type: 'test'
+  ...
+# Subtest: applyStructure replaces slash rows wholesale, in header order, and keeps everything else
+ok 23 - applyStructure replaces slash rows wholesale, in header order, and keeps everything else
+  ---
+  duration_ms: 1.435513
+  type: 'test'
+  ...
+# Subtest: applyStructure writes top-level rows when the header has no subcommands
+ok 24 - applyStructure writes top-level rows when the header has no subcommands
+  ---
+  duration_ms: 0.955741
+  type: 'test'
+  ...
+# Subtest: applyStructure keeps a non-slash command's slash_* entries
+ok 25 - applyStructure keeps a non-slash command's slash_* entries
+  ---
+  duration_ms: 5.286382
+  type: 'test'
+  ...
+# Subtest: applyStructure sets is_enabled only when asked
+ok 26 - applyStructure sets is_enabled only when asked
+  ---
+  duration_ms: 2.206193
+  type: 'test'
+  ...
+# Subtest: applyStructure throws on a type or group the panel's selects don't have
+ok 27 - applyStructure throws on a type or group the panel's selects don't have
+  ---
+  duration_ms: 13.568482
+  type: 'test'
+  ...
+# Subtest: liveStructure reads applyStructure's output back with no diff (round trip)
+ok 28 - liveStructure reads applyStructure's output back with no diff (round trip)
+  ---
+  duration_ms: 1.874563
+  type: 'test'
+  ...
+# Subtest: structureDiff names what differs, and live extras the header can't express count
+ok 29 - structureDiff names what differs, and live extras the header can't express count
+  ---
+  duration_ms: 15.801186
+  type: 'test'
+  ...
+# Subtest: Slash choices: parsed, posted joined by LF, and compared against live choice lines
+ok 30 - Slash choices: parsed, posted joined by LF, and compared against live choice lines
+  ---
+  duration_ms: 2.013872
+  type: 'test'
+  ...
+# Subtest: decide and classifyReadBack account for structure and enabled state
+ok 31 - decide and classifyReadBack account for structure and enabled state
+  ---
+  duration_ms: 0.680962
+  type: 'test'
+  ...
+# Subtest: run refuses a bad enable/disable list before any fetch or POST
+ok 32 - run refuses a bad enable/disable list before any fetch or POST
+  ---
+  duration_ms: 1.074993
+  type: 'test'
+  ...
+# Subtest: groupIdsFromLinks and newCommandId read the panel's group tabs and redirect
+ok 33 - groupIdsFromLinks and newCommandId read the panel's group tabs and redirect
+  ---
+  duration_ms: 0.894263
+  type: 'test'
+  ...
+# Subtest: name is managed: derived from the path, applied, diffed and round-tripped
+ok 34 - name is managed: derived from the path, applied, diffed and round-tripped
+  ---
+  duration_ms: 11.84536
+  type: 'test'
+  ...
+# Subtest: a dry run reports failed, not would-update, when the real run couldn't build its post
+ok 35 - a dry run reports failed, not would-update, when the real run couldn't build its post
+  ---
+  duration_ms: 99.177204
+  type: 'test'
+  ...
+# Subtest: run states the planned enable/disable per command (enabledWanted)
+ok 36 - run states the planned enable/disable per command (enabledWanted)
+  ---
+  duration_ms: 7.375124
+  type: 'test'
+  ...
+# Subtest: create's status texts say the command may exist, and the guard reads the list page's names
+ok 37 - create's status texts say the command may exist, and the guard reads the list page's names
+  ---
+  duration_ms: 5.88816
+  type: 'test'
+  ...
+# Subtest: parseHeader reads Defer mode and Slash description lines
+ok 38 - parseHeader reads Defer mode and Slash description lines
+  ---
+  duration_ms: 0.802804
+  type: 'test'
+  ...
+# Subtest: parseHeader reads the Interval line for the interval types only
+ok 39 - parseHeader reads the Interval line for the interval types only
+  ---
+  duration_ms: 2.202089
+  type: 'test'
+  ...
+# Subtest: parseHeader enforces the panel's interval bounds: hours 1-744, minutes 5-44640
+ok 40 - parseHeader enforces the panel's interval bounds: hours 1-744, minutes 5-44640
+  ---
+  duration_ms: 0.966474
+  type: 'test'
+  ...
+# Subtest: applyStructure posts time_trigger_interval for an interval header, not for others
+ok 41 - applyStructure posts time_trigger_interval for an interval header, not for others
+  ---
+  duration_ms: 1.314276
+  type: 'test'
+  ...
+# Subtest: structureDiff compares the interval in the header's unit; round trip is clean
+ok 42 - structureDiff compares the interval in the header's unit; round trip is clean
+  ---
+  duration_ms: 1.185485
+  type: 'test'
+  ...
+# Subtest: a dry run on a new hourly command reports the interval diff and builds the post
+ok 43 - a dry run on a new hourly command reports the interval diff and builds the post
+  ---
+  duration_ms: 5.015416
+  type: 'test'
+  ...
+1..43
+# tests 43
+# suites 0
+# pass 43
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1279.477233
+panel.json check OK: 60 mapped commands, 61 command files, 1 unmanaged
+deploy_panel_check test OK (throwaway repo left at /tmp/yagpdb-deploy-panel-check-test-cy1sy4ku)
+deploy-manifest test OK: 53 main commands, 2 shas verified directly, free-tier source and cap cases checked
+changed-since-deploy test OK (throwaway repo left at /tmp/yagpdb-changed-since-deploy-test-_jcmu3ie)
+gen-config-sync test OK: output, retired skip, per-server ids, duplicate basename, --check stale/fresh
+cloud_setup_test: 15/15 passed
+commands/plumbing/config_sync.gohtml is up to date with deploy/panel.json
+[0;34m=== Testing All Templates ===[0m
+
+[0;34m--- Commands ---[0m
+[0;33mSKIP[0m: commands/bump/bump_check.gohtml (regex trigger)
+[0;32mPASS[0m: commands/bump/bump_remind.gohtml
+[0;32mPASS[0m: commands/bump/bump_reset.gohtml
+[0;32mPASS[0m: commands/channels/channel_activity.gohtml
+[0;32mPASS[0m: commands/channels/channel_activity_pager.gohtml
+[0;33mSKIP[0m: commands/channels/channel_link.gohtml (regex trigger)
+[0;33mSKIP[0m: commands/channels/channel_tracker.gohtml (regex trigger)
+[0;32mPASS[0m: commands/channels/directory.gohtml
+[0;32mPASS[0m: commands/channels/message_pointer.gohtml (asks for arguments)
+[0;32mPASS[0m: commands/channels/pointer_slash.gohtml
+[0;32mPASS[0m: commands/cipher/cipher_old.gohtml
+[0;32mPASS[0m: commands/cipher/cipher_slash.gohtml
+[0;32mPASS[0m: commands/color/color_slash.gohtml
+[0;32mPASS[0m: commands/color/contrast.gohtml (asks for arguments)
+[0;33mSKIP[0m: commands/color/hex_to_int.gohtml (regex trigger)
+[0;32mPASS[0m: commands/color/rand_color.gohtml
+[0;32mPASS[0m: commands/db/db_get_embed.gohtml
+[0;32mPASS[0m: commands/db/db_get_text.gohtml
+[0;32mPASS[0m: commands/db/db_slash.gohtml
+[0;32mPASS[0m: commands/db/simple_db_lookup.gohtml (asks for arguments)
+[0;32mPASS[0m: commands/edit/edit_confirm.gohtml
+[0;32mPASS[0m: commands/edit/edit_modal.gohtml
+[0;32mPASS[0m: commands/edit/edit_pick.gohtml
+[0;32mPASS[0m: commands/edit/edit_slash.gohtml
+[0;32mPASS[0m: commands/gematria/gematria.gohtml
+[0;32mPASS[0m: commands/gematria/gematria_bootstrap.gohtml
+[0;32mPASS[0m: commands/gematria/gematria_slash.gohtml
+[0;32mPASS[0m: commands/general/avatar_menu.gohtml
+[0;32mPASS[0m: commands/general/avatar_viewer.gohtml
+[0;32mPASS[0m: commands/general/dismiss.gohtml
+[0;32mPASS[0m: commands/general/emoji_menu.gohtml
+[0;32mPASS[0m: commands/general/hugemoji.gohtml (asks for arguments)
+[0;32mPASS[0m: commands/general/prompt.gohtml
+[0;32mPASS[0m: commands/general/prompt_post.gohtml
+[0;32mPASS[0m: commands/general/timestamp.gohtml
+[0;32mPASS[0m: commands/general/timestamp_slash.gohtml
+[0;32mPASS[0m: commands/hebrew/alefbet.gohtml (asks for arguments)
+[0;32mPASS[0m: commands/hebrew/atbash.gohtml (asks for arguments)
+[0;32mPASS[0m: commands/hebrew/hebrew_slash.gohtml
+[0;32mPASS[0m: commands/hebrew/pyramid.gohtml (asks for arguments)
+[0;32mPASS[0m: commands/hebrew/rand_hebrew.gohtml (asks for arguments)
+[0;32mPASS[0m: commands/knowledge/define_slash.gohtml
+[0;32mPASS[0m: commands/members/batch_delrep.gohtml
+[0;32mPASS[0m: commands/members/hiatus_slash.gohtml
+[0;32mPASS[0m: commands/members/inactivity.gohtml (asks for arguments)
+[0;32mPASS[0m: commands/members/inactivity_prune_pick.gohtml
+[0;32mPASS[0m: commands/members/role_ping_slash.gohtml
+[0;32mPASS[0m: commands/members/staff_roles.gohtml
+[0;32mPASS[0m: commands/members/staff_roles_pick.gohtml
+[0;32mPASS[0m: commands/members/staff_slash.gohtml
+[0;32mPASS[0m: commands/members/unhiatus_slash.gohtml
+[0;32mPASS[0m: commands/plumbing/bootstrap.gohtml
+[0;32mPASS[0m: commands/plumbing/config_sync.gohtml
+[0;32mPASS[0m: commands/plumbing/embed_exec.gohtml
+[0;33mSKIP[0m: commands/plumbing/log_user.gohtml (regex trigger)
+[0;32mPASS[0m: commands/plumbing/message_link.gohtml
+[0;32mPASS[0m: commands/plumbing/setup_slash.gohtml
+[0;33mSKIP[0m: commands/plumbing/ticket_clean.gohtml (regex trigger)
+[0;32mPASS[0m: commands/rules/rule_slash.gohtml
+[0;32mPASS[0m: commands/rules/rules.gohtml
+[0;32mPASS[0m: commands/rules/rules_pager.gohtml
+
+[0;34m=== Summary ===[0m
+Total: 61 | [0;32mPassed: 46[0m | [0;32mAsked for arguments: 9[0m | [0;31mFailed: 0[0m | Skipped: 6
+minifying every command into /tmp/yagmin-prove-4265490890
+../../commands/bump/bump_check.gohtml: 1410 -> 809 runes
+../../commands/bump/bump_remind.gohtml: 1268 -> 919 runes
+../../commands/bump/bump_reset.gohtml: 1100 -> 624 runes
+../../commands/channels/channel_activity.gohtml: 3396 -> 1146 runes
+../../commands/channels/channel_activity_pager.gohtml: 12401 -> 6460 runes
+../../commands/channels/channel_link.gohtml: 5586 -> 3353 runes
+../../commands/channels/channel_tracker.gohtml: 474 -> 254 runes
+../../commands/channels/directory.gohtml: 6190 -> 2593 runes
+../../commands/channels/message_pointer.gohtml: 2780 -> 1853 runes
+../../commands/channels/pointer_slash.gohtml: 3757 -> 2700 runes
+../../commands/cipher/cipher_old.gohtml: 11524 -> 9447 runes
+../../commands/cipher/cipher_slash.gohtml: 17188 -> 11797 runes
+../../commands/color/color_slash.gohtml: 9380 -> 6002 runes
+../../commands/color/contrast.gohtml: 6732 -> 3694 runes
+../../commands/color/hex_to_int.gohtml: 1536 -> 1124 runes
+../../commands/color/rand_color.gohtml: 1311 -> 896 runes
+../../commands/db/db_get_embed.gohtml: 3815 -> 2039 runes
+../../commands/db/db_get_text.gohtml: 3214 -> 1713 runes
+../../commands/db/db_slash.gohtml: 16465 -> 10360 runes
+../../commands/db/simple_db_lookup.gohtml: 1245 -> 932 runes
+../../commands/edit/edit_confirm.gohtml: 6131 -> 4467 runes
+../../commands/edit/edit_modal.gohtml: 10386 -> 6904 runes
+../../commands/edit/edit_pick.gohtml: 3239 -> 2429 runes
+../../commands/edit/edit_slash.gohtml: 14888 -> 9972 runes
+../../commands/gematria/gematria.gohtml: 12789 -> 7706 runes
+../../commands/gematria/gematria_bootstrap.gohtml: 6632 -> 5868 runes
+../../commands/gematria/gematria_slash.gohtml: 1600 -> 1204 runes
+../../commands/general/avatar_menu.gohtml: 3311 -> 2002 runes
+../../commands/general/avatar_viewer.gohtml: 9358 -> 4226 runes
+../../commands/general/dismiss.gohtml: 1252 -> 1137 runes
+../../commands/general/emoji_menu.gohtml: 4345 -> 2629 runes
+../../commands/general/hugemoji.gohtml: 6380 -> 3461 runes
+../../commands/general/prompt.gohtml: 2783 -> 1896 runes
+../../commands/general/prompt_post.gohtml: 11482 -> 6945 runes
+../../commands/general/timestamp.gohtml: 1594 -> 1011 runes
+../../commands/general/timestamp_slash.gohtml: 3310 -> 2240 runes
+../../commands/hebrew/alefbet.gohtml: 2940 -> 2059 runes
+../../commands/hebrew/atbash.gohtml: 6971 -> 5910 runes
+../../commands/hebrew/hebrew_slash.gohtml: 16808 -> 12106 runes
+../../commands/hebrew/pyramid.gohtml: 3426 -> 1752 runes
+../../commands/hebrew/rand_hebrew.gohtml: 3354 -> 2099 runes
+../../commands/knowledge/define_slash.gohtml: 2937 -> 1919 runes
+../../commands/members/batch_delrep.gohtml: 3003 -> 1674 runes
+../../commands/members/hiatus_slash.gohtml: 3336 -> 2300 runes
+../../commands/members/inactivity.gohtml: 9277 -> 4830 runes
+../../commands/members/inactivity_prune_pick.gohtml: 8842 -> 5377 runes
+../../commands/members/role_ping_slash.gohtml: 1805 -> 1422 runes
+../../commands/members/staff_roles.gohtml: 6002 -> 2999 runes
+../../commands/members/staff_roles_pick.gohtml: 3039 -> 1991 runes
+../../commands/members/staff_slash.gohtml: 8160 -> 6150 runes
+../../commands/members/unhiatus_slash.gohtml: 4135 -> 2757 runes
+../../commands/plumbing/bootstrap.gohtml: 4758 -> 2924 runes
+../../commands/plumbing/config_sync.gohtml: 4626 -> 3383 runes
+../../commands/plumbing/embed_exec.gohtml: 6354 -> 2871 runes
+../../commands/plumbing/log_user.gohtml: 937 -> 780 runes
+../../commands/plumbing/message_link.gohtml: 9386 -> 5657 runes
+../../commands/plumbing/setup_slash.gohtml: 6794 -> 5401 runes
+../../commands/plumbing/ticket_clean.gohtml: 1523 -> 1123 runes
+../../commands/rules/rule_slash.gohtml: 3672 -> 2466 runes
+../../commands/rules/rules.gohtml: 7404 -> 3308 runes
+../../commands/rules/rules_pager.gohtml: 9863 -> 3950 runes
+minified 61 file(s) into /tmp/yagmin-prove-4265490890/commands
+≈ allowed: channel_activity: entry path sends page 1 of Stale with the counts and buttons; ordering, exclusion, deleted-channel cleanup: warning 0 differs: "[loop-db] ../../commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern." vs "[loop-db] ../../commands/channels/channel_activity.gohtml:8: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern."
+≈ allowed: channel_activity: nothing recorded yet: warning 0 differs: "[loop-db] ../../commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern." vs "[loop-db] ../../commands/channels/channel_activity.gohtml:8: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern."
+≈ allowed: channel_activity: stale empty, quiet non-empty: opens on Quiet: warning 0 differs: "[loop-db] ../../commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern." vs "[loop-db] ../../commands/channels/channel_activity.gohtml:8: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern."
+≈ allowed: channel_activity: stale and quiet both non-empty: opens on Stale: warning 0 differs: "[loop-db] ../../commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern." vs "[loop-db] ../../commands/channels/channel_activity.gohtml:8: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern."
+≈ allowed: channel_activity: only never-seen channels and an ineligible tracked entry: opens on Never seen: warning 0 differs: "[loop-db] ../../commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern." vs "[loop-db] ../../commands/channels/channel_activity.gohtml:8: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern."
+≈ allowed: channel_activity: only active channels (none untracked): opens on Active: warning 0 differs: "[loop-db] ../../commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern." vs "[loop-db] ../../commands/channels/channel_activity.gohtml:8: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern."
+≈ allowed: channel_activity: tracking date is the earliest created_at, not the first in value order: warning 0 differs: "[loop-db] ../../commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern." vs "[loop-db] ../../commands/channels/channel_activity.gohtml:8: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern."
+≈ allowed: channel_activity: 200-entry cap hit -> note appears, Never seen shows ? and is disabled, no third call: warning 0 differs: "[loop-db] ../../commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern." vs "[loop-db] ../../commands/channels/channel_activity.gohtml:8: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern."
+≈ allowed: channel_activity: second call ran (100-199 entries) and never seen is still counted: warning 0 differs: "[loop-db] ../../commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern." vs "[loop-db] ../../commands/channels/channel_activity.gohtml:8: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern."
+≈ allowed: channel_activity: deleted-channel cleanup deletes exactly 6 of 8 stale entries, oldest first: warning 0 differs: "[loop-db] ../../commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern." vs "[loop-db] ../../commands/channels/channel_activity.gohtml:8: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern."
+≈ allowed: rule_slash: a browse answer that fails for another reason still errors (a rulebook with rules): warning 0 differs: "[execcc] execCC 130 (rules_pager.gohtml) failed: Failed executing template: template: CC #130:213:20: executing \"CC #130\" at <sendResponse nil $msg>: error calling sendResponse: cannot respond to an interaction > 1 time; consider using a followup" vs "[execcc] execCC 130 (rules_pager.gohtml) failed: Failed executing template: template: CC #130:8:3676: executing \"CC #130\" at <sendResponse nil $d>: error calling sendResponse: cannot respond to an interaction > 1 time; consider using a followup"
+≈ allowed: rule_slash: a browse answer that fails for another reason still errors (an empty rulebook): warning 0 differs: "[execcc] execCC 130 (rules_pager.gohtml) failed: Failed executing template: template: CC #130:213:20: executing \"CC #130\" at <sendResponse nil $msg>: error calling sendResponse: cannot respond to an interaction > 1 time; consider using a followup" vs "[execcc] execCC 130 (rules_pager.gohtml) failed: Failed executing template: template: CC #130:8:3676: executing \"CC #130\" at <sendResponse nil $d>: error calling sendResponse: cannot respond to an interaction > 1 time; consider using a followup"
+≈ allowed: channel_activity: the /staff entry without channel_activity_pager in Commands refuses before the cleanup deletes anything: warning 0 differs: "[loop-db] ../../commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern." vs "[loop-db] ../../commands/channels/channel_activity.gohtml:8: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern."
+≈ allowed: staff_slash activity: the browse view is the interaction response (router -> channel_activity -> pager): warning 0 differs: "[loop-db] execCC 21 (channel_activity.gohtml): ../../commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern." vs "[loop-db] execCC 21 (channel_activity.gohtml): ../../commands/channels/channel_activity.gohtml:8: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern."
+≈ allowed: channel_activity: the /staff entry (ExecData.Staff) deletes no trigger and hands page 1 to the pager: warning 0 differs: "[loop-db] ../../commands/channels/channel_activity.gohtml:66: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern." vs "[loop-db] ../../commands/channels/channel_activity.gohtml:8: dbDel inside a loop makes one database call per iteration (YAGPDB allows 10 per run, 50 with premium). Fetch once before the loop, or read many keys with one dbGetPattern."
+994 test(s): 15 allowed difference(s), 0 real difference(s)
+the minified suite matches the normal run
+🧪 Running Go tests...
+ok  	github.com/lbds137/shamash/tools/emulator/cmd/yagmin	0.062s
+ok  	github.com/lbds137/shamash/tools/emulator/cmd/yagtest	0.015s
+?   	github.com/lbds137/shamash/tools/emulator/internal/confusables	[no test files]
+ok  	github.com/lbds137/shamash/tools/emulator/internal/funcs	0.006s
+ok  	github.com/lbds137/shamash/tools/emulator/internal/loader	1.951s
+ok  	github.com/lbds137/shamash/tools/emulator/internal/runtime	2.463s
+ok  	github.com/lbds137/shamash/tools/emulator/internal/schema	0.006s
+ok  	github.com/lbds137/shamash/tools/emulator/internal/state	0.011s
+ok  	github.com/lbds137/shamash/tools/emulator/internal/types	0.011s
+ok  	github.com/lbds137/shamash/tools/emulator/internal/yagstd	0.002s
+ok  	github.com/lbds137/shamash/tools/emulator/internal/yagtemplate	0.667s
+ok  	github.com/lbds137/shamash/tools/emulator/internal/yagtemplate/parse	0.008s
+🔍 Checking Go formatting...
+✅ All checks passed
