@@ -1,0 +1,154 @@
+// The probe that wrote golden.json: YAGPDB's own serializeValue and ToLightDBEntry on the
+// cases of ../golden_test.go, in the same order. It is a test of YAGPDB's customcommands
+// package, added by Go's -overlay, so nothing is written to vendor/. After a YAGPDB update,
+// or a new case (add it here and in goldenCases), run it from the repo's root:
+//
+//	T=$PWD/tools/emulator/internal/customcommands/testdata
+//	cd vendor/yagpdb
+//	echo "{\"Replace\": {\"customcommands/golden_probe_test.go\": \"$T/golden_probe.go.txt\"}}" > /tmp/overlay.json
+//	TZ=America/New_York CGO_ENABLED=0 PROBE_OUT=$T/golden.json go test -overlay /tmp/overlay.json -run TestGoldenProbe -count=1 ./customcommands
+//
+// The time zone is the one the committed rows were written in; only the JSON column has it.
+
+package customcommands
+
+import (
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"reflect"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/botlabs-gg/yagpdb/v2/common/templates"
+	"github.com/botlabs-gg/yagpdb/v2/customcommands/models"
+	"github.com/botlabs-gg/yagpdb/v2/lib/discordgo"
+	"github.com/botlabs-gg/yagpdb/v2/lib/dstate"
+)
+
+// describe writes a value with the type of every part, map keys sorted, times in UTC.
+func describe(v interface{}) string {
+	switch t := v.(type) {
+	case nil:
+		return "nil"
+	case time.Time:
+		return "time.Time(" + t.UTC().Format(time.RFC3339Nano) + ")"
+	case *time.Time:
+		return "*time.Time(" + t.UTC().Format(time.RFC3339Nano) + ")"
+	}
+	rv := reflect.ValueOf(v)
+	switch rv.Kind() {
+	case reflect.Ptr:
+		if rv.IsNil() {
+			return fmt.Sprintf("%T(nil)", v)
+		}
+		return "*" + describe(rv.Elem().Interface())
+	case reflect.Map:
+		var parts []string
+		for it := rv.MapRange(); it.Next(); {
+			parts = append(parts, describe(it.Key().Interface())+": "+describe(it.Value().Interface()))
+		}
+		sort.Strings(parts)
+		return fmt.Sprintf("%T{%s}", v, strings.Join(parts, ", "))
+	case reflect.Slice:
+		if b, ok := v.([]byte); ok {
+			return fmt.Sprintf("[]byte(%x)", b)
+		}
+		var parts []string
+		for i := 0; i < rv.Len(); i++ {
+			parts = append(parts, describe(rv.Index(i).Interface()))
+		}
+		return fmt.Sprintf("%T[%s]", v, strings.Join(parts, ", "))
+	}
+	return fmt.Sprintf("%T(%#v)", v, v)
+}
+
+func TestGoldenProbe(t *testing.T) {
+	at := time.Date(2026, 1, 2, 3, 4, 5, 6000, time.UTC)
+	u := discordgo.User{ID: 5, Username: "Mock", Discriminator: "0"}
+	ms := &dstate.MemberState{User: u, GuildID: 1, Member: &dstate.MemberFields{JoinedAt: "2026-01-02T03:04:05Z", Roles: []int64{8}, Nick: "N"}}
+	embed := &discordgo.MessageEmbed{Title: "T", Color: 3, Fields: []*discordgo.MessageEmbedField{{Name: "n", Value: "v", Inline: true}}}
+	msg := &discordgo.Message{ID: 7, ChannelID: 2, GuildID: 1, Content: "hi", Timestamp: "2026-01-02T03:04:05.000000+00:00", Author: &u,
+		Embeds: []*discordgo.MessageEmbed{embed}, Member: ms.DgoMember()}
+	entry := &LightDBEntry{ID: 3, GuildID: 1, UserID: 5, CreatedAt: at, UpdatedAt: at, Key: "k", Value: &templates.SDict{"a": int64(1)}, ValueSize: 15, User: discordgo.User{ID: 5}}
+	var nilMember *discordgo.Member
+	cases := []struct {
+		name string
+		v    interface{}
+	}{
+		{"nil", nil}, {"nil_member", nilMember}, {"bool", true}, {"string", "x"}, {"string_number", "5"}, {"bytes", []byte("ab")},
+		{"int", 5}, {"int64", int64(5)}, {"int8", int8(5)}, {"uint8", uint8(5)}, {"uint64", uint64(5)}, {"float32", float32(1.5)}, {"float64", 32.5},
+		{"duration", time.Minute}, {"month", time.March}, {"channel_type", discordgo.ChannelTypeGuildForum}, {"timestamp", discordgo.Timestamp("2026-01-02T03:04:05Z")},
+		{"time", at}, {"time_pointer", &at},
+		{"sdict", templates.SDict{"a": 1}}, {"sdict_pointer", &templates.SDict{"a": 1}},
+		{"sdict_nested", templates.SDict{"a": templates.SDict{"b": templates.Slice{1, templates.Dict{2: "x"}}}}},
+		{"dict_int_key", templates.Dict{1: "x"}}, {"dict_string_key", templates.Dict{"a": 1}}, {"cslice", templates.Slice{1, "a", nil, at}},
+		{"plain_map", map[string]interface{}{"a": 1}}, {"plain_map_mixed", map[interface{}]interface{}{1: map[string]interface{}{"b": 2}}},
+		{"map_string_string", map[string]string{"a": "b"}},
+		{"sdict_plain_map", templates.SDict{"a": map[string]interface{}{"b": 1}}},
+		{"sdict_plain_int_map", templates.SDict{"a": map[interface{}]interface{}{1: 2}}},
+		{"cslice_plain_map", templates.Slice{map[string]interface{}{"b": 1}}},
+		{"map_slice_key", map[interface{}]interface{}{&[]int{1}: 1}},
+		{"dict_dict_key", templates.Dict{&templates.Slice{1}: 1}},
+		{"int64_slice", []int64{1, 2}}, {"string_slice", []string{"a"}}, {"array", [2]int{1, 2}},
+		{"user", &u}, {"member", ms.DgoMember()}, {"member_state", ms}, {"message", msg}, {"embed", embed}, {"entry", entry},
+		{"sdict_member", templates.SDict{"m": ms.DgoMember()}},
+		{"func", func() {}},
+		{"spaces_over", strings.Repeat("x", 99990) + strings.Repeat(" ", 20)},
+		{"spaces_over_in_sdict", templates.SDict{"a": strings.Repeat("x", 99980) + strings.Repeat(" ", 30)}},
+		{"exact", strings.Repeat("x", 99995)}, {"over", strings.Repeat("x", 99996)},
+	}
+	type row struct {
+		Name, Msgpack, EncodeErr, Decoded, DecodeErr, JSON string
+		Size                                               int
+	}
+	var out []row
+	for _, c := range cases {
+		r := row{Name: c.name}
+		var raw []byte
+		func() {
+			defer func() {
+				if p := recover(); p != nil {
+					r.EncodeErr = fmt.Sprint("PANIC ", p)
+				}
+			}()
+			var err error
+			raw, err = serializeValue(c.v)
+			if err != nil {
+				r.EncodeErr = err.Error()
+			}
+		}()
+		r.Size = len(raw)
+		if len(raw) < 5000 {
+			r.Msgpack = hex.EncodeToString(raw)
+		}
+		if r.EncodeErr == "" {
+			e, err := ToLightDBEntry(&models.TemplatesUserDatabase{UserID: 5, Key: "k", ValueRaw: raw, ValueNum: templates.ToFloat64(c.v)})
+			if err != nil {
+				r.DecodeErr = err.Error()
+			} else {
+				d := describe(e.Value)
+				if len(d) > 5000 {
+					d = fmt.Sprintf("%T of %d", e.Value, len(d))
+				}
+				r.Decoded = d
+				j, jerr := json.Marshal(e.Value)
+				if len(j) < 5000 {
+					r.JSON = string(j)
+				}
+				if jerr != nil {
+					r.JSON = "ERR " + jerr.Error()
+				}
+			}
+		}
+		out = append(out, r)
+		fmt.Printf("%s size=%d enc=%q dec=%q %.1500s\n", r.Name, r.Size, r.EncodeErr, r.DecodeErr, r.Decoded)
+	}
+	f, _ := json.MarshalIndent(out, "", "  ")
+	if err := os.WriteFile(os.Getenv("PROBE_OUT"), append(f, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}

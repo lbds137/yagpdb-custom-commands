@@ -176,3 +176,26 @@ func TestNaNSortsHighest(t *testing.T) {
 		}
 	}
 }
+
+// A row a caller got stays as it was read: every write stores a new one.
+func TestWritesLeaveAReadRowAlone(t *testing.T) {
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	writes := map[string]func(*MockDB){
+		"SetCreatedAt": func(db *MockDB) { db.SetCreatedAt(1, "k", at) },
+		"Set":          func(db *MockDB) { db.Set(1, "k", 9) },
+		"Incr":         func(db *MockDB) { db.Incr(1, "k", 1) },
+	}
+	for name, write := range writes {
+		db := NewMockDB(1)
+		db.Set(1, "k", 5)
+		row := db.Get(1, "k")
+		created, num := row.CreatedAt, row.ValueNum
+		write(db)
+		if !row.CreatedAt.Equal(created) || row.ValueNum != num {
+			t.Errorf("%s changed a row already read: %+v", name, row)
+		}
+		if db.Get(1, "k") == row {
+			t.Errorf("%s kept the old row", name)
+		}
+	}
+}
