@@ -1,10 +1,10 @@
 ---
 id: TASK-33
 title: 'Emulator: Discord-object values serialize as emulator types'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-11-19T21:57:00Z'
-updated_date: '2026-12-23T05:35:00Z'
+updated_date: '2026-12-23T06:12:00Z'
 labels:
   - emulator
 dependencies: []
