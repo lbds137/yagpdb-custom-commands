@@ -1,9 +1,10 @@
 ---
 id: TASK-32
 title: 'Emulator: human-speech ping gate in bot-created threads'
-status: Deferred
+status: Done
 assignee: []
 created_date: '2026-11-19T21:57:00Z'
+updated_date: '2026-12-23T06:50:00Z'
 labels:
   - emulator
 dependencies: []
