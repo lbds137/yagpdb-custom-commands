@@ -46,6 +46,41 @@ tests:
 	}
 }
 
+// A server whose only declared channel is a thread still knows the test's own channel: the
+// permission functions look it up, and it's undeclared, so the run declares it
+func TestThreadOnlyServerKeepsItsChannel(t *testing.T) {
+	dir := t.TempDir()
+	suite := `
+name: "thread only"
+tests:
+  - name: "the test's channel is known beside a thread"
+    template_source: "{{ hasPermissions 1024 }} {{ (getChannel nil).ID }}"
+    context:
+      user: { id: 2 }
+      channel: { id: 10 }
+      guild:
+        id: 1
+        owner_id: 9
+        roles: [{ id: 1, name: "@everyone", permissions: 1024 }]
+        channels:
+          - { id: 30, name: "a-thread", type: 11, parent_id: 31 }
+    expected:
+      output_equals: "true 10"
+`
+	path := filepath.Join(dir, "thread_only_tests.yaml")
+	if err := os.WriteFile(path, []byte(suite), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tests, err := LoadTestFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := NewRunner(RunnerConfig{BaseDir: dir}).RunTest(tests[0])
+	if res.Error != nil || !res.Passed {
+		t.Errorf("got error=%v failures=%q output=%q", res.Error, res.Failures, res.Output)
+	}
+}
+
 // guild.icon reaches .Guild.Icon (default: none)
 func TestGuildIconPlumbsThrough(t *testing.T) {
 	dir := t.TempDir()

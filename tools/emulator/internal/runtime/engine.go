@@ -30,6 +30,7 @@ type Engine struct {
 	lastMessageID int64          // ID of the message sendMessage last sent, for sendMessageRetID
 	mockRoles     map[int64]bool // role IDs already warned about, see guildRole
 	mockChannels  map[int64]bool // channel IDs already warned about, see channelArg
+	noRolesWarned bool           // the no-roles warning was recorded, see warnNoRolesDeclared
 }
 
 // NewEngine creates a new template engine with the given context.
@@ -120,9 +121,15 @@ func (e *Engine) BuildFuncMap() template.FuncMap {
 		"setRoles": e.setRoles,
 
 		// Member/user functions
-		"getMember":              e.getMember,
-		"userArg":                e.userArg,
-		"getTargetPermissionsIn": e.getTargetPermissionsIn,
+		"getMember":               e.getMember,
+		"userArg":                 e.userArg,
+		"getTargetPermissionsIn":  e.getTargetPermissionsIn,
+		"hasPermissions":          e.hasPermissions,
+		"hasAnyPermissions":       e.hasAnyPermissions,
+		"targetHasPermissions":    e.targetHasPermissions,
+		"targetHasAnyPermissions": e.targetHasAnyPermissions,
+		"memberAbove":             e.memberAbove,
+		"memberAboveRole":         e.memberAboveRole,
 
 		// Channel functions
 		"getChannel":         e.getChannel,

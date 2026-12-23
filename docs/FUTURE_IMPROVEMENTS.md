@@ -846,15 +846,10 @@ gets a failing test first.
   ToInt64 optional base (general.go:1219/1240), .BotUser without a member (context.go:365),
   execCC/scheduleUniqueCC also refuse Role-trigger CCs with the new error text
   (tmplextensions.go:202-210, 309-317), runtime/yagpdb_funcs.go regenerated from c579722
-  (run scripts/gen-yagpdb-funcs.sh from the main checkout: worktrees have no vendor/); (3) new
-  functions hasAnyPermissions/targetHasAnyPermissions (need a permission model: only
-  getTargetPermissionsIn has one, 2026-10-04: runtime/permissions.go copies dstate's
-  CalculatePermissions and GetMemberPermissions, with guild.roles' `permissions` and
-  guild.channels' `permission_overwrites` as fixtures) and memberAbove/memberAboveRole
-  (context_funcs.go 771-847, 1051-1087) — DEFERRED 2026-09-27, promote when a command
-  calls any of hasPermissions/targetHasPermissions/hasAnyPermissions/
-  targetHasAnyPermissions/memberAbove/memberAboveRole (the emulator never implemented
-  hasPermissions either; they can reuse memberPermissions). Not modelled, record only: pin/pin-count limits, editChannel* 10-min
+  (run scripts/gen-yagpdb-funcs.sh from the main checkout: worktrees have no vendor/);
+  (3) hasPermissions, targetHasPermissions, their Any forms, memberAbove and
+  memberAboveRole (context_funcs.go 773-847, 1053-1086; shipped: runtime/permissions.go).
+  Not modelled, record only: pin/pin-count limits, editChannel* 10-min
   cooldown, createThread/createForumPost raw errors, exec cooldown text, group
   RedirectErrorsChannel, nil ChannelOrThreadParent when the parent isn't in state.
 - Shipped (2026-10-22): `scripts/lint-all.sh` runs `yagpdb_lint.py --dir "$PROJECT_ROOT/commands"`.
