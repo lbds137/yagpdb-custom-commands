@@ -97,6 +97,9 @@ type ContextDef struct {
 	MemberRoles map[int64][]int64 `yaml:"member_roles"`
 	// MemberNicks gives members' nicknames, the triggering user's included
 	MemberNicks map[int64]string `yaml:"member_nicks"`
+	// Avatars gives users' avatar hashes, the triggering user's included ("a_" for an animated
+	// one); a user not listed has the default avatar
+	Avatars map[int64]string `yaml:"avatars"`
 	// MemberJoinedAgo gives how long before the run members joined, like "12h" (default 30 days)
 	MemberJoinedAgo map[int64]Duration `yaml:"member_joined_ago"`
 	// ExecResponses declares what exec/execAdmin return for a given command line (the line
@@ -582,6 +585,9 @@ type Assertions struct {
 	// Pins are exactly the pinMessage and unpinMessage calls Discord accepted, in order
 	// (`[]` for none)
 	Pins *[]PinCheck `yaml:"pins"`
+	// Files are exactly the files the run uploaded (complexMessage "file"), in order, an execCC
+	// child's included (`[]` for none)
+	Files *[]FileCheck `yaml:"files"`
 	// Execs are exactly the bot commands the run executed with exec and execAdmin, in
 	// order (`[]` for none)
 	Execs *[]ExecCheck `yaml:"execs"`
@@ -642,6 +648,15 @@ type PinCheck struct {
 	Action    string `yaml:"action"` // "pin" or "unpin"
 	ChannelID int64  `yaml:"channel_id"`
 	MessageID int64  `yaml:"message_id"`
+}
+
+// FileCheck matches an uploaded file; unset fields match anything. ContentEquals is exact
+// ("" asserts an empty file), ContentContains is a substring.
+type FileCheck struct {
+	ChannelID       int64   `yaml:"channel_id"`
+	Filename        string  `yaml:"filename"`
+	ContentEquals   *string `yaml:"content_equals"`
+	ContentContains string  `yaml:"content_contains"`
 }
 
 // DeletionCheck matches a deletion; unset fields match anything.
@@ -1012,6 +1027,9 @@ func (tc *TestCase) mergeDefaults(defaults ContextDef, sharedDB []DBEntry, share
 	}
 	if tc.Context.MemberNicks == nil {
 		tc.Context.MemberNicks = defaults.MemberNicks
+	}
+	if tc.Context.Avatars == nil {
+		tc.Context.Avatars = defaults.Avatars
 	}
 	if tc.Context.MemberJoinedAgo == nil {
 		tc.Context.MemberJoinedAgo = defaults.MemberJoinedAgo

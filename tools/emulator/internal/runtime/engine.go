@@ -637,10 +637,8 @@ func (e *Engine) userArg(arg interface{}) interface{} {
 	if id == 0 || !e.ctx.isMember(id) {
 		return nil
 	}
-	if id == e.ctx.UserID {
-		return &types.DiscordUser{ID: id, Username: e.ctx.Username, Discriminator: e.ctx.Discriminator}
-	}
-	return &types.DiscordUser{ID: id, Username: "MockUser", Discriminator: "0"}
+	user := e.ctx.User(id)
+	return &user
 }
 
 // getTargetPermissionsIn is YAGPDB's tmplGetTargetPermissionsIn (vendor
@@ -1091,6 +1089,7 @@ func (ctx *ExecutionContext) childContext(commandID, channelID int64, data inter
 		Members:         ctx.Members,
 		MemberRoles:     ctx.MemberRoles,
 		MemberNicks:     ctx.MemberNicks,
+		Avatars:         ctx.Avatars,
 		MemberJoinedAgo: ctx.MemberJoinedAgo,
 		ExecResponses:   ctx.ExecResponses,
 		ExecErrors:      ctx.ExecErrors,

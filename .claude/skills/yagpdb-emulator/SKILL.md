@@ -64,6 +64,8 @@ Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
     members: [1, 2]                   # if set, anyone else has left (getMember/userArg nil)
     member_roles: { 2: [111] }        # other members' roles (takeRoleID only takes a role they have)
     member_nicks: { 1: "Nick" }       # nicknames (.Member and getMember), the triggering user's too
+    avatars: { 1: "a_0123" }          # avatar hashes for AvatarURL (a_ = animated, a .gif), the
+                                      # triggering user's too; a user not listed has the default one
     member_joined_ago: { 2: 12h }     # join time before the run (default 30 days; JoinedAt.Parse)
     messages: [{ id: 7, channel_id: 9, author_id: 2, content: "hi" }]  # getMessage finds these, sent messages and the trigger (not a reaction/interval run's)
                                       # (give channel_id: without it the message is in channel 0)
@@ -157,6 +159,10 @@ Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
     # context.pins_full, 30003 Maximum number of pins reached; refusals follow the
     # usual rule (a warning, or an error inside {{try}}/-strict). pinMessage and
     # unpinMessage share YAGPDB's message_pins counter (2 per run)
+    files: [{ channel_id: 9, filename: "log.txt", content_contains: "id,name" }]
+    # exactly the files the run uploaded (complexMessage "file"), in order, an execCC child's
+    # included ([] for none); unset fields match anything. content_equals is the whole content
+    # ("" = an empty file; a |- block has no trailing newline). YAGPDB forces .txt filenames
     execs: [{ line: 'kick 5 "spam"', admin: true }]
     # exactly the exec/execAdmin calls, in order ([] for none), with the command line as
     # YAGPDB builds it (strings quoted, switches and numbers not); recorded, not run: the

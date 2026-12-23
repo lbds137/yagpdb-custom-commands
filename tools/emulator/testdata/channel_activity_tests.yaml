@@ -284,7 +284,7 @@ tests:
         - { kind: update, embed_contains: '**Stale**, oldest first — page 1 of 1\n<#11> — <t:2000:R>' }
 
   - name: "channel_activity_pager: CSV download is an ephemeral file reply (quoted name, never-seen row)"
-    # the file's content is pinned by the snapshot (files:); YAML has no file assertion
+    # the file's content is asserted by files: below, and pinned again by the snapshot
     template: "../../../commands/channels/channel_activity_pager.gohtml"
     snapshot: true
     context:
@@ -309,6 +309,16 @@ tests:
         - { channel_id: 99, ephemeral: true, content_equals: "4 channels: 1 active · 0 quiet · 1 stale · 2 never seen" }
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "4 channels" }
+      files:
+        - channel_id: 99
+          filename: channel_activity.txt
+          content_equals: |-
+            channel_id,name,category,last_message_utc,days_quiet,bucket
+            11,"say ""hi"", ok",Info,2025-12-29T00:00:00Z,3,active
+            12,plain,Info,2025-12-02T00:00:00Z,30,stale
+            13,"line
+            break",Info,,,never
+            14,forum,,,,never
 
   - name: "channel_activity_pager: page 1 of 2 (17 stale channels): prev disabled, next enabled"
     template: "../../../commands/channels/channel_activity_pager.gohtml"

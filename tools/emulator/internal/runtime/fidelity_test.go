@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -356,6 +357,25 @@ func TestExecCCChildSeesMemberData(t *testing.T) {
 	}
 	if len(ctx.SentMessages) != 1 || ctx.SentMessages[0].Content != "Five|3" {
 		t.Errorf("sent %+v", ctx.SentMessages)
+	}
+}
+
+// Avatars are the hashes a test gives: every mock user built from one carries it, an animated
+// one ("a_") is a .gif, and a user without one has YAGPDB's default avatar
+func TestUserAvatars(t *testing.T) {
+	ctx := newCtx(false, true)
+	ctx.Username = "Me"
+	ctx.Avatars = map[int64]string{ctx.UserID: "abc", 5: "a_def"}
+	out, err := run(t, ctx, `{{.User.AvatarURL "64"}}|{{(getMember 5).User.AvatarURL ""}}|`+
+		`{{(userArg 5).AvatarURL ""}}|{{.Message.Author.AvatarURL ""}}|{{(userArg 6).AvatarURL ""}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	own := fmt.Sprintf("https://cdn.discordapp.com/avatars/%d/abc.png", ctx.UserID)
+	animated := "https://cdn.discordapp.com/avatars/5/a_def.gif"
+	defaultAvatar := "https://cdn.discordapp.com/embed/avatars/0.png"
+	if want := strings.Join([]string{own + "?size=64", animated, animated, own, defaultAvatar}, "|"); out != want {
+		t.Errorf("got %q, want %q", out, want)
 	}
 }
 

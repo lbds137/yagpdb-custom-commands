@@ -194,6 +194,7 @@ func (r *Runner) RunTest(tc *TestCase) *TestResult {
 	result.Failures = append(result.Failures, checkExecs(ctx.Execs, tc.Assertions.Execs)...)
 	result.Failures = append(result.Failures, checkReactions(ctx.Reactions, tc.Assertions.Reactions)...)
 	result.Failures = append(result.Failures, checkPins(ctx.Pins, tc.Assertions.Pins)...)
+	result.Failures = append(result.Failures, checkFiles(ctx.FileUploads, tc.Assertions.Files)...)
 	result.Failures = append(result.Failures, checkInteractionResponses(ctx.InteractionResponses, tc.Assertions.InteractionResponses)...)
 
 	// Check role changes
@@ -252,6 +253,8 @@ func (r *Runner) newContext(tc *TestCase, db *state.MockDB) *runtime.ExecutionCo
 	ctx.Username = tc.Context.User.Username
 	ctx.Discriminator = tc.Context.User.Discriminator
 	ctx.UserRoles = tc.Context.User.Roles
+	// before the messages below, whose authors' avatars come from it
+	ctx.Avatars = tc.Context.Avatars
 
 	if b := tc.Context.Guild.BotMentionEveryone; b != nil {
 		ctx.BotCannotMentionEveryone = !*b
@@ -268,7 +271,7 @@ func (r *Runner) newContext(tc *TestCase, db *state.MockDB) *runtime.ExecutionCo
 			ID:        m.ID,
 			ChannelID: m.ChannelID,
 			GuildID:   ctx.GuildID,
-			Author:    types.DiscordUser{ID: m.AuthorID, Username: "MockUser", Discriminator: "0"},
+			Author:    ctx.User(m.AuthorID),
 			Content:   m.Content,
 			// as Discord's: the time its snowflake ID holds, to the millisecond (Discord's
 			// epoch is 1420070400000 ms)
@@ -978,6 +981,51 @@ func checkPins(pins []runtime.PinChange, checks *[]PinCheck) []string {
 		}
 	}
 	return failures
+}
+
+// checkFiles compares the uploaded files with the expected list, one by one.
+func checkFiles(files []runtime.FileUpload, checks *[]FileCheck) []string {
+	if checks == nil {
+		return nil
+	}
+	if len(files) != len(*checks) {
+		parts := make([]string, len(files))
+		for i, f := range files {
+			parts[i] = fmt.Sprintf("%q in channel %d (%d bytes)", f.Filename, f.ChannelID, len(f.Content))
+		}
+		return []string{fmt.Sprintf("expected %d files, got %d: [%s]", len(*checks), len(files), strings.Join(parts, "; "))}
+	}
+	var failures []string
+	for i, c := range *checks {
+		f := files[i]
+		var diffs []string
+		if c.ChannelID != 0 && f.ChannelID != c.ChannelID {
+			diffs = append(diffs, fmt.Sprintf("channel %d, the file is in %d", c.ChannelID, f.ChannelID))
+		}
+		if c.Filename != "" && f.Filename != c.Filename {
+			diffs = append(diffs, fmt.Sprintf("filename %q, the file is %q", c.Filename, f.Filename))
+		}
+		if c.ContentEquals != nil && f.Content != *c.ContentEquals {
+			diffs = append(diffs, fmt.Sprintf("content %s, the file has %s", cutContent(*c.ContentEquals), cutContent(f.Content)))
+		}
+		if c.ContentContains != "" && !strings.Contains(f.Content, c.ContentContains) {
+			diffs = append(diffs, fmt.Sprintf("content containing %s, the file has %s", cutContent(c.ContentContains), cutContent(f.Content)))
+		}
+		if len(diffs) > 0 {
+			failures = append(failures, fmt.Sprintf("file %d doesn't match (%s; unset = any)", i, strings.Join(diffs, "; ")))
+		}
+	}
+	return failures
+}
+
+// cutContent quotes file content for a failure message, cut to its first 200 characters
+// (whole runes) with "..." when longer, so a big upload doesn't flood the report.
+func cutContent(s string) string {
+	runes := []rune(s)
+	if len(runes) > 200 {
+		return strconv.Quote(string(runes[:200]) + "...")
+	}
+	return strconv.Quote(s)
 }
 
 // checkInteractionResponses compares the interaction responses with the expected list,
