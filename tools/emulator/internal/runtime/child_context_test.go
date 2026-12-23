@@ -171,7 +171,7 @@ func TestChildContextCoversEveryField(t *testing.T) {
 		"AvailableRoles", "Channels", "ChannelOrder", "ChannelDetails", "ChannelOverwrites",
 		"ChannelsCannotSend", "Threads", "ThreadOrder", "CommandIDMap", "CommandStatus",
 		"ExecResponses", "ExecErrors", "MaxExecCCDepth", "TemplateBaseDir", "TemplateRoot",
-		"scheduled",
+		"scheduled", "channelEditCooldowns",
 	}
 	const trigger = "the trigger's data: a child only inherits .Message and .Interaction"
 	const response = "the run's own response: a child's output is its own"
@@ -219,6 +219,7 @@ func TestChildContextCoversEveryField(t *testing.T) {
 		"FileUploads":           merged,
 		"Execs":                 merged,
 		"InteractionResponses":  merged,
+		"ChannelEdits":          merged,
 		"Diagnostics":           merged + ", with the child's name on each warning",
 	}
 

@@ -623,8 +623,9 @@ gets a failing test first.
   TestGetChannelOrThreadResolvesAThread, TestSendMessageToThreadByID,
   TestThreadNameLookupOrder). getThread finds an archived thread too
   (`thread: { archived: true }`), which YAGPDB's state drops. No message count: YAGPDB's
-  CtxChannel has no such field. Not modelled: `ChannelArgNoDMNoThread`, which only
-  `editChannelTopic` uses.
+  CtxChannel has no such field. editChannelName and editChannelTopic record what was asked
+  for (`channel_edits`); how Discord rewrites a text channel's name (lower case, dashes)
+  isn't modelled.
 - Reactions: an emoji is refused only when it isn't a string ("<int Value>"); an unknown
   or misspelled emoji, which Discord refuses (10014), is recorded. Reacting to a message
   the emulator doesn't know is Discord's 10008 refusal, though the message may exist in
@@ -839,9 +840,8 @@ gets a failing test first.
   (run scripts/gen-yagpdb-funcs.sh from the main checkout: worktrees have no vendor/);
   (3) hasPermissions, targetHasPermissions, their Any forms, memberAbove and
   memberAboveRole (context_funcs.go 773-847, 1053-1086; shipped: runtime/permissions.go).
-  Not modelled, record only: pin/pin-count limits, editChannel* 10-min
-  cooldown, createThread/createForumPost raw errors, exec cooldown text, group
-  RedirectErrorsChannel, nil ChannelOrThreadParent when the parent isn't in state.
+  Not modelled, record only: createThread/createForumPost raw errors, exec cooldown text,
+  group RedirectErrorsChannel, nil ChannelOrThreadParent when the parent isn't in state.
 - Shipped (2026-10-22): `scripts/lint-all.sh` runs `yagpdb_lint.py --dir "$PROJECT_ROOT/commands"`.
 - Shipped (2026-10-22): `scripts/save-lint-report.py` passes `--dir .` for relative report paths.
 - Shipped (2026-11-22, TASK-36, Lila's yes 11-19): deleted `tools/linter/main.go`, dead

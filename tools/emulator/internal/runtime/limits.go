@@ -38,8 +38,9 @@ var (
 	limitSendDM       = callLimit{"send_dm", 1, 1}
 	limitSort         = callLimit{"sort", 1, 3}
 	limitTicket       = callLimit{"ticket", 1, 1}
-	limitCreateThread = callLimit{"create_thread", 1, 1} // createForumPost and createThread; not silent: ErrTooManyCalls
-	limitPins         = callLimit{"message_pins", 2, 2}  // pinMessage and unpinMessage share it; not silent: ErrTooManyCalls
+	limitCreateThread = callLimit{"create_thread", 1, 1}  // createForumPost and createThread; not silent: ErrTooManyCalls
+	limitPins         = callLimit{"message_pins", 2, 2}   // pinMessage and unpinMessage share it; not silent: ErrTooManyCalls
+	limitEditChannel  = callLimit{"edit_channel", 10, 10} // editChannelName and editChannelTopic share it; not silent: ErrTooManyCalls
 	limitExecChild    = callLimit{"exec_child", 3, 3}
 	limitExec         = callLimit{"exec", 5, 5} // commands/tmplexec.go: maxExec, shared by exec and execAdmin
 	limitReactTrig    = callLimit{"add_reaction_trigger", 20, 20}
@@ -96,6 +97,8 @@ var limitedFuncs = map[string]limitedFunc{
 	"createThread":            {limits: []callLimit{limitCreateThread}},
 	"pinMessage":              {limits: []callLimit{limitPins}},
 	"unpinMessage":            {limits: []callLimit{limitPins}},
+	"editChannelName":         {limits: []callLimit{limitEditChannel}},
+	"editChannelTopic":        {limits: []callLimit{limitEditChannel}},
 
 	// One API call, and one call per target user (tmplSetRoles)
 	"setRoles": {check: checkSetRoles},

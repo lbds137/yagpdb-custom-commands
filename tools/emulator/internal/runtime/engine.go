@@ -93,6 +93,8 @@ func (e *Engine) BuildFuncMap() template.FuncMap {
 		"deleteMessage":             e.deleteMessage,
 		"pinMessage":                e.pinMessage,
 		"unpinMessage":              e.unpinMessage,
+		"editChannelName":           e.editChannelName,
+		"editChannelTopic":          e.editChannelTopic,
 		"deleteTrigger":             e.deleteTrigger,
 		"deleteResponse":            e.deleteResponse,
 		"addReactions":              e.addReactions,
@@ -1138,6 +1140,10 @@ func (ctx *ExecutionContext) childContext(commandID, channelID int64, data inter
 	if ctx.forumPosts == nil {
 		ctx.forumPosts = map[int64]bool{}
 	}
+	// Created here, not on the first edit, so a child's edit puts the caller on cooldown too
+	if ctx.channelEditCooldowns == nil {
+		ctx.channelEditCooldowns = map[string]bool{}
+	}
 	childCtx := &ExecutionContext{
 		GuildID:            ctx.GuildID,
 		GuildName:          ctx.GuildName,
@@ -1174,6 +1180,7 @@ func (ctx *ExecutionContext) childContext(commandID, channelID int64, data inter
 		ChannelDetails:           copiedMap(ctx.ChannelDetails),
 		Threads:                  copiedMap(ctx.Threads),
 		ThreadOrder:              slices.Clone(ctx.ThreadOrder),
+		channelEditCooldowns:     ctx.channelEditCooldowns,
 		BotCannotMentionEveryone: ctx.BotCannotMentionEveryone,
 		CommandIDMap:             ctx.CommandIDMap,
 		CommandStatus:            ctx.CommandStatus,
@@ -1277,6 +1284,7 @@ func (e *Engine) execCC(ccID int, channel, delay interface{}, data interface{}) 
 	e.ctx.Deletions = append(e.ctx.Deletions, childCtx.Deletions...)
 	e.ctx.Reactions = append(e.ctx.Reactions, childCtx.Reactions...)
 	e.ctx.Pins = append(e.ctx.Pins, childCtx.Pins...)
+	e.ctx.ChannelEdits = append(e.ctx.ChannelEdits, childCtx.ChannelEdits...)
 	e.ctx.Execs = append(e.ctx.Execs, childCtx.Execs...)
 	e.ctx.FileUploads = append(e.ctx.FileUploads, childCtx.FileUploads...)
 	if err != nil { // the caller carries on

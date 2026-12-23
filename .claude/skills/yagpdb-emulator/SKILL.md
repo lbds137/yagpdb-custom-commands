@@ -51,13 +51,21 @@ Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
     # (and the test's channel), by ID or name; else any ID, with a [channel] warning.
     # A channel also takes type (0 text, 2 voice, 4 category, 5 announcement, 15 forum),
     # parent_id, position, topic, nsfw, bot_cannot_send (a send there fails as Discord's
-    # 403 Missing Permissions would, nothing recorded); .Guild.Channels is sorted by position
+    # 403 Missing Permissions would, nothing recorded); .Guild.Channels is sorted by position;
+    # owner_id, bitrate, a forum's available_tags: [{ id, name, emoji_id, emoji_name }] and a
+    # post's applied_tags: [<tag id>]
+    # A thread is an entry of type 10 (news), 11 (public) or 12 (private) with a parent_id; it
+    # is in .Guild.Threads, not .Guild.Channels, and getThread returns it. Its state:
+    # thread: { archived, auto_archive_minutes (60|1440|4320|10080, the default),
+    # archive_timestamp, locked, invitable } -> .ThreadMetadata. Only getThread finds an
+    # archived thread (YAGPDB's state drops it)
     # guild.owner_id: .Guild.OwnerID (default: the triggering user, who then has every
     # permission: set another owner to test getTargetPermissionsIn); guild.prefix (default "-")
     # guild.icon: .Guild.Icon, the icon hash as Discord's guild "icon" field (default "": no icon)
     # guild.roles[].permissions: the role's bit mask (the guild's ID is @everyone's role);
     # a channel's permission_overwrites: [{ id, type: role|member, allow, deny }] (a thread
-    # uses its parent's); both feed getTargetPermissionsIn, as YAGPDB computes it
+    # uses its parent's); both feed getTargetPermissionsIn, (target)hasPermissions and
+    # (target)hasAnyPermissions, as YAGPDB computes them
     pins_full: [9, 1200000000000000000]   # channels (a created thread by its deterministic
                                       # ID, 1200000000000000000 up) whose pin list is full:
                                       # a pinMessage there fails as Discord's 30003
@@ -128,6 +136,8 @@ Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
     db_checks: [{ user_id: 0, key: "K", value_equals: 1 }]   # or value_contains, not_exists
     sent_messages: [{ channel_id: 9, embed_title: "Title" }]  # or embed_contains: "`441`";
                                       # both match any of the message's embeds, not just the first
+                                      # channel_id unset or 0 = any channel; dm: true = a DM's
+                                      # message (sendDM), with channel_id ignored
                                       # nth: 2 = the second message there (default: the first)
                                       # sent_after_seconds: 10 = exactly this many whole seconds
                                       # of sleep had elapsed in the run when it was sent
@@ -159,9 +169,15 @@ Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
     # context.pins_full, 30003 Maximum number of pins reached; refusals follow the
     # usual rule (a warning, or an error inside {{try}}/-strict). pinMessage and
     # unpinMessage share YAGPDB's message_pins counter (2 per run)
+    channel_edits: [{ channel_id: 9, field: name, value: "new-name" }]
+    # exactly the editChannelName/editChannelTopic calls Discord accepted, in order ([] for
+    # none); field = name|topic, unset keys match anything. A second edit of the same field of
+    # the same channel is "function is on cooldown" (10 minutes in YAGPDB, so always within a
+    # run, execCC children included). An empty value changes nothing (a [response] warning)
     files: [{ channel_id: 9, filename: "log.txt", content_contains: "id,name" }]
     # exactly the files the run uploaded (complexMessage "file"), in order, an execCC child's
-    # included ([] for none); unset fields match anything. content_equals is the whole content
+    # included ([] for none); unset fields match anything (channel_id: 0 is unset, so any
+    # channel; dm: true = a DM's file). content_equals is the whole content
     # ("" = an empty file; a |- block has no trailing newline). YAGPDB forces .txt filenames
     execs: [{ line: 'kick 5 "spam"', admin: true }]
     # exactly the exec/execAdmin calls, in order ([] for none), with the command line as

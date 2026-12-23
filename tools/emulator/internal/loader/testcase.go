@@ -606,6 +606,9 @@ type Assertions struct {
 	// Pins are exactly the pinMessage and unpinMessage calls Discord accepted, in order
 	// (`[]` for none)
 	Pins *[]PinCheck `yaml:"pins"`
+	// ChannelEdits are exactly the name and topic changes Discord accepted, in order (`[]`
+	// for none)
+	ChannelEdits *[]ChannelEditCheck `yaml:"channel_edits"`
 	// Files are exactly the files the run uploaded (complexMessage "file"), in order, an execCC
 	// child's included (`[]` for none)
 	Files *[]FileCheck `yaml:"files"`
@@ -669,6 +672,14 @@ type PinCheck struct {
 	Action    string `yaml:"action"` // "pin" or "unpin"
 	ChannelID int64  `yaml:"channel_id"`
 	MessageID int64  `yaml:"message_id"`
+}
+
+// ChannelEditCheck matches a name or topic change; unset fields match anything. Field is
+// "name" or "topic".
+type ChannelEditCheck struct {
+	ChannelID int64   `yaml:"channel_id"`
+	Field     string  `yaml:"field"`
+	Value     *string `yaml:"value"`
 }
 
 // FileCheck matches an uploaded file; unset fields match anything. ContentEquals is exact

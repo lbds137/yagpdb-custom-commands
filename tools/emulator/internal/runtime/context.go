@@ -201,6 +201,12 @@ type ExecutionContext struct {
 	// PinsFull are the channels (by ID, created threads included) whose pin list is full
 	// (a test's pins_full): a pin there fails as Discord's 30003
 	PinsFull map[int64]bool
+	// ChannelEdits are the name and topic changes Discord accepted, in order (see channel_edit.go)
+	ChannelEdits []ChannelEdit
+	// channelEditCooldowns are the edit_channel_name and edit_channel_topic keys of the
+	// channels on their cooldown (see channel_edit.go). It is shared with an execCC child, as
+	// YAGPDB's cooldown tracker is for the whole process.
+	channelEditCooldowns map[string]bool
 	// forumPosts are the threads createForumPost created, whose first message has the
 	// thread's own ID
 	forumPosts map[int64]bool

@@ -194,6 +194,7 @@ func (r *Runner) RunTest(tc *TestCase) *TestResult {
 	result.Failures = append(result.Failures, checkExecs(ctx.Execs, tc.Assertions.Execs)...)
 	result.Failures = append(result.Failures, checkReactions(ctx.Reactions, tc.Assertions.Reactions)...)
 	result.Failures = append(result.Failures, checkPins(ctx.Pins, tc.Assertions.Pins)...)
+	result.Failures = append(result.Failures, checkChannelEdits(ctx.ChannelEdits, tc.Assertions.ChannelEdits)...)
 	result.Failures = append(result.Failures, checkFiles(ctx.FileUploads, tc.Assertions.Files)...)
 	result.Failures = append(result.Failures, checkInteractionResponses(ctx.InteractionResponses, tc.Assertions.InteractionResponses)...)
 
@@ -1022,6 +1023,43 @@ func checkPins(pins []runtime.PinChange, checks *[]PinCheck) []string {
 			(c.MessageID != 0 && p.MessageID != c.MessageID) {
 			want := fmt.Sprintf("action %q, channel %d, message %d", c.Action, c.ChannelID, c.MessageID)
 			failures = append(failures, fmt.Sprintf("pin change %d doesn't match (%s; unset = any): %s", i, want, p))
+		}
+	}
+	return failures
+}
+
+// checkChannelEdits compares the name and topic changes with the expected list, one by one.
+func checkChannelEdits(edits []runtime.ChannelEdit, checks *[]ChannelEditCheck) []string {
+	if checks == nil {
+		return nil
+	}
+	var failures []string
+	for i, c := range *checks {
+		switch c.Field {
+		case "", "name", "topic":
+		default:
+			failures = append(failures, fmt.Sprintf("channel edit check %d: field is %q; it takes name or topic", i, c.Field))
+		}
+	}
+	if len(failures) > 0 {
+		return failures
+	}
+	if len(edits) != len(*checks) {
+		parts := make([]string, len(edits))
+		for i, e := range edits {
+			parts[i] = e.String()
+		}
+		return []string{fmt.Sprintf("expected %d channel edits, got %d: [%s]", len(*checks), len(edits), strings.Join(parts, "; "))}
+	}
+	for i, c := range *checks {
+		e := edits[i]
+		if (c.Field != "" && e.Field != c.Field) || (c.ChannelID != 0 && e.ChannelID != c.ChannelID) ||
+			(c.Value != nil && e.Value != *c.Value) {
+			want := fmt.Sprintf("field %q, channel %d", c.Field, c.ChannelID)
+			if c.Value != nil {
+				want += fmt.Sprintf(", value %q", *c.Value)
+			}
+			failures = append(failures, fmt.Sprintf("channel edit %d doesn't match (%s; unset = any): %s", i, want, e))
 		}
 	}
 	return failures
