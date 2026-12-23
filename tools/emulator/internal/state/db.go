@@ -18,7 +18,8 @@ import (
 // a row of YAGPDB's templates_user_database table: the msgpack bytes dbSet stored (ValueRaw)
 // and the numeric column (ValueNum). dbSet writes both, dbIncr changes only ValueNum. Nothing
 // here decodes a value: the caller does, with customcommands.ToLightDBEntry, as YAGPDB's
-// dbGet does.
+// dbGet does. A stored row is never changed in place: a write stores a new row, so a row a
+// caller got stays as it was read.
 type MockDB struct {
 	mu      sync.RWMutex
 	entries map[string]*customcommands.TemplatesUserDatabase
@@ -88,8 +89,11 @@ func (m *MockDB) Set(userID int64, key string, value interface{}) (*customcomman
 func (m *MockDB) SetCreatedAt(userID int64, key string, createdAt time.Time) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if e, ok := m.entries[makeKey(userID, key)]; ok {
-		e.CreatedAt = createdAt
+	compositeKey := makeKey(userID, key)
+	if e, ok := m.entries[compositeKey]; ok {
+		updated := *e
+		updated.CreatedAt = createdAt
+		m.entries[compositeKey] = &updated
 	}
 }
 

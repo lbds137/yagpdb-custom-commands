@@ -23,6 +23,7 @@ func TestHints(t *testing.T) {
 		{`{{sendComponentMessage nil "x"}}`, "the emulator doesn't implement yet", ""},
 		{`{{totallyMadeUpThing}}`, "YAGPDB has no function totallyMadeUpThing", ""},
 		{`{{dbSet 0 "k" "v"}}{{(dbGet 0 "k").Foo}}`, "with .Value", ""},
+		{`{{dbSet 0 "k" "v"}}{{(dbGetPattern 0 "%" 10 0).Key}}`, "Go through it with range", ""},
 		{`{{$a := parseArgs 1 "usage" (carg "string" "x")}}`, "-args", "-t"},
 		// the hint names only conversions the parameter accepts
 		{`{{$id := "5"}}{{execCC $id nil 0 nil}}`, "Convert it first, with toInt or toInt64.", ""},

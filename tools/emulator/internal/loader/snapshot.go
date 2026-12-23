@@ -163,7 +163,7 @@ func takeSnapshot(output string, ctx *runtime.ExecutionContext, db *state.MockDB
 func snapshotValue(row *customcommands.TemplatesUserDatabase) string {
 	entry, err := customcommands.ToLightDBEntry(row)
 	if err != nil {
-		return cantBeReadBack(err)
+		return CantBeReadBack(err)
 	}
 	return compactJSON(entry.Value)
 }
@@ -173,12 +173,13 @@ func snapshotValue(row *customcommands.TemplatesUserDatabase) string {
 func storedText(row *customcommands.TemplatesUserDatabase) string {
 	entry, err := customcommands.ToLightDBEntry(row)
 	if err != nil {
-		return cantBeReadBack(err)
+		return CantBeReadBack(err)
 	}
 	return readableJSON(entry.Value)
 }
 
-func cantBeReadBack(err error) string {
+// CantBeReadBack is the text shown in place of a stored value that does not decode.
+func CantBeReadBack(err error) string {
 	return fmt.Sprintf("<can't be read back: %v>", err)
 }
 

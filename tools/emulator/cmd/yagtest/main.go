@@ -324,8 +324,7 @@ func runCommand(args []string) {
 			for _, row := range entries {
 				var valueText string
 				if entry, err := customcommands.ToLightDBEntry(row); err != nil {
-					// the same text the snapshot records for a row that doesn't decode
-					valueText = fmt.Sprintf("<can't be read back: %v>", err)
+					valueText = loader.CantBeReadBack(err)
 				} else {
 					valueJSON, _ := json.MarshalIndent(entry.Value, "", "  ")
 					valueText = string(valueJSON)

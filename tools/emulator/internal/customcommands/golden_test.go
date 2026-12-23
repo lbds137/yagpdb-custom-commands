@@ -17,9 +17,10 @@ import (
 )
 
 // TestGolden checks serializeValue and ToLightDBEntry against testdata/golden.json, which
-// YAGPDB's own code wrote for the same 48 values. The cases are the probe's table
-// (.claude/dispatch/emulator-db-probe.go.txt), with this module's types in place of
-// YAGPDB's. The JSON column is not checked: its times are in the recording machine's zone.
+// YAGPDB's own code wrote for the same 48 values. The cases are the table of the probe that
+// wrote it (testdata/golden_probe.go.txt, which says how to run it), with this module's types
+// in place of YAGPDB's. The JSON column is not checked: its times are in the recording
+// machine's zone.
 func TestGolden(t *testing.T) {
 	data, err := os.ReadFile("testdata/golden.json")
 	if err != nil {
