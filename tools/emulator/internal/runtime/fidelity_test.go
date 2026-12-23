@@ -392,6 +392,8 @@ func TestDiscordFreeStandardFunctions(t *testing.T) {
 		{`{{humanizeDurationMinutes 0}}`, "less than 1 minute"},
 		{`{{humanizeTimeSinceDays (currentTime.AddDate 0 0 -2)}}`, "2 days"},
 		{`{{sanitizeText "Ĥéĺĺó"}}`, "Hello"},
+		// YAGPDB unescapes the path way: a + stays a plus, only %20 is a space
+		{`{{sanitizeText "a+b%20c"}}`, "a+b c"},
 		{`{{roleAbove (getRole 1) (getRole 2)}} {{roleAbove (getRole 2) (getRole 3)}} {{roleAbove (getRole 3) (getRole 2)}} {{roleAbove (getRole 2) (getRole 2)}}`, "true true false false"},
 		{`{{gt (len adjective) 0}} {{gt (len noun) 0}} {{gt (len verb) 0}}`, "true true true"},
 	}

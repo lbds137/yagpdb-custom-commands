@@ -40,6 +40,14 @@ tests:
       output_contains: "Sent"
       warning_contains: "YAGPDB skips this call silently"
 
+  - name: "Strict: a DM with an embed is sent with the server-info button"
+    strict: true
+    template_source: |
+      {{ sendMessage nil "x" }}{{ sendDM (cembed "title" "T") }}
+    assertions:
+      sent_messages:
+        - { dm: true, embed_title: "T", components_contains: "Show Server Info" }
+
   - name: "Snapshot: welcome embed"
     snapshot: true
     template_source: |

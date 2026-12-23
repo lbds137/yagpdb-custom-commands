@@ -568,9 +568,8 @@ gets a failing test first.
   A message read back holds discordgo-shaped embeds already (types.MessageEmbed). No
   command reads `(cembed ...).Field` directly (git grep; a cembed kept in a variable and
   read later wasn't traced); promote when a command reads one.
-- `sendDM` turns any argument into text, where YAGPDB's takes an embed, a list of embeds
-  or a complexMessage (context_funcs.go tmplSendDM). No command calls sendDM (git grep,
-  2026-09-25); promote when one does.
+- `sendDM` doesn't model a complexMessage's sticker or forward (nor YAGPDB's permission
+  check on the forwarded channel). Promote when a command DMs one.
 - Ruled out (2026-09-25): YAGPDB's `LimitWriter` drops leading whitespace bytes, and
   `serializeValue` passes msgpack through it, but no value's encoding starts with one.
   msgpack v4.0.4 (YAGPDB's and the emulator's) writes one-byte fixints only with compact
@@ -671,11 +670,6 @@ gets a failing test first.
   `author_id: 1234567890`, and no message is ever `.Pinned` (pins aren't modelled).
   `editMessage` counts any sticker or forward key of a complexMessage as keeping the edit
   non-empty, though YAGPDB's ToMessageEdit drops them (only components carry over).
-- Deferred (found 2026-09-27): `sendDM` takes its message as a string only (engine.go
-  `sendDM`, ToString), but c579722's tmplSendDM runs it through parseMessageInput
-  (context_funcs.go:74-86): it takes an embed or a complexMessage, and sends nothing for a
-  message with no content, embed, file or components. Promote when a command sendDMs an
-  embed or a complexMessage (none does today).
 - A LIKE pattern is matched against the rows the query's other conditions select, so the
   trailing-escape error comes only from a row whose match reaches the escape. Postgres
   also runs LIKE while planning, on the key column's statistics (every server's keys),

@@ -618,8 +618,25 @@ func (r *Runner) checkMessageAssertion(messages []runtime.SentMessage, checks *[
 	return r.checkMessages(messages, *checks, how)
 }
 
+// channelText names where a message or file went: channel 0 is a DM.
+func channelText(channelID int64) string {
+	if channelID == 0 {
+		return "a DM"
+	}
+	return fmt.Sprintf("channel %d", channelID)
+}
+
 func describeSentMessage(m runtime.SentMessage) string {
-	return fmt.Sprintf("channel %d: %q", m.ChannelID, m.Content)
+	return fmt.Sprintf("%s: %q", channelText(m.ChannelID), m.Content)
+}
+
+// inChannel reports whether a message in channelID is one the check looks at: with dm, only a
+// DM; otherwise the check's channel, or any channel when channel_id is 0.
+func (c MessageCheck) inChannel(channelID int64) bool {
+	if c.DM {
+		return channelID == 0
+	}
+	return c.ChannelID == 0 || channelID == c.ChannelID
 }
 
 // checkMessages checks sent or edited messages (how says which); each check matches the
@@ -632,7 +649,7 @@ func (r *Runner) checkMessages(messages []runtime.SentMessage, checks []MessageC
 		var found *runtime.SentMessage
 		n := max(check.Nth, 1)
 		for j := range messages {
-			if check.ChannelID == 0 || messages[j].ChannelID == check.ChannelID {
+			if check.inChannel(messages[j].ChannelID) {
 				if n--; n == 0 {
 					found = &messages[j]
 					break
@@ -644,11 +661,13 @@ func (r *Runner) checkMessages(messages []runtime.SentMessage, checks []MessageC
 			which := "no message"
 			if check.Nth > 1 {
 				which = fmt.Sprintf("no message #%d", check.Nth)
-			} else if check.ChannelID == 0 {
+			} else if check.ChannelID == 0 && !check.DM {
 				which = "no messages"
 			}
 			where := ""
-			if check.ChannelID != 0 {
+			if check.DM {
+				where = " in a DM"
+			} else if check.ChannelID != 0 {
 				where = fmt.Sprintf(" in channel %d", check.ChannelID)
 			}
 			failures = append(failures, fmt.Sprintf("%s message check %d: %s %s%s", how, i, which, how, where))
@@ -994,7 +1013,7 @@ func checkFiles(files []runtime.FileUpload, checks *[]FileCheck) []string {
 	if len(files) != len(*checks) {
 		parts := make([]string, len(files))
 		for i, f := range files {
-			parts[i] = fmt.Sprintf("%q in channel %d (%d bytes)", f.Filename, f.ChannelID, len(f.Content))
+			parts[i] = fmt.Sprintf("%q in %s (%d bytes)", f.Filename, channelText(f.ChannelID), len(f.Content))
 		}
 		return []string{fmt.Sprintf("expected %d files, got %d: [%s]", len(*checks), len(files), strings.Join(parts, "; "))}
 	}
@@ -1002,7 +1021,9 @@ func checkFiles(files []runtime.FileUpload, checks *[]FileCheck) []string {
 	for i, c := range *checks {
 		f := files[i]
 		var diffs []string
-		if c.ChannelID != 0 && f.ChannelID != c.ChannelID {
+		if c.DM && f.ChannelID != 0 {
+			diffs = append(diffs, fmt.Sprintf("a DM, the file is in channel %d", f.ChannelID))
+		} else if !c.DM && c.ChannelID != 0 && f.ChannelID != c.ChannelID {
 			diffs = append(diffs, fmt.Sprintf("channel %d, the file is in %d", c.ChannelID, f.ChannelID))
 		}
 		if c.Filename != "" && f.Filename != c.Filename {

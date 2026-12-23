@@ -570,19 +570,17 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 		kind = ResponseEdit
 	}
 	content, embeds, components := change.Content, change.Embeds, change.Components
-	var unknown string
 	clicked := false   // the original is the clicked message; it changes only once the checks pass
-	var refusal string // the detail when a delay-0 delete removed the target
+	var refusal string // why there is no message to edit, if there is none
 	if prev != nil && prev.Deleted {
 		// a delete with delay 0 removed it (deleteInteractionResponse): nothing to edit
-		unknown = "deleted" // any non-empty value: refusal is the detail
 		refusal = deletedDetail(resolved, id, "edit")
 	} else if prev != nil {
 		// the message as the latest edit left it, whichever run sent it
 		id, ephemeral = prev.MessageID, prev.Ephemeral
 		content, embeds, components = overlayEdit(change, prev.Content, prev.Embeds, prev.Components)
 	} else if !resolved {
-		unknown = fmt.Sprintf("followup %d", id)
+		refusal = fmt.Sprintf("the interaction has no followup %d to edit", id)
 	} else if in.Deferred && e.ctx.deferMode == DeferModeUpdate && in.Message != nil {
 		// under Update Message Response the original IS the clicked message
 		clicked = true
@@ -590,7 +588,7 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 			types.EmbedMaps(in.Message.Embeds), in.Message.Components)
 	} else if !in.RespondedTo || e.ctx.deferralFailed() {
 		// never answered, or by a deferral that never reached Discord (INF, as sendResponse)
-		unknown = "response"
+		refusal = "the interaction has no response to edit"
 	} else if in.Deferred {
 		// the "thinking..." message: ephemeral only under the Ephemeral deferral, as
 		// respondWithOutput's deferred edit reads it
@@ -598,12 +596,8 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 	}
 	// else: an original no run recorded (a deferral, or the delayed shape): the payload
 	// alone, and a visibility nothing here knows
-	if unknown != "" {
-		detail := refusal
-		if detail == "" {
-			detail = fmt.Sprintf("the interaction has no %s to edit", unknown)
-		}
-		if err := e.ctx.discordRefuses(fn, errUnknownMessage, detail); err != nil {
+	if refusal != "" {
+		if err := e.ctx.discordRefuses(fn, errUnknownMessage, refusal); err != nil {
 			return "", err
 		}
 		return "", nil

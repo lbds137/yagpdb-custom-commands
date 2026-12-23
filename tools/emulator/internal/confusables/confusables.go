@@ -1,4 +1,4 @@
-// Copied from YAGPDB (github.com/botlabs-gg/yagpdb, commit 0cf2ec5), lib/confusables/confusables.go.
+// Copied from YAGPDB (github.com/botlabs-gg/yagpdb, commit c579722), lib/confusables/confusables.go.
 // MIT license, see ../yagstd/LICENSE-YAGPDB. Changes: no go:generate line; the replacer is built in init() instead of a
 // logging Init().
 
@@ -28,7 +28,7 @@ func SanitizeText(content string) string {
 // Normalizes QueryEscaped content in a string.
 // Example: "Hello%20World%20%"" will be normalized to "Hello World "
 func NormalizeQueryEncodedText(content string) string {
-	decoded, err := url.QueryUnescape(content)
+	decoded, err := url.PathUnescape(content)
 	if err != nil {
 		decoded = content
 	}

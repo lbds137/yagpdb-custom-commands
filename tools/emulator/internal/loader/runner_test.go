@@ -915,3 +915,71 @@ func TestComponentsContains(t *testing.T) {
 		}
 	}
 }
+
+// dm: true matches only a DM (channel 0), and a failure says the DM.
+func TestDMChecks(t *testing.T) {
+	str := func(s string) *string { return &s }
+	r := NewRunner(RunnerConfig{})
+	messages := []runtime.SentMessage{
+		{ChannelID: 9, Content: "a"},
+		{ChannelID: 0, Content: "dm1"},
+		{ChannelID: 0, Content: "dm2"},
+	}
+	cases := []struct {
+		name  string
+		check MessageCheck
+		fail  string // a substring of the one failure; "" = passes
+	}{
+		{"the first DM", MessageCheck{DM: true, ContentEquals: str("dm1")}, ""},
+		// nth counts only the DMs, so the channel message before them doesn't count
+		{"nth skips channel messages", MessageCheck{DM: true, Nth: 2, ContentEquals: str("dm2")}, ""},
+		// the first DM is dm1, so "a" (a channel's message) is not what the check finds
+		{"a channel's message isn't a DM", MessageCheck{DM: true, ContentEquals: str("a")}, "content mismatch"},
+		{"no DM at all", MessageCheck{DM: true, Nth: 3}, "sent message check 0: no message #3 sent in a DM"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			failures := r.checkMessages(messages, []MessageCheck{c.check}, "sent")
+			if c.fail == "" {
+				if len(failures) != 0 {
+					t.Errorf("failures %q, want none", failures)
+				}
+				return
+			}
+			if len(failures) != 1 || !strings.Contains(failures[0], c.fail) {
+				t.Errorf("failures %q, want one containing %q", failures, c.fail)
+			}
+		})
+	}
+
+	// with only a channel's message, a DM check says there is no message in a DM
+	only := []runtime.SentMessage{{ChannelID: 9, Content: "a"}}
+	if f := r.checkMessages(only, []MessageCheck{{DM: true}}, "sent"); len(f) != 1 ||
+		f[0] != "sent message check 0: no message sent in a DM" {
+		t.Errorf("a DM check on a channel's message: %q", f)
+	}
+	// an empty list names a DM as a DM
+	if f := r.checkMessageAssertion([]runtime.SentMessage{{ChannelID: 0, Content: "dm"}},
+		&[]MessageCheck{}, "sent"); len(f) != 1 || !strings.Contains(f[0], `first: a DM: "dm"`) {
+		t.Errorf("an empty sent_messages list names a DM: %q", f)
+	}
+}
+
+func TestDMFileChecks(t *testing.T) {
+	str := func(s string) *string { return &s }
+	files := []runtime.FileUpload{{ChannelID: 9, Filename: "a.txt", Content: "x"}}
+	if f := checkFiles(files, &[]FileCheck{{DM: true}}); len(f) != 1 ||
+		!strings.Contains(f[0], "a DM, the file is in channel 9") {
+		t.Errorf("a DM check on a channel's file: %q", f)
+	}
+	dm := []runtime.FileUpload{{ChannelID: 0, Filename: "a.txt", Content: "x"}}
+	if f := checkFiles(dm, &[]FileCheck{{DM: true, ContentEquals: str("x")}}); len(f) != 0 {
+		t.Errorf("a DM check on a DM's file: %q", f)
+	}
+	if f := checkFiles(files, &[]FileCheck{}); len(f) != 1 || !strings.Contains(f[0], `"a.txt" in channel 9`) {
+		t.Errorf("the files list names the channel: %q", f)
+	}
+	if f := checkFiles(dm, &[]FileCheck{}); len(f) != 1 || !strings.Contains(f[0], `"a.txt" in a DM`) {
+		t.Errorf("the files list names a DM as a DM: %q", f)
+	}
+}
