@@ -472,17 +472,25 @@ func rowHasTextInput(comps []types.InteractiveComponent) bool {
 // refused reports that the call must not go through; err is the error to return, nil when
 // the refusal is only a warning (discordRefuses).
 func (ctx *ExecutionContext) checkComponents(fn string, rows []types.TopLevelComponent) (refused bool, err error) {
+	detail := componentsProblem(rows)
+	if detail == "" {
+		return false, nil
+	}
+	return true, ctx.discordRefuses(fn, errInvalidFormBody, detail)
+}
+
+// componentsProblem is what Discord refuses in the rows, as the detail of the refusal, or
+// "" when nothing is wrong. checkComponents reports it; sendDM reports it as a silent skip.
+func componentsProblem(rows []types.TopLevelComponent) string {
 	if modalOnlyComponent(rows) {
 		// A cmodal's .Data sent as a message (parseMessageInput) carries its text inputs
 		// and labels, which Discord only takes in a modal (INF: not captured)
-		return true, ctx.discordRefuses(fn, errInvalidFormBody,
-			"the message holds a text input or a label, which only go in a modal (sendModal)")
+		return "the message holds a text input or a label, which only go in a modal (sendModal)"
 	}
 	id := duplicateCustomID(rows)
 	if id == "" {
-		return false, nil
+		return ""
 	}
-	return true, ctx.discordRefuses(fn, errInvalidFormBody,
-		fmt.Sprintf("two components share the custom_id %q (COMPONENT_CUSTOM_ID_DUPLICATED); "+
-			"YAGPDB doesn't check this, so give every button and menu a distinct custom_id", id))
+	return fmt.Sprintf("two components share the custom_id %q (COMPONENT_CUSTOM_ID_DUPLICATED); "+
+		"YAGPDB doesn't check this, so give every button and menu a distinct custom_id", id)
 }

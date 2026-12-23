@@ -159,7 +159,8 @@ func TestEditMessageNoEscapeNamesItself(t *testing.T) {
 
 // Every ExecutionContext field is decided: a child takes it (childContext copies it, listed in
 // inherited) or it is the child's own, with the reason in own. A field in neither list fails,
-// and so does one in both or a name that is no field.
+// and so does one in both or a name that is no field. The test can't tell a shared map from
+// a copied one: TestExecCCChildThreadStaysTheChilds covers that.
 func TestChildContextCoversEveryField(t *testing.T) {
 	inherited := []string{
 		"GuildID", "GuildName", "GuildIcon", "OwnerID", "BotCannotMentionEveryone", "Prefix",

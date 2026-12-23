@@ -653,6 +653,8 @@ type PinCheck struct {
 // FileCheck matches an uploaded file; unset fields match anything. ContentEquals is exact
 // ("" asserts an empty file), ContentContains is a substring.
 type FileCheck struct {
+	// DM matches only a DM's file (channel 0), and then ChannelID is ignored
+	DM              bool    `yaml:"dm"`
 	ChannelID       int64   `yaml:"channel_id"`
 	Filename        string  `yaml:"filename"`
 	ContentEquals   *string `yaml:"content_equals"`
@@ -700,6 +702,9 @@ type DBCheck struct {
 
 // MessageCheck defines a sent message assertion.
 type MessageCheck struct {
+	// DM matches only a DM's message (channel 0), and then ChannelID is ignored. Without it,
+	// channel_id 0 means any channel.
+	DM              bool    `yaml:"dm"`
 	ChannelID       int64   `yaml:"channel_id"`
 	Nth             int     `yaml:"nth"`            // which message in the channel (or of all): 1 = first, the default
 	ContentEquals   *string `yaml:"content_equals"` // "" asserts empty content

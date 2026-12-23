@@ -448,7 +448,13 @@ func (e *Engine) sendMessageNoEscapeRetID(args ...interface{}) (interface{}, err
 	return e.sentID(), err
 }
 
-func (e *Engine) sendDM(msg interface{}) (string, error) {
+// sendDM is YAGPDB's tmplSendDM (context_funcs.go:74-120): it DMs the run's member the
+// message, with a button to show the server's info first, and takes any message input. It
+// returns "" and no error; a DM Discord would refuse is skipped silently, as YAGPDB does.
+func (e *Engine) sendDM(s ...interface{}) (string, error) {
+	if len(s) < 1 {
+		return "", nil
+	}
 	if e.ctx.NoMember {
 		// tmplSendDM returns "" with a nil member (context_funcs.go:75): a context menu run
 		// (handle_contextmenu.go:118-120, so an entry can't DM an arbitrary target) or a
@@ -457,13 +463,55 @@ func (e *Engine) sendDM(msg interface{}) (string, error) {
 			"YAGPDB sends no DM and returns \"\"")
 		return "", nil
 	}
-	content := funcs.ToString(msg)
-	// YAGPDB adds a server-info button, so a DM is never empty
-	if ok, _ := e.ctx.checkSend("sendDM", content, nil, true, true); !ok {
+	// A complexMessage's own value: YAGPDB changes it too, so the changes stay with the caller
+	msgSend := parseMessageInput(s[0])
+	if len(msgSend.Embeds) == 0 && strings.TrimSpace(msgSend.Content) == "" &&
+		!msgSend.HasFile && len(msgSend.Components) == 0 {
+		// HasOther (a sticker or a forward) doesn't count: YAGPDB's check doesn't look at it
+		e.ctx.Warn(KindResponse, "sendDM: YAGPDB sends no DM for an empty message (no content, embed, "+
+			"file or button)")
 		return "", nil
 	}
-	e.ctx.RecordSentMessage(0, content, nil, nil, Pings{}) // 0 = DM; a DM pings no one
+	// A string (or a number) is text that may carry an invite; a struct or a pointer is a
+	// message whose content YAGPDB leaves alone. Content is "" for a nil s[0], which stops
+	// the reflection below.
+	if msgSend.Content != "" && reflect.TypeOf(s[0]).Kind() != reflect.Ptr &&
+		reflect.TypeOf(s[0]).Kind() != reflect.Struct {
+		msgSend.Content = replaceServerInvites(fmt.Sprint(s...))
+	}
+	if len(msgSend.Components) >= 5 {
+		msgSend.Components = msgSend.Components[:4] // the server-info row makes five
+	}
+	msgSend.Components = append([]types.TopLevelComponent{serverInfoRow(e.ctx.GuildID)},
+		msgSend.Components...)
+
+	// YAGPDB's send refuses a message Discord would reject, silently (the error is dropped)
+	if ok, _ := e.ctx.checkSend("sendDM", msgSend.Content, msgSend.Embeds, true, true); !ok {
+		return "", nil
+	}
+	if detail := componentsProblem(msgSend.Components); detail != "" {
+		err := &yagError{errInvalidFormBody,
+			fmt.Sprintf("sendDM: Discord rejects this message (%v): %s", errInvalidFormBody, detail)}
+		e.ctx.warnOnce(explain(err) + "; YAGPDB skips this call silently")
+		return "", nil
+	}
+	if msgSend.HasFile {
+		e.ctx.RecordFileUpload(0, msgSend.Filename, msgSend.File) // 0 = DM
+	}
+	// a DM pings no one
+	e.ctx.RecordSentMessage(0, msgSend.Content, msgSend.Embeds, msgSend.Components, Pings{})
 	return "", nil
+}
+
+// serverInfoRow is the row GenerateServerInfoButton (bot/util.go:220) gives a DM: one primary
+// "Show Server Info" button, whose custom ID names the guild.
+func serverInfoRow(guildID int64) types.TopLevelComponent {
+	return &types.ActionsRow{Components: []types.InteractiveComponent{&types.Button{
+		Label:    "Show Server Info",
+		Style:    types.PrimaryButton,
+		Emoji:    &types.ComponentEmoji{Name: "📬"},
+		CustomID: fmt.Sprintf("DM_%d", guildID),
+	}}}
 }
 
 // editMessage is YAGPDB's editMessage: it edits a message the bot sent, and Discord's
@@ -1037,7 +1085,9 @@ func (e *Engine) findCC(fn string, ccID int64) (path string, source []byte, mapp
 // where the child could change what its caller sees, a copy. TestChildContextCoversEveryField
 // makes a new field decide which it is.
 func (ctx *ExecutionContext) childContext(commandID, channelID int64, data interface{}) *ExecutionContext {
-	// A forum post the child makes must show to the caller, so they share one map
+	// The post a child makes is really on Discord, whoever made it, so the caller must see
+	// it: the map is shared. Threads and ChannelDetails are copies, since only the guild
+	// set's view of the child's thread is the child's own.
 	if ctx.forumPosts == nil {
 		ctx.forumPosts = map[int64]bool{}
 	}

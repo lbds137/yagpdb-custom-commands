@@ -104,7 +104,7 @@ var limitedFuncs = map[string]limitedFunc{
 	"sendMessageNoEscape":      {limits: []callLimit{limitAPI}, silent: true},
 	"sendMessageNoEscapeRetID": {limits: []callLimit{limitAPI}, silent: true},
 	"sendMessageRetID":         {limits: []callLimit{limitAPI}, silent: true},
-	"sendDM":                   {limits: []callLimit{limitSendDM, limitAPI}, silent: true},
+	"sendDM":                   {check: checkSendDM, silent: true},
 	"giveRole":                 {limits: []callLimit{limitAPI}, silent: true},
 	"giveRoleID":               {limits: []callLimit{limitAPI}, silent: true},
 	"takeRole":                 {limits: []callLimit{limitAPI}, silent: true},
@@ -178,6 +178,18 @@ func (ctx *ExecutionContext) count(fn, key string, limit int, base error) error 
 		return nil
 	}
 	return &yagError{base, fmt.Sprintf("%v (%s: over the limit of %d %s calls per run)", base, fn, limit, key)}
+}
+
+// checkSendDM is tmplSendDM's counting (context_funcs.go:76-78): with no argument it
+// returns before either counter, and otherwise counts the DM and then the API call.
+func checkSendDM(ctx *ExecutionContext, name string, args []reflect.Value) error {
+	if len(flatArgs(args)) == 0 {
+		return nil
+	}
+	if err := ctx.countCall(name, limitSendDM); err != nil {
+		return err
+	}
+	return ctx.countCall(name, limitAPI)
 }
 
 func checkSetRoles(ctx *ExecutionContext, name string, args []reflect.Value) error {

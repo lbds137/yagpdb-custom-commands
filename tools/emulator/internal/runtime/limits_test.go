@@ -609,9 +609,7 @@ func TestAPILimitSkipsBeforeTheSendCheck(t *testing.T) {
 
 func TestNonEmptyWithoutContent(t *testing.T) {
 	for name, src := range map[string]string{
-		// YAGPDB adds its server-info button to every DM
-		"empty DM": `{{sendDM ""}}`,
-		"buttons":  `{{sendMessage nil (complexMessage "buttons" (cslice (sdict "label" "a" "custom_id" "b")))}}`,
+		"buttons": `{{sendMessage nil (complexMessage "buttons" (cslice (sdict "label" "a" "custom_id" "b")))}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			ctx := newCtx(true, true)
