@@ -583,8 +583,8 @@ gets a failing test first.
   modelled: a parse error, execAdmin's "Failed fetching member", a guild cooldown, nor
   the text or error YAGPDB returns ("Unknown command", "Error: ...") unless a test
   declares it.
-- Values holding Discord objects (a member, a message, a `cembed`, a whole `dbGet`
-  entry) serialize as the emulator's types, so their size differs from YAGPDB's. A value
+- Values holding a message, a `cembed` or a channel serialize as the emulator's types, so
+  their size differs from YAGPDB's (users, members, roles and emoji match). A value
   whose overflow past 100000 bytes is only whitespace is stored whole; YAGPDB stores it
   cut off, so reading it back fails. Deferred (2026-09-25): none of the 26 dbSet calls in
   everyone/ and staff/ stores a Discord object, and the largest stored dict comes
@@ -600,14 +600,9 @@ gets a failing test first.
   production: execCC of one warns (`[execcc]`) and runs nothing, and a delayed run or
   scheduleUniqueCC of one is scheduled. YAGPDB's missing, disabled-command and
   disabled-group errors are declared per id with `command_status:`.
-- `.Guild.Channels` items (types.ChannelState) lack dstate.ChannelState's thread
-  metadata, permission overwrites, DefaultThreadRateLimitPerUser and forum fields (tags,
-  default reaction, sort order, layout), so reading one errors here where YAGPDB gives
-  the value. Promote when a command reads one.
-- `.User`, `.Member` and `.Message` are values here, where YAGPDB's are pointers
-  (`&c.MS.User`, `DgoMember()`, `*discordgo.Message`): a pointer-receiver method on them
-  isn't reachable, and `printf "%T"` and printing differ. `.Channel` and `.Guild` are
-  pointers already. Promote when a command calls such a method or prints one of them.
+- `.Guild.Channels` items (types.ChannelState) lack dstate.ChannelState's default
+  reaction, sort order and layout (a forum's), so reading one errors here where YAGPDB
+  gives the value. Promote when a command reads one.
 - Channels: a declared channel has a type, parent, position, topic and NSFW flag, and no
   DMs (getMessage/editMessage refuse them); its `permission_overwrites` feed
   getTargetPermissionsIn and `.Channel.PermissionOverwrites`. A test that declares no
@@ -635,11 +630,12 @@ gets a failing test first.
   milliseconds (sleep moves it on). The database's entry times follow the calling run's
   clock, so a sleep inside an execCC child doesn't move them, and a setup template's sleeps
   aren't carried into the test (its entries can look newer than the test's clock).
-- `printf "%T"` of the emulator's Discord types prints their Go names (`types.CtxMessage`,
-  `types.Timestamp`), not discordgo's (`*discordgo.Message`, `discordgo.Timestamp`); a
-  command comparing those names would behave differently. None does today (the `%T`
-  comparisons in db, db_get_text and db_get_embed are against `*templates.SDict` and
-  `string` only).
+- Users, members, roles, emoji, reactions and timestamps are copies of discordgo's types
+  (internal/discordgo, internal/dstate) and print its names; messages, embeds, components,
+  channels, the guild and interactions still print the emulator's (`*types.CtxMessage`).
+  No command compares those names (the `%T` comparisons in commands/ are against
+  `*templates.SDict`, `map[string]interface {}` and `string`). A role's `.Colors` is nil
+  here, where Discord sends one.
 - Discord functions are mocks: role changes don't update the
   members' roles within the run (as in YAGPDB, whose state updates later), `sendTemplate`
   is a no-op, and there are no components yet (threads are modelled as of 2026-09-27,

@@ -468,8 +468,8 @@ func (ctx *ExecutionContext) BuildTemplateData() map[string]interface{} {
 	data := map[string]interface{}{
 		// User/Member
 		"User":   user,
-		"user":   user,    // YAGPDB supports both cases
-		"Member": &member, // a pointer, as YAGPDB's is: memberAbove takes *CtxMember
+		"user":   user,   // YAGPDB supports both cases
+		"Member": member, // a pointer, as YAGPDB's is: memberAbove takes *CtxMember
 
 		// Guild/Server
 		"Guild":        &guild, // pointers, as YAGPDB's are (*dstate.GuildSet, *CtxChannel)
@@ -482,8 +482,8 @@ func (ctx *ExecutionContext) BuildTemplateData() map[string]interface{} {
 		"channel":               &channel,
 		"ChannelOrThreadParent": &channelOrThreadParent,
 
-		// Message
-		"Message": message,
+		// Message: a pointer to this run's copy, so an edit later in the run doesn't show
+		"Message": &message,
 
 		// Bot user (simplified)
 		"BotUser": botUser,
@@ -516,7 +516,8 @@ func (ctx *ExecutionContext) BuildTemplateData() map[string]interface{} {
 
 	switch {
 	case ctx.InheritedMessage != nil:
-		data["Message"] = *ctx.InheritedMessage
+		inherited := *ctx.InheritedMessage
+		data["Message"] = &inherited
 	case ctx.NoMessage:
 		delete(data, "Message")
 	}
@@ -529,8 +530,9 @@ func (ctx *ExecutionContext) BuildTemplateData() map[string]interface{} {
 	if ctx.Reaction != nil {
 		data["Reaction"] = ctx.Reaction
 		data["ReactionAdded"] = ctx.ReactionAdded
-		// YAGPDB sets both to the message that was reacted to
-		data["ReactionMessage"] = ctx.reactedMessage(message)
+		// YAGPDB sets both to the message that was reacted to: one pointer for both keys
+		reacted := ctx.reactedMessage(message)
+		data["ReactionMessage"] = &reacted
 		data["Message"] = data["ReactionMessage"]
 	}
 	if ctx.Interaction != nil {
@@ -545,11 +547,13 @@ func (ctx *ExecutionContext) BuildTemplateData() map[string]interface{} {
 	if ctx.InteractionDelayed {
 		// the scheduler's message is restored (handle_timed.go:102-107): the blank
 		// message the slash handler built when it scheduled the run
-		data["Message"] = ctx.slashMessage()
+		delayed := ctx.slashMessage()
+		data["Message"] = &delayed
 	}
 	if ctx.Component != nil {
 		ctx.Component.setData(data)
-		data["Message"] = ctx.componentMessage()
+		component := ctx.componentMessage()
+		data["Message"] = &component
 	}
 	if ctx.Slash != nil || ctx.ContextMenu != nil {
 		// the handlers' .InteractionData is the interaction's DataCommand pointer
@@ -558,14 +562,16 @@ func (ctx *ExecutionContext) BuildTemplateData() map[string]interface{} {
 	}
 	if ctx.Slash != nil {
 		ctx.Slash.setData(data)
-		data["Message"] = ctx.slashMessage()
+		slash := ctx.slashMessage()
+		data["Message"] = &slash
 	}
 	if ctx.ContextMenu != nil {
 		ctx.ContextMenu.setData(data)
 	}
 	if ctx.Modal != nil {
 		ctx.Modal.setData(data)
-		data["Message"] = ctx.modalMessage()
+		modal := ctx.modalMessage()
+		data["Message"] = &modal
 	}
 	// Only a message trigger sets the arguments; YAGPDB leaves them unset otherwise
 	if ctx.triggered {
@@ -674,7 +680,8 @@ const BotUserID = 1234567890
 
 // botUser is the emulated bot. Its discriminator "0" (printed as the bare name) is a stand-in:
 // the real bot's isn't recorded in YAGPDB's source.
-var botUser = types.DiscordUser{ID: BotUserID, Username: "YAGPDB.xyz", Discriminator: "0", Bot: true}
+// A pointer, as YAGPDB's common.BotUser is. Nothing writes through it.
+var botUser = &types.DiscordUser{ID: BotUserID, Username: "YAGPDB.xyz", Discriminator: "0", Bot: true}
 
 // RecordRoleChange records a role change during execution.
 func (ctx *ExecutionContext) RecordRoleChange(userID, roleID int64, action string, delay time.Duration) {
@@ -714,27 +721,36 @@ const DefaultJoinedAgo = 30 * 24 * time.Hour
 // User is the mock user a test gives an ID: the triggering user has the test's name, any other
 // user is MockUser, and every user has the avatar the test gives (none, so the default). Every
 // mock user is built here, so a user reads the same wherever the test reaches them.
-func (ctx *ExecutionContext) User(id int64) types.DiscordUser {
+// A new user each call, so a pointer to it shares nothing with another run's.
+func (ctx *ExecutionContext) User(id int64) *types.DiscordUser {
 	user := types.DiscordUser{ID: id, Username: "MockUser", Discriminator: "0", Avatar: ctx.Avatars[id]}
 	if id == ctx.UserID {
 		user.Username, user.Discriminator = ctx.Username, ctx.Discriminator
 	}
-	return user
+	return &user
 }
 
-// member is what YAGPDB's getMember gives for a server member.
-func (ctx *ExecutionContext) member(userID int64) types.CtxMember {
-	user := ctx.User(userID)
+// memberState is the mock member as the bot's member state holds it (dstate.MemberState):
+// its JoinedAt, Roles and Nick are the member's, and DgoMember makes what getMember gives.
+func (ctx *ExecutionContext) memberState(userID int64) *types.CtxTargetMember {
 	ago, ok := ctx.MemberJoinedAgo[userID]
 	if !ok {
 		ago = DefaultJoinedAgo
 	}
-	return types.CtxMember{
-		User:     user,
-		Nick:     ctx.MemberNicks[userID],
-		Roles:    ctx.rolesOf(userID),
-		JoinedAt: types.NewTimestamp(ctx.StartTime.Add(-ago)),
+	return &types.CtxTargetMember{
+		User:    *ctx.User(userID),
+		GuildID: ctx.GuildID,
+		Member: &types.CtxMemberFields{
+			JoinedAt: types.NewTimestamp(ctx.StartTime.Add(-ago)),
+			Roles:    ctx.rolesOf(userID),
+			Nick:     ctx.MemberNicks[userID],
+		},
 	}
+}
+
+// member is what YAGPDB's getMember gives for a server member.
+func (ctx *ExecutionContext) member(userID int64) *types.CtxMember {
+	return ctx.memberState(userID).DgoMember()
 }
 
 // rolesOf returns a member's role IDs.
@@ -846,9 +862,9 @@ func (ctx *ExecutionContext) triggerMsg() types.CtxMessage {
 
 // botMember is the bot as a member of the server (bot.GetMember(gs.ID, BotUser.ID)).
 func (ctx *ExecutionContext) botMember() *types.CtxMember {
-	m := ctx.member(BotUserID)
-	m.User = botUser
-	return &m
+	ms := ctx.memberState(BotUserID)
+	ms.User = *botUser
+	return ms.DgoMember()
 }
 
 // channelNamed is the ID of the first channel, in position order, with that name (any

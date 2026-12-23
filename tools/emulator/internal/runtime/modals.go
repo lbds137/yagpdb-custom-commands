@@ -619,7 +619,7 @@ func (ctx *ExecutionContext) modalMessage() types.CtxMessage {
 	}
 	msg := types.CtxMessage{GuildID: ctx.GuildID, ChannelID: ctx.ChannelID}
 	member := ctx.member(ctx.UserID)
-	msg.Member = &member
+	msg.Member = member
 	msg.Author = member.User
 	return msg
 }
@@ -630,7 +630,7 @@ func (ctx *ExecutionContext) modalMessage() types.CtxMessage {
 // when the run's data is built, so the member's join time is the run's.
 func (ctx *ExecutionContext) byUser(msg *types.CtxMessage) {
 	member := ctx.member(ctx.UserID)
-	msg.Member = &member
+	msg.Member = member
 	msg.Author = member.User
 }
 
@@ -694,7 +694,7 @@ func (ctx *ExecutionContext) SetInteractionModal(t Trigger, sub ModalSubmission,
 		GuildID:   ctx.GuildID,
 		ChannelID: ctx.ChannelID,
 		Message:   source,
-		Member:    &member,
+		Member:    member,
 		Token:     interactionToken(modalInteractionID),
 		Version:   1,
 	}}

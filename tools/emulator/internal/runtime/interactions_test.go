@@ -98,7 +98,7 @@ func TestSetInteractionComponent(t *testing.T) {
 	if data["IsButton"] != true || data["CustomID"] != "pg:stale:2" || data["StrippedID"] != "" {
 		t.Errorf("data keys: %v %v %v", data["IsButton"], data["CustomID"], data["StrippedID"])
 	}
-	if msg := data["Message"].(types.CtxMessage); msg.Author.ID != ctx.UserID || msg.Member == nil || msg.ID != 7 {
+	if msg := data["Message"].(*types.CtxMessage); msg.Author.ID != ctx.UserID || msg.Member == nil || msg.ID != 7 {
 		t.Errorf(".Message is the clicked message by the clicker: %+v", msg)
 	}
 	if ctx.Messages[0].Author.ID != botUser.ID {

@@ -13,7 +13,7 @@
     output: |-
         probe/probe sub="" args=12 cmdargs=11 first=probe
         string=hello int64=3 float64=0.5 bool=true
-        who=ptr 5 MockUser where=9 staff-log rank=111 Staff whom=111 *types.CtxRole flavor=mint level=int64 weight=float64
+        who=ptr 5 MockUser where=9 staff-log rank=111 Staff whom=111 *discordgo.Role flavor=mint level=int64 weight=float64
         message: id=0 author=42 member=42 channel=123456789012345678
         data: probe type=1 options=11 slash=true user=42
     messages:
@@ -21,7 +21,7 @@
           content: |-
             probe/probe sub="" args=12 cmdargs=11 first=probe
             string=hello int64=3 float64=0.5 bool=true
-            who=ptr 5 MockUser where=9 staff-log rank=111 Staff whom=111 *types.CtxRole flavor=mint level=int64 weight=float64
+            who=ptr 5 MockUser where=9 staff-log rank=111 Staff whom=111 *discordgo.Role flavor=mint level=int64 weight=float64
             message: id=0 author=42 member=42 channel=123456789012345678
             data: probe type=1 options=11 slash=true user=42
     interaction_responses:
@@ -30,6 +30,6 @@
           content: |-
             probe/probe sub="" args=12 cmdargs=11 first=probe
             string=hello int64=3 float64=0.5 bool=true
-            who=ptr 5 MockUser where=9 staff-log rank=111 Staff whom=111 *types.CtxRole flavor=mint level=int64 weight=float64
+            who=ptr 5 MockUser where=9 staff-log rank=111 Staff whom=111 *discordgo.Role flavor=mint level=int64 weight=float64
             message: id=0 author=42 member=42 channel=123456789012345678
             data: probe type=1 options=11 slash=true user=42

@@ -290,7 +290,7 @@ func TestSetInteractionModal(t *testing.T) {
 	if id := data["InteractionData"].(types.ModalSubmitInteractionData).CustomID; id != "templates-edit:rule:3 extra" {
 		t.Errorf("the raw custom ID keeps the prefix: %q", id)
 	}
-	if msg := data["Message"].(types.CtxMessage); msg.ID != 7 || msg.Author.ID != ctx.UserID || msg.Member == nil {
+	if msg := data["Message"].(*types.CtxMessage); msg.ID != 7 || msg.Author.ID != ctx.UserID || msg.Member == nil {
 		t.Errorf(".Message is the source message by the submitter: %+v", msg)
 	}
 	if ctx.Messages[0].Author.ID != botUser.ID {
@@ -298,7 +298,7 @@ func TestSetInteractionModal(t *testing.T) {
 	}
 
 	blank := modalCtx(t, false, DeferModeNone)
-	msg := blank.BuildTemplateData()["Message"].(types.CtxMessage)
+	msg := blank.BuildTemplateData()["Message"].(*types.CtxMessage)
 	if msg.ID != 0 || msg.ChannelID != blank.ChannelID || msg.GuildID != blank.GuildID || msg.Author.ID != blank.UserID ||
 		msg.Content != "" {
 		t.Errorf("without a source message, a blank one: %+v", msg)
@@ -465,7 +465,7 @@ func TestInteractionMessageIsTheHandlersMessage(t *testing.T) {
 		t.Helper()
 		data := ctx.BuildTemplateData()
 		in := data["Interaction"].(*types.CustomCommandInteraction)
-		msg := data["Message"].(types.CtxMessage)
+		msg := data["Message"].(*types.CtxMessage)
 		if in.Message.Author.ID != ctx.UserID || in.Message.Member == nil || in.Message.Member.User.ID != ctx.UserID {
 			t.Errorf("%s: .Interaction.Message is by the user: author %d member %+v", name,
 				in.Message.Author.ID, in.Message.Member)

@@ -300,7 +300,7 @@ func TestSetInteractionSlash(t *testing.T) {
 	if len(args) != 7 || args[0] != "probe" || len(data["CmdArgs"].([]interface{})) != 6 {
 		t.Errorf("args: %v", args)
 	}
-	msg := data["Message"].(types.CtxMessage)
+	msg := data["Message"].(*types.CtxMessage)
 	if msg.ID != 0 || msg.Author.ID != 42 || msg.Member == nil || msg.ChannelID != ctx.ChannelID {
 		t.Errorf(".Message is blank with the invoker: %+v", msg)
 	}
@@ -325,7 +325,7 @@ func TestSetInteractionSlash(t *testing.T) {
 		!strings.Contains(err.Error(), `option "text" is given twice`) {
 		t.Errorf("two spellings of one option: %v", err)
 	}
-	if data["User"].(types.DiscordUser).ID != 42 {
+	if data["User"].(*types.DiscordUser).ID != 42 {
 		t.Error(".User is the invoker")
 	}
 
@@ -461,7 +461,7 @@ func TestSetInteractionContextMenu(t *testing.T) {
 		ctx.UserID = 42
 		ctx.Members = []int64{42, 5}
 		ctx.Messages = append(ctx.Messages, types.CtxMessage{ID: 7, ChannelID: ctx.ChannelID,
-			Author: types.DiscordUser{ID: 6, Username: "Gone"}, Content: "quote me"})
+			Author: &types.DiscordUser{ID: 6, Username: "Gone"}, Content: "quote me"})
 		return ctx
 	}
 	user := Trigger{Type: "User Context Menu", Text: " View avatar "}
@@ -513,7 +513,7 @@ func TestSetInteractionContextMenu(t *testing.T) {
 		t.Fatal(err)
 	}
 	data = ctx.BuildTemplateData()
-	if msg := data["Message"].(types.CtxMessage); msg.ID != 7 || msg.GuildID != ctx.GuildID || msg.Author.ID != 6 {
+	if msg := data["Message"].(*types.CtxMessage); msg.ID != 7 || msg.GuildID != ctx.GuildID || msg.Author.ID != 6 {
 		t.Errorf(".Message: %+v", msg)
 	}
 	if data["CommandType"] != "message" || data["TargetUser"].(*types.DiscordUser).Username != "Gone" ||

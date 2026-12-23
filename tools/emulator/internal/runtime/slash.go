@@ -446,7 +446,7 @@ func (s *SlashTrigger) setData(data map[string]interface{}) {
 // the invoker as member and author (ID 0).
 func (ctx *ExecutionContext) slashMessage() types.CtxMessage {
 	member := ctx.member(ctx.UserID)
-	return types.CtxMessage{GuildID: ctx.GuildID, ChannelID: ctx.ChannelID, Member: &member,
+	return types.CtxMessage{GuildID: ctx.GuildID, ChannelID: ctx.ChannelID, Member: member,
 		Author: member.User}
 }
 
@@ -554,7 +554,7 @@ func (ctx *ExecutionContext) SetInteractionSlash(t Trigger, def SlashCommandDef,
 		DataCommand: &data,
 		GuildID:     ctx.GuildID,
 		ChannelID:   ctx.ChannelID,
-		Member:      &member,
+		Member:      member,
 		Token:       interactionToken(applicationCommandInteractionID),
 		Version:     1,
 	}}
@@ -702,14 +702,13 @@ func (ctx *ExecutionContext) slashOptionValue(d SlashOption, raw interface{},
 func (ctx *ExecutionContext) resolveUser(resolved *types.ApplicationCommandInteractionDataResolved,
 	id int64) {
 	member := ctx.member(id)
-	user := member.User
 	if resolved.Users == nil {
 		resolved.Users = map[int64]*types.DiscordUser{}
 		resolved.Members = map[int64]*types.CtxMember{}
 	}
-	resolved.Users[id] = &user
+	resolved.Users[id] = member.User
 	if ctx.isMember(id) {
-		resolved.Members[id] = &member
+		resolved.Members[id] = member
 	}
 }
 
@@ -886,7 +885,9 @@ func (c *ContextMenuTrigger) setData(data map[string]interface{}) {
 		data["TargetMember"] = c.TargetMember
 	}
 	if c.Message != nil {
-		data["Message"] = *c.Message
+		// a copy for this run, so an edit later in the run doesn't reach the trigger's message
+		msg := *c.Message
+		data["Message"] = &msg
 	}
 }
 
@@ -907,8 +908,7 @@ func (ctx *ExecutionContext) SetInteractionContextMenu(t Trigger, target Context
 	}
 	name := strings.TrimSpace(t.Text) // registered trimmed (:171)
 	invoker := ctx.member(ctx.UserID)
-	author := invoker.User
-	trigger := &ContextMenuTrigger{CommandName: name, Author: &author}
+	trigger := &ContextMenuTrigger{CommandName: name, Author: invoker.User}
 	data := types.ApplicationCommandInteractionData{
 		ID:          applicationCommandInteractionID - 1,
 		Name:        name,
@@ -946,8 +946,12 @@ func (ctx *ExecutionContext) SetInteractionContextMenu(t Trigger, target Context
 		clicked.GuildID = ctx.GuildID
 		data.Resolved.Messages = map[int64]*types.CtxMessage{clicked.ID: &clicked}
 		trigger.Message = &clicked
+		// A test's message can have no author: it reads as the zero user
 		targetUser := clicked.Author
-		trigger.TargetUser = &targetUser
+		if targetUser == nil {
+			targetUser = &types.DiscordUser{}
+		}
+		trigger.TargetUser = targetUser
 		trigger.TargetMember = ctx.targetMember(targetUser.ID)
 	}
 
@@ -958,7 +962,7 @@ func (ctx *ExecutionContext) SetInteractionContextMenu(t Trigger, target Context
 		DataCommand: &data,
 		GuildID:     ctx.GuildID,
 		ChannelID:   ctx.ChannelID,
-		Member:      &invoker,
+		Member:      invoker,
 		Token:       interactionToken(applicationCommandInteractionID),
 		Version:     1,
 	}}
@@ -981,16 +985,7 @@ func (ctx *ExecutionContext) targetMember(userID int64) *types.CtxTargetMember {
 	if !ctx.isMember(userID) {
 		return nil
 	}
-	m := ctx.member(userID)
-	return &types.CtxTargetMember{
-		User:    m.User,
-		GuildID: ctx.GuildID,
-		Member: &types.CtxMemberFields{
-			JoinedAt: m.JoinedAt,
-			Roles:    m.Roles,
-			Nick:     m.Nick,
-		},
-	}
+	return ctx.memberState(userID)
 }
 
 // SetInteractionDelayed makes the run the delayed half of a slash command: a run that
@@ -1019,7 +1014,7 @@ func (ctx *ExecutionContext) SetInteractionDelayed(name string, respondedTo bool
 		DataCommand: &data,
 		GuildID:     ctx.GuildID,
 		ChannelID:   ctx.ChannelID,
-		Member:      &member,
+		Member:      member,
 		Token:       interactionToken(applicationCommandInteractionID),
 		Version:     1,
 	}, RespondedTo: respondedTo}

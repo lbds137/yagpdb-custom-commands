@@ -672,8 +672,7 @@ func (e *Engine) getMember(userID interface{}) *types.CtxMember {
 	if id == 0 || !e.ctx.isMember(id) {
 		return nil
 	}
-	m := e.ctx.member(id)
-	return &m
+	return e.ctx.member(id)
 }
 
 // userArg follows YAGPDB's userArg (commands/tmplexec.go): an ID or mention of a server
@@ -695,8 +694,7 @@ func (e *Engine) userArg(arg interface{}) interface{} {
 	if id == 0 || !e.ctx.isMember(id) {
 		return nil
 	}
-	user := e.ctx.User(id)
-	return &user
+	return e.ctx.User(id)
 }
 
 // getTargetPermissionsIn is YAGPDB's tmplGetTargetPermissionsIn (vendor

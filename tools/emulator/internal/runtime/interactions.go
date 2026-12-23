@@ -247,7 +247,7 @@ func (ctx *ExecutionContext) SetInteractionComponent(t Trigger, click ComponentC
 		GuildID:   ctx.GuildID,
 		ChannelID: ctx.ChannelID,
 		Message:   &clicked,
-		Member:    &member,
+		Member:    member,
 		Token:     interactionToken(click.MessageID + 1),
 		Version:   1,
 	}}
@@ -618,8 +618,10 @@ func (e *Engine) editResponse(fn string, filterSpecialMentions bool,
 			known.Content, known.Embeds, known.Components = content, types.EmbedStructs(embeds), components
 			known.EditedTimestamp = types.NewTimestamp(e.ctx.Now())
 		}
+		// The author isn't known. The zero user stands in for it: a nil one would panic on
+		// .Author.ID when the message is read later
 		target = &types.CtxMessage{ID: id, ChannelID: e.ctx.ChannelID, Content: content,
-			Embeds: types.EmbedStructs(embeds), Components: components}
+			Author: &types.DiscordUser{}, Embeds: types.EmbedStructs(embeds), Components: components}
 	}
 	e.ctx.recordInteractionEdit(kind, ephemeral, target)
 	rememberInteractionMessage(in, resolved, types.InteractionMessageState{MessageID: target.ID,

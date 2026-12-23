@@ -657,7 +657,7 @@ func TestEditMessage(t *testing.T) {
 	}
 	for _, c := range cases {
 		ctx := newCtx(c.strict, true)
-		ctx.Messages = []types.CtxMessage{{ID: 7, ChannelID: ctx.ChannelID, Author: types.DiscordUser{ID: 5}}}
+		ctx.Messages = []types.CtxMessage{{ID: 7, ChannelID: ctx.ChannelID, Author: &types.DiscordUser{ID: 5}}}
 		out, err := run(t, ctx, c.src)
 		if c.errWant != "" {
 			if err == nil || !strings.Contains(err.Error(), c.errWant) {
