@@ -621,7 +621,7 @@ gets a failing test first.
   in state" for one, the way GS.GetChannel (channels only) does (2026-09-27,
   tools/emulator/internal/runtime/channels_test.go's TestThreadNotInGuildState,
   TestGetChannelOrThreadResolvesAThread, TestSendMessageToThreadByID,
-  TestThreadNameLookupOrder). getThread finds an archived thread too
+  TestThreadNameLookupOrder). getThread also finds an archived thread by its int ID
   (`thread: { archived: true }`), which YAGPDB's state drops. No message count: YAGPDB's
   CtxChannel has no such field. editChannelName and editChannelTopic record what was asked
   for (`channel_edits`); how Discord rewrites a text channel's name (lower case, dashes)

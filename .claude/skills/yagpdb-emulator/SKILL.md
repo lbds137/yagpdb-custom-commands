@@ -57,8 +57,8 @@ Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
     # A thread is an entry of type 10 (news), 11 (public) or 12 (private) with a parent_id; it
     # is in .Guild.Threads, not .Guild.Channels, and getThread returns it. Its state:
     # thread: { archived, auto_archive_minutes (60|1440|4320|10080, the default),
-    # archive_timestamp, locked, invitable } -> .ThreadMetadata. Only getThread finds an
-    # archived thread (YAGPDB's state drops it)
+    # archive_timestamp, locked, invitable } -> .ThreadMetadata. YAGPDB's state drops an
+    # archived thread, so only getThread finds it, and only by an int ID (not "30" or a name)
     # guild.owner_id: .Guild.OwnerID (default: the triggering user, who then has every
     # permission: set another owner to test getTargetPermissionsIn); guild.prefix (default "-")
     # guild.icon: .Guild.Icon, the icon hash as Discord's guild "icon" field (default "": no icon)
