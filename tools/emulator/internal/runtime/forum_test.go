@@ -77,8 +77,8 @@ func TestCreateForumPostCreatesResolvableThread(t *testing.T) {
 
 // The post's first message pings no one, allowed_mentions or not: production smoke
 // 2026-10-02 showed the thread-start endpoint's first message never notifies (see the
-// createForumPost comment), so it records with types.Pings{}. A caller who wants the
-// ping sends a second message into the thread — that one notifies normally.
+// createForumPost comment), so it records with types.Pings{}. A later message in the
+// thread pings no one either until a human speaks there (TestNoPingInABotThreadUntilAHumanSpeaks).
 func TestCreateForumPostFirstMessagePingsNoOne(t *testing.T) {
 	ctx := forumCtx(true)
 	if _, err := run(t, ctx, `{{createForumPost 77 "t" (complexMessage "content" "<@&111> hi"`+
@@ -478,5 +478,75 @@ func TestCreateThreadErrors(t *testing.T) {
 	out, err := run(t, ctx, `{{createThread 999 0 "t"}}`)
 	if err != nil || out != "<nil>" || len(ctx.Threads) != 1 {
 		t.Errorf("unknown channel: got %q, %v, threads %v; want <nil>, no error, nothing created", out, err, ctx.Threads)
+	}
+}
+
+// TestNoPingInABotThreadUntilAHumanSpeaks checks that a ping in a thread the bot created
+// notifies no one until a human has spoken there. Probed for a role mention: silent
+// in a fresh bot-created thread, and the same ping arrived after one human message there. Users,
+// @everyone and a reply's author are assumed to follow the same rule.
+func TestNoPingInABotThreadUntilAHumanSpeaks(t *testing.T) {
+	lastPings := func(ctx *ExecutionContext) string {
+		return ctx.SentMessages[len(ctx.SentMessages)-1].Pings.String()
+	}
+
+	ctx := forumCtx(false)
+	if _, err := run(t, ctx, `{{$p := createForumPost 77 "t" "x"}}{{sendMessage $p.ID "<@5>"}}`); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastPings(ctx); got != "nobody" {
+		t.Errorf("ping in the bot's thread: pings %s, want nobody", got)
+	}
+	if w := kinds(ctx, KindMessage); len(w) != 1 || !strings.Contains(w[0], "<@5>") {
+		t.Errorf("ping in the bot's thread: warnings %q, want one naming <@5>", w)
+	}
+
+	ctx = forumCtx(false)
+	if _, err := run(t, ctx, `{{$p := createForumPost 77 "t" "x"}}{{sendMessage $p.ID "hi"}}`); err != nil {
+		t.Fatal(err)
+	}
+	if w := kinds(ctx, KindMessage); len(w) != 0 {
+		t.Errorf("plain text in the bot's thread: warnings %q, want none", w)
+	}
+
+	ctx = forumCtx(false)
+	if _, err := run(t, ctx, `{{$p := createForumPost 77 "t" "x"}}{{sendMessage nil "<@5>"}}`); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastPings(ctx); got != "<@5>" {
+		t.Errorf("ping in the run's channel: pings %s, want <@5>", got)
+	}
+
+	// an execCC child's message into the thread its caller created is the same thread
+	dir := t.TempDir()
+	writeFile(t, dir+"/child.gohtml", fmt.Sprintf(`{{sendMessage %d "<@5>"}}`, firstThreadID))
+	ctx = forumCtx(false)
+	ctx.TemplateBaseDir = dir
+	ctx.CommandIDMap = map[int64]string{7: "child.gohtml"}
+	if _, err := run(t, ctx, `{{$p := createForumPost 77 "t" "x"}}{{execCC 7 nil 0 nil}}`); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastPings(ctx); got != "nobody" {
+		t.Errorf("execCC child's ping in the caller's new thread: pings %s, want nobody", got)
+	}
+
+	// a declared thread the bot didn't create, marked silent, is silent; one not marked is not
+	ctx = forumCtx(false)
+	ctx.ThreadsHumanSilent = map[int64]bool{79: true}
+	if _, err := run(t, ctx, `{{sendMessage 79 "<@5>"}}`); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastPings(ctx); got != "nobody" {
+		t.Errorf("declared silent thread: pings %s, want nobody", got)
+	}
+	if w := kinds(ctx, KindMessage); len(w) != 1 || !strings.Contains(w[0], "<@5>") {
+		t.Errorf("declared silent thread: warnings %q, want one naming <@5>", w)
+	}
+	ctx = forumCtx(false)
+	if _, err := run(t, ctx, `{{sendMessage 79 "<@5>"}}`); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastPings(ctx); got != "<@5>" {
+		t.Errorf("declared thread not marked silent: pings %s, want <@5>", got)
 	}
 }

@@ -290,6 +290,10 @@ type ExecutionContext struct {
 	// (a test's guild.channels bot_cannot_send): a send there fails as Discord's REST call
 	// would (403 Missing Permissions), nothing recorded
 	ChannelsCannotSend map[int64]bool
+	// ThreadsHumanSilent are declared threads the bot created where no human has spoken, so
+	// a ping in them notifies no one (ThreadDef.HumanSpoke false). Threads the run created
+	// are silent the same way (threadMadeByRun), without being declared.
+	ThreadsHumanSilent map[int64]bool
 
 	// Command ID mapping (for execCC)
 	CommandIDMap map[int64]string
@@ -616,7 +620,7 @@ func (ctx *ExecutionContext) RecordSentMessage(channelID int64, content string, 
 		ID:         id,
 		ChannelID:  channelID,
 		GuildID:    ctx.GuildID,
-		Author:     botUser,
+		Author:     botAuthor(),
 		Content:    content,
 		Components: components,
 		Timestamp:  types.NewTimestamp(ctx.Now()),
@@ -649,21 +653,24 @@ func (ctx *ExecutionContext) declaresChannels() bool {
 	if len(ctx.Channels) > 0 {
 		return true
 	}
-	created := *ctx.createdThreadCount()
-	madeByRun := func(id int64) bool {
-		return id >= firstThreadID && id < firstThreadID+created
-	}
 	for id := range ctx.Threads {
-		if !madeByRun(id) {
+		if !ctx.threadMadeByRun(id) {
 			return true
 		}
 	}
 	for id := range ctx.ChannelDetails {
-		if !madeByRun(id) {
+		if !ctx.threadMadeByRun(id) {
 			return true
 		}
 	}
 	return false
+}
+
+// threadMadeByRun is whether id is a thread this run (or an execCC child of it) created: its
+// IDs are the ones createForumPost and createThread gave out.
+func (ctx *ExecutionContext) threadMadeByRun(id int64) bool {
+	created := *ctx.createdThreadCount()
+	return id >= firstThreadID && id < firstThreadID+created
 }
 
 // createdThreadCount is the count of threads created so far, shared with execCC children so
@@ -707,6 +714,14 @@ const BotUserID = 1234567890
 // the real bot's isn't recorded in YAGPDB's source.
 // A pointer, as YAGPDB's common.BotUser is. Nothing writes through it.
 var botUser = &types.DiscordUser{ID: BotUserID, Username: "YAGPDB.xyz", Discriminator: "0", Bot: true}
+
+// botAuthor is a fresh copy of botUser for one message's Author, so Go code that writes
+// through a message's Author can't change every other message's. `.BotUser` stays botUser
+// itself: YAGPDB's common.BotUser is one shared value too.
+func botAuthor() *types.DiscordUser {
+	author := *botUser
+	return &author
+}
 
 // RecordRoleChange records a role change during execution.
 func (ctx *ExecutionContext) RecordRoleChange(userID, roleID int64, action string, delay time.Duration) {
@@ -891,7 +906,7 @@ func (ctx *ExecutionContext) triggerMsg() types.CtxMessage {
 	case ctx.NoMessage:
 		// the fake message Context.Execute builds (context.go:427-445): the bot as author
 		// and as member
-		return types.CtxMessage{ChannelID: ctx.ChannelID, GuildID: ctx.GuildID, Author: botUser,
+		return types.CtxMessage{ChannelID: ctx.ChannelID, GuildID: ctx.GuildID, Author: botAuthor(),
 			Member: ctx.botMember()}
 	}
 	return ctx.gatewayMessage()

@@ -292,3 +292,20 @@ func TestReplyIsAReply(t *testing.T) {
 		t.Errorf("plain: %q, %v; want %q", out, err, "0|<nil>")
 	}
 }
+
+// Each message the bot sends has its own copy of the bot user as Author, so changing one
+// message's author can't change another's, nor the shared botUser the ID checks read.
+func TestSentMessagesHaveTheirOwnBotAuthor(t *testing.T) {
+	ctx := newCtx(false, true)
+	if _, err := run(t, ctx, `{{sendMessageRetID nil "a"}}{{sendMessageRetID nil "b"}}`); err != nil {
+		t.Fatal(err)
+	}
+	if len(ctx.Messages) < 2 {
+		t.Fatalf("want two sent messages, got %d", len(ctx.Messages))
+	}
+	a := ctx.Messages[len(ctx.Messages)-2].Author
+	b := ctx.Messages[len(ctx.Messages)-1].Author
+	if a == nil || b == nil || a.ID != b.ID || a == b || a == botUser || b == botUser {
+		t.Errorf("authors %p and %p: want equal IDs, distinct pointers, neither botUser", a, b)
+	}
+}

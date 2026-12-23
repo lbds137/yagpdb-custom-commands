@@ -2,7 +2,7 @@ name: "log_user (unlisted, unmanaged; watched-user placeholder, never the real I
 
 # The committed file's watched-user key is the placeholder "999999999999999999" (fits int64,
 # round-trips through toString -- unlike an earlier all-zero placeholder, which could never
-# match any real int64's decimal string; see .claude/dispatch/import-log-user.md's report).
+# match any real int64's decimal string).
 # These tests run against the REAL committed file, not a stand-in.
 
 defaults:

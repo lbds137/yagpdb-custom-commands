@@ -413,9 +413,20 @@ func (ctx *ExecutionContext) response(output string) string {
 	// output into a followup or drops it empty (context.go:604-608, 647) — the response's
 	// own pings (set where it was sent) must stand.
 	if ctx.Interaction == nil || !ctx.Interaction.RespondedTo {
-		ctx.ResponsePings = ctx.pings(output, ctx.responseMentions(), ctx.ChannelID, 0)
+		ctx.ResponsePings = ctx.outputPings(output)
 	}
 	return output
+}
+
+// outputPings are who a printed output notifies. Its allowed mentions are the response's
+// (responseMentions), and a followup or a deferred edit is sent with them too (vendor
+// common/templates/context.go:678-693), so each output gets its own pings, not the response's.
+// An output over 2000 characters is replaced by the notice, which pings no one.
+func (ctx *ExecutionContext) outputPings(output string) Pings {
+	if utf8.RuneCountInString(strings.TrimSpace(output)) > maxResponseRunes {
+		return Pings{}
+	}
+	return ctx.pings(output, ctx.responseMentions(), ctx.ChannelID, 0)
 }
 
 // maxOps is YAGPDB's operation limit for this run.

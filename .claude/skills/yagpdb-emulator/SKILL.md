@@ -58,7 +58,9 @@ Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
     # is in .Guild.Threads, not .Guild.Channels, and getThread returns it. Its state:
     # thread: { archived, auto_archive_minutes (60|1440|4320|10080, the default),
     # archive_timestamp, locked, invitable } -> .ThreadMetadata. YAGPDB's state drops an
-    # archived thread, so only getThread finds it, and only by an int ID (not "30" or a name)
+    # archived thread, so only getThread finds it, and only by an int ID (not "30" or a name).
+    # thread: { human_spoke: false } = the bot created it earlier and no human has spoken in
+    # it, so no message there pings (default true; see response_pings)
     # guild.owner_id: .Guild.OwnerID (default: the triggering user, who then has every
     # permission: set another owner to test getTargetPermissionsIn); guild.prefix (default "-")
     # guild.icon: .Guild.Icon, the icon hash as Discord's guild "icon" field (default "": no icon)
@@ -156,7 +158,10 @@ Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
     # mentionRole*/mentionEveryone, a complexMessage's allowed_mentions, or the NoEscape functions.
     # A complexMessage "reply" pings the replied-to author when replied_user is on (NoEscape
     # turns it on); the trigger's .Message.ID is 234567890; replying to a message that isn't
-    # the trigger, a sent one or in messages: warns [message]
+    # the trigger, a sent one or in messages: warns [message]. In a thread the run created (or
+    # one with human_spoke: false) nothing pings: Discord notifies no one in a bot-created
+    # thread until a human has spoken there; a dropped ping warns [message]. response_pings
+    # is the FIRST response's; a followup's own pings are in its sent_messages entry
     reactions: [{ action: add, emoji: "👋", message_id: 7 }, { action: remove_all }]
     # exactly the reaction changes, in order: action = add|remove|remove_emoji|remove_all;
     # response: true = on the response (addResponseReactions); reacting to a message that isn't
@@ -197,7 +202,8 @@ Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
     # (its exec_data there is a plain map; the real run gets an *sdict). interaction: = the
     # state of the scheduling run's interaction when it scheduled (YAGPDB stores the caller's
     # CurrentFrame with the run): none | pending (not responded to) | responded (a followup
-    # later); unset = any. The delayed half: see Delayed runs of a slash command
+    # later) | deferred (a Defer mode, and nothing printed yet: the later run's output edits
+    # that response); unset = any. The delayed half: see Delayed runs of a slash command
     interaction_responses: [{ kind: update, embed_contains: "Page 2" }, { kind: followup, ephemeral: true }]
     # exactly the run's answers to its interaction, in order ([] for none): kind =
     # message|followup|deferred_edit|update|edit|followup_edit|delete|followup_delete|modal, ephemeral, and
@@ -459,6 +465,14 @@ frame is `pending`), and the delayed half with the one interaction + exec_data s
 other interaction + exec_data combination is a load error. The run's response is a followup
 when `responded_to`, else the interaction's first response (tokenArg,
 context_interactions.go:414-450). The trigger check is bypassed as for any exec_data run.
+
+A scheduler with a Defer mode stores its interaction still deferred (`scheduled_runs`:
+`interaction: deferred`), since its own output goes out after the run ends. Test the
+delayed half with `interaction: { type: slash, delayed: true, deferred: ephemeral }`
+(`message` or `ephemeral`, the scheduler's mode; it implies `responded_to`): the printed
+output is a `deferred_edit` that REPLACES what the scheduler printed (context.go:605-607,
+684-693), while `sendResponse` stays a followup. The delayed command's own `Defer mode:`
+header doesn't apply.
 
 ## Context menus
 

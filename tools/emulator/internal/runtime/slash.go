@@ -995,9 +995,11 @@ func (ctx *ExecutionContext) targetMember(userID int64) *types.CtxTargetMember {
 // is the stored one with the RespondedTo it had when the run was scheduled, and
 // `.ExecData` is the data. The handler's other keys are NOT restored: no
 // `.IsSlashCommand`, `.SubCommand`, `.Options`, `.InteractionData` (those are set only by
-// handle_slashcommand.go:118-164). The panel's defer mode doesn't apply either. The
-// run's sendResponse then takes tokenArg's path (context_interactions.go:414-450): a
-// followup when respondedTo, else the interaction's first response.
+// handle_slashcommand.go:118-164). The delayed command's own header defer mode doesn't
+// apply (the scheduler's does: SetDelayedDeferred), and the printed output is a followup,
+// the first response, or the deferred edit. The run's sendResponse then takes tokenArg's
+// path (context_interactions.go:414-450): a followup when respondedTo, else the
+// interaction's first response.
 func (ctx *ExecutionContext) SetInteractionDelayed(name string, respondedTo bool) {
 	data := types.ApplicationCommandInteractionData{
 		ID:          applicationCommandInteractionID - 1,
@@ -1018,4 +1020,14 @@ func (ctx *ExecutionContext) SetInteractionDelayed(name string, respondedTo bool
 		Token:       interactionToken(applicationCommandInteractionID),
 		Version:     1,
 	}, RespondedTo: respondedTo}
+}
+
+// SetDelayedDeferred is called after SetInteractionDelayed when the scheduler was deferred
+// and had not printed yet when it scheduled the run: the stored interaction is still
+// Deferred (YAGPDB keeps the CurrentFrame it scheduled with), so the run's printed output
+// edits the deferred response, ephemeral for an Ephemeral mode.
+func (ctx *ExecutionContext) SetDelayedDeferred(mode DeferMode) {
+	ctx.Interaction.RespondedTo = true
+	ctx.Interaction.Deferred = true
+	ctx.deferMode = mode
 }

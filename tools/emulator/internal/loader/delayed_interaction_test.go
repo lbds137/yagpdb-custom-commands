@@ -82,6 +82,21 @@ tests:
     context:
       interaction: { type: component, custom_id: a, message_id: 1, expired: true }
 `, "expired is only for a slash command's own run"},
+		{"deferred without delayed", `
+tests:
+  - name: x
+    template_source: "x"
+    context:
+      interaction: { type: slash, deferred: message }
+`, "interaction deferred is only for a delayed run (delayed: true)"},
+		{"deferred update on a delayed run", `
+tests:
+  - name: x
+    template_source: "x"
+    context:
+      exec_data: { a: 1 }
+      interaction: { type: slash, delayed: true, deferred: update }
+`, `interaction deferred is "update"; it takes message or ephemeral`},
 	}
 	for i, c := range cases {
 		err := load("d"+string(rune('a'+i))+".yaml", c.src)
@@ -135,7 +150,35 @@ func TestDelayedInteractionRuns(t *testing.T) {
 		t.Errorf("wrong state should fail: failures=%q", res.Failures)
 	}
 	tc.Assertions.ScheduledRuns = &[]ScheduledRunCheck{{Interaction: "sometimes"}}
-	if res := r.RunTest(tc); len(res.Failures) != 1 || !strings.Contains(res.Failures[0], "takes none, pending or responded") {
+	if res := r.RunTest(tc); len(res.Failures) != 1 || !strings.Contains(res.Failures[0], "takes none, pending, responded or deferred") {
 		t.Errorf("bad value should fail: failures=%q", res.Failures)
+	}
+}
+
+// TestDelayedDeferredRuns runs a deferred delayed run end to end: its printed output edits the
+// deferred response, ephemeral for an Ephemeral defer, whatever the template's header says (the
+// delayed run takes no defer mode of its own). A scheduler whose header defers it schedules a
+// run checked as deferred.
+func TestDelayedDeferredRuns(t *testing.T) {
+	r := NewRunner(RunnerConfig{BaseDir: t.TempDir()})
+	yes := true
+	src := "{{/* Trigger type: `Slash Command`\nTrigger: `probe`\nDefer mode: `None` */}}{{ .ExecData.Msg }}"
+	tc := &TestCase{Name: "deferred", TemplateSource: src,
+		Context: ContextDef{ExecData: map[string]interface{}{"Msg": "later"},
+			Interaction: &InteractionDef{Type: "slash", Delayed: true, Deferred: "ephemeral"}},
+		Assertions: Assertions{InteractionResponses: &[]InteractionResponseCheck{
+			{Kind: "deferred_edit", Ephemeral: &yes, ContentContains: "later"}}}}
+	tc.applyDefaults()
+	if res := r.RunTest(tc); !res.Passed {
+		t.Errorf("ephemeral deferred: err=%v failures=%q", res.Error, res.Failures)
+	}
+
+	sched := "{{/* Trigger type: `Slash Command`\nTrigger: `probe`\nDefer mode: `Ephemeral Message Response` */}}{{ execCC 5 nil 1 nil }}"
+	tc = &TestCase{Name: "deferred scheduler", TemplateSource: sched,
+		Context:    ContextDef{Interaction: &InteractionDef{Type: "slash"}},
+		Assertions: Assertions{ScheduledRuns: &[]ScheduledRunCheck{{CCID: 5, Interaction: "deferred"}}}}
+	tc.applyDefaults()
+	if res := r.RunTest(tc); !res.Passed {
+		t.Errorf("deferred scheduler: err=%v failures=%q", res.Error, res.Failures)
 	}
 }

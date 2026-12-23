@@ -34,9 +34,13 @@ const (
 	// response would be the interaction's first (and the token has long expired, in
 	// practice: Discord gives 3 seconds)
 	ScheduledInteractionPending ScheduledInteraction = "pending"
-	// ScheduledInteractionResponded: it had one that was already responded to (or
-	// deferred), so the delayed run's response is a followup
+	// ScheduledInteractionResponded: it had one that was already responded to, so the
+	// delayed run's response is a followup
 	ScheduledInteractionResponded ScheduledInteraction = "responded"
+	// ScheduledInteractionDeferred: it had one, deferred and not yet edited, so the delayed
+	// run's printed output edits the deferred response (SetDelayedDeferred) rather than
+	// making a followup
+	ScheduledInteractionDeferred ScheduledInteraction = "deferred"
 )
 
 // scheduledInteraction reads the run's interaction state, as the CurrentFrame stored at
@@ -45,6 +49,8 @@ func (ctx *ExecutionContext) scheduledInteraction() ScheduledInteraction {
 	switch {
 	case ctx.Interaction == nil:
 		return ScheduledNoInteraction
+	case ctx.Interaction.Deferred:
+		return ScheduledInteractionDeferred
 	case ctx.Interaction.RespondedTo:
 		return ScheduledInteractionResponded
 	}

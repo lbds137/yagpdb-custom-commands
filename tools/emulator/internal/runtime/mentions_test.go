@@ -361,3 +361,39 @@ func TestReplyPings(t *testing.T) {
 		t.Errorf("reply 0: %v", err)
 	}
 }
+
+// TestFollowupOutputHasItsOwnPings checks the mentions of a followup: YAGPDB sends the output
+// after a response with the output's own allowed mentions (vendor common/templates/
+// context.go:678-683), not the response's, and an output over 2000 characters pings no one.
+func TestFollowupOutputHasItsOwnPings(t *testing.T) {
+	ctx := newCtx(false, true)
+	ctx.SetInteractionDelayed("x", false)
+	if _, err := run(t, ctx, `{{sendResponse nil "yo <@7>"}}plain`); err != nil {
+		t.Fatal(err)
+	}
+	if len(ctx.SentMessages) != 2 || ctx.SentMessages[0].Pings.String() != "<@7>" ||
+		ctx.SentMessages[1].Pings.String() != "nobody" {
+		t.Errorf("response then followup: %+v", ctx.SentMessages)
+	}
+	if ctx.ResponsePings.String() != "<@7>" {
+		t.Errorf("ResponsePings %s, want <@7>, the response's", ctx.ResponsePings)
+	}
+
+	ctx = newCtx(false, true)
+	ctx.SetInteractionDelayed("x", true)
+	if _, err := run(t, ctx, `hi <@5>`); err != nil {
+		t.Fatal(err)
+	}
+	if len(ctx.SentMessages) != 1 || ctx.SentMessages[0].Pings.String() != "<@5>" {
+		t.Errorf("followup of a delayed run: %+v", ctx.SentMessages)
+	}
+
+	ctx = newCtx(false, true)
+	ctx.SetInteractionDelayed("x", true)
+	if _, err := run(t, ctx, `hi <@5>{{printf "%2001d" 0}}`); err != nil {
+		t.Fatal(err)
+	}
+	if len(ctx.SentMessages) != 1 || ctx.SentMessages[0].Pings.String() != "nobody" {
+		t.Errorf("followup over 2000 characters: %+v", ctx.SentMessages)
+	}
+}

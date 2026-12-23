@@ -1148,6 +1148,7 @@ func (ctx *ExecutionContext) childContext(commandID, channelID int64, data inter
 		Channels:           ctx.Channels,
 		ChannelOrder:       ctx.ChannelOrder,
 		ChannelsCannotSend: ctx.ChannelsCannotSend,
+		ThreadsHumanSilent: ctx.ThreadsHumanSilent,
 		ChannelOverwrites:  ctx.ChannelOverwrites,
 		// Copies, so a thread the child creates is the child's alone: YAGPDB's creating a
 		// thread copies the set before adding to it (addThreadToGuildSet). A nil map becomes

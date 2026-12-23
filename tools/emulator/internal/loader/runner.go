@@ -322,6 +322,13 @@ func (r *Runner) newContext(tc *TestCase, db *state.MockDB) *runtime.ExecutionCo
 			}
 			ctx.ChannelsCannotSend[ch.ID] = true
 		}
+		// a thread the bot created where no human has spoken: unset means one has
+		if ch.Thread != nil && ch.Thread.HumanSpoke != nil && !*ch.Thread.HumanSpoke {
+			if ctx.ThreadsHumanSilent == nil {
+				ctx.ThreadsHumanSilent = map[int64]bool{}
+			}
+			ctx.ThreadsHumanSilent[ch.ID] = true
+		}
 		// Threads aren't in dstate.GuildSet.Channels (YAGPDB's state tracker keeps them in
 		// GS.Threads instead), so they never appear in .Guild.Channels or ChannelOrder, and
 		// getChannel can't find them; but ChannelArg/getChannelOrThread and a name lookup
@@ -435,6 +442,14 @@ func setTriggerMessage(tc *TestCase, source string, ctx *runtime.ExecutionContex
 				name = t.Text
 			}
 			ctx.SetInteractionDelayed(name, c.Interaction.RespondedTo)
+			if c.Interaction.Deferred != "" {
+				// validate allows only message or ephemeral here
+				mode := runtime.DeferModeMessage
+				if c.Interaction.Deferred == "ephemeral" {
+					mode = runtime.DeferModeEphemeral
+				}
+				ctx.SetDelayedDeferred(mode)
+			}
 		}
 		return runtime.Trigger{}, nil
 	}
@@ -871,9 +886,9 @@ func checkScheduledRuns(runs []runtime.ScheduledRun, checks *[]ScheduledRunCheck
 	for i, check := range *checks {
 		switch check.Interaction {
 		case "", string(runtime.ScheduledNoInteraction), string(runtime.ScheduledInteractionPending),
-			string(runtime.ScheduledInteractionResponded):
+			string(runtime.ScheduledInteractionResponded), string(runtime.ScheduledInteractionDeferred):
 		default:
-			failures = append(failures, fmt.Sprintf("scheduled run check %d: interaction is %q; it takes none, pending or responded", i, check.Interaction))
+			failures = append(failures, fmt.Sprintf("scheduled run check %d: interaction is %q; it takes none, pending, responded or deferred", i, check.Interaction))
 		}
 	}
 	if len(failures) > 0 {

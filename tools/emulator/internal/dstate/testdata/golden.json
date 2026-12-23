@@ -1,0 +1,7 @@
+{
+  "memberstate": {
+    "json": "{\"User\":{\"id\":\"5\",\"username\":\"Mock\",\"global_name\":\"G\",\"avatar\":\"a\",\"banner\":\"\",\"banner_color\":\"\",\"locale\":\"\",\"discriminator\":\"0\",\"bot\":true,\"flags\":0,\"public_flags\":64,\"primary_guild\":{\"identity_guild_id\":\"1\",\"identity_enabled\":false,\"tag\":\"T\"}},\"GuildID\":1,\"Member\":{\"JoinedAt\":\"j\",\"Roles\":[7],\"Nick\":\"N\",\"Avatar\":\"\",\"Banner\":\"\",\"Pending\":false,\"PremiumSince\":null,\"Flags\":0,\"CommunicationDisabledUntil\":null},\"Presence\":null}",
+    "msgpack": "84a4557365728ca24944d30000000000000005a8557365726e616d65a44d6f636baa476c6f62616c6e616d65a147a6417661746172a161a642616e6e6572a0ab42616e6e6572436f6c6f72a0a64c6f63616c65a0ad4469736372696d696e61746f72a130a3426f74c3a5466c616773d30000000000000000ab5075626c6963466c616773d30000000000000040ac5072696d6172794775696c6484af4964656e746974794775696c644944d30000000000000001af4964656e74697479456e61626c6564c2a3546167a154a54261646765a0a74775696c644944d30000000000000001a64d656d62657289a84a6f696e65644174a16aa5526f6c657391d30000000000000007a44e69636ba14ea6417661746172a0a642616e6e6572a0a750656e64696e67c2ac5072656d69756d53696e6365c0a5466c616773d30000000000000000ba436f6d6d756e69636174696f6e44697361626c6564556e74696cc0a850726573656e6365c0",
+    "type": "*dstate.MemberState"
+  }
+}
