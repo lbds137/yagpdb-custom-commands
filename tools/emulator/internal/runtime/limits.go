@@ -228,11 +228,11 @@ func flatArgs(args []reflect.Value) []interface{} {
 
 // targetUserID follows YAGPDB's TargetUserID: a user, a mention ("<@id>" or "<@!id>"),
 // or anything ToInt64 understands. A member (.Member) isn't accepted and gives 0, as in
-// YAGPDB, where that makes setRoles a no-op and getMember nil.
+// YAGPDB, where that makes setRoles a no-op and getMember nil. Only the pointer is a user here:
+// a user value falls to the default, as YAGPDB's TargetUserID (vendor context_funcs.go:652)
+// takes only *User.
 func targetUserID(input interface{}) int64 {
 	switch t := input.(type) {
-	case types.DiscordUser:
-		return t.ID
 	case *types.DiscordUser:
 		return t.ID
 	case string:

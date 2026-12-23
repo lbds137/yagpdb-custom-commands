@@ -7,9 +7,10 @@ import (
 	"fmt"
 	"reflect"
 	"strconv"
-	"strings"
 	"time"
 
+	"github.com/lbds137/shamash/tools/emulator/internal/discordgo"
+	"github.com/lbds137/shamash/tools/emulator/internal/dstate"
 	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
 )
 
@@ -221,54 +222,13 @@ type LightDBEntry struct {
 	ExpiresAt time.Time
 }
 
-// DiscordUser represents a minimal Discord user for database entries.
-type DiscordUser struct {
-	ID            int64
-	Username      string
-	Discriminator string
-	Avatar        string
-	Bot           bool
-}
+// The types below that are aliases of discordgo's and dstate's (DiscordUser, CtxRole,
+// Timestamp, CtxMember, CtxTargetMember, CtxMemberFields, CtxReaction, CtxEmoji) are the
+// copies in internal/discordgo and internal/dstate, so a template sees the same type names,
+// methods and JSON as in YAGPDB. The aliases are the names the emulator's own code uses.
 
-// AvatarURL is discordgo's User.AvatarURL: size is required, and "" adds no size.
-func (u DiscordUser) AvatarURL(size string) string {
-	var URL string
-	if u.Avatar == "" {
-		// "For users on the new username system, `index` will be `(user_id >> 22) % 6`.
-		// For users on the legacy username system, `index` will be `discriminator % 5`."
-		var index int
-		if u.Discriminator == "0" {
-			index = int((u.ID >> 22) % 6)
-		} else {
-			discrim, _ := strconv.Atoi(u.Discriminator)
-			index = discrim % 5
-		}
-		URL = "https://cdn.discordapp.com/embed/avatars/" + strconv.Itoa(index) + ".png"
-	} else if strings.HasPrefix(u.Avatar, "a_") {
-		URL = fmt.Sprintf("https://cdn.discordapp.com/avatars/%d/%s.gif", u.ID, u.Avatar)
-	} else {
-		URL = fmt.Sprintf("https://cdn.discordapp.com/avatars/%d/%s.png", u.ID, u.Avatar)
-	}
-
-	if size != "" {
-		return URL + "?size=" + size
-	}
-	return URL
-}
-
-// Mention returns the user mention string.
-func (u DiscordUser) Mention() string {
-	return fmt.Sprintf("<@%d>", u.ID)
-}
-
-// String is discordgo's User.String: username#discriminator, or the username alone on the
-// new username system (discriminator "0").
-func (u DiscordUser) String() string {
-	if u.Discriminator == "0" {
-		return u.Username
-	}
-	return fmt.Sprintf("%s#%s", u.Username, u.Discriminator)
-}
+// DiscordUser is discordgo's User, with its methods (String, Mention, AvatarURL, BannerURL).
+type DiscordUser = discordgo.User
 
 // ForumTag is discordgo.ForumTag: a forum channel's tag, which a new post can apply.
 type ForumTag struct {
@@ -387,7 +347,9 @@ func (c *ChannelState) Mention() (string, error) {
 
 // State is the channel as .Guild.Channels holds it: every field the two share.
 func (c CtxChannel) State() ChannelState {
-	var overwrites []PermissionOverwrite
+	// An empty slice, not nil: a channel without overwrites is [] in JSON, as in YAGPDB's
+	// ChannelStateFromDgo (lib/dstate/helpers.go:169)
+	overwrites := make([]PermissionOverwrite, 0, len(c.PermissionOverwrites))
 	for _, ow := range c.PermissionOverwrites {
 		if ow != nil {
 			overwrites = append(overwrites, *ow)
@@ -445,63 +407,34 @@ const (
 	PermissionOverwriteTypeMember = 1
 )
 
-// CtxRole represents a Discord role.
-type CtxRole struct {
-	ID          int64
-	Name        string
-	Color       int
-	Permissions int64
-	Position    int
-	Mentionable bool
-	Managed     bool
-}
+// CtxRole is discordgo's Role.
+type CtxRole = discordgo.Role
 
 // Timestamp is discordgo's Timestamp: an RFC 3339 string, as Discord sends it.
-type Timestamp string
-
-// Parse parses a timestamp string into a time.Time object.
-// The only time this can fail is if Discord changes their timestamp format.
-func (t Timestamp) Parse() (time.Time, error) {
-	tim, err := time.Parse(time.RFC3339, string(t))
-	return tim.UTC(), err
-}
+type Timestamp = discordgo.Timestamp
 
 // NewTimestamp is the Timestamp Discord would send for t (2021-01-01T00:00:00.000000+00:00).
 func NewTimestamp(t time.Time) Timestamp {
 	return Timestamp(t.UTC().Format("2006-01-02T15:04:05.000000-07:00"))
 }
 
-// CtxMember represents a Discord guild member.
-type CtxMember struct {
-	User     DiscordUser
-	Nick     string
-	Roles    []int64
-	JoinedAt Timestamp
-}
+// CtxMember is discordgo's Member: what the getMember template func returns.
+type CtxMember = discordgo.Member
 
-// CtxTargetMember mirrors dstate.MemberState (lib/dstate/interface.go:305): the bot's
-// member state as bot.GetMember returns it for .TargetMember — NOT discordgo.Member
-// (what the getMember template func returns): Nick/JoinedAt/Roles live under .Member.
-type CtxTargetMember struct {
-	User    DiscordUser
-	GuildID int64
-	Member  *CtxMemberFields
-}
+// CtxTargetMember is dstate's MemberState: the bot's member state as bot.GetMember returns
+// it for .TargetMember, NOT discordgo.Member (what getMember returns). Its Nick, JoinedAt and
+// Roles live under .Member.
+type CtxTargetMember = dstate.MemberState
 
-// CtxMemberFields mirrors dstate.MemberFields (lib/dstate/interface.go:315), the member
-// fields Discord doesn't always send.
-type CtxMemberFields struct {
-	JoinedAt Timestamp
-	Roles    []int64
-	Nick     string
-}
+// CtxMemberFields is dstate's MemberFields, the member fields Discord doesn't always send.
+type CtxMemberFields = dstate.MemberFields
 
 // CtxMessage represents a Discord message.
 type CtxMessage struct {
 	ID              int64
 	ChannelID       int64
 	GuildID         int64
-	Author          DiscordUser
+	Author          *DiscordUser
 	Content         string
 	Timestamp       Timestamp
 	EditedTimestamp Timestamp // "" until edited
@@ -524,33 +457,11 @@ func (m CtxMessage) Link() string {
 	return fmt.Sprintf("https://discord.com/channels/%v/%v/%v", m.GuildID, m.ChannelID, m.ID)
 }
 
-// CtxReaction mirrors discordgo.MessageReaction, the .Reaction of reaction-triggered commands.
-type CtxReaction struct {
-	UserID    int64
-	MessageID int64
-	ChannelID int64
-	GuildID   int64
-	Emoji     CtxEmoji
-}
+// CtxReaction is discordgo's MessageReaction, the .Reaction of reaction-triggered commands.
+type CtxReaction = discordgo.MessageReaction
 
-// CtxEmoji mirrors discordgo.Emoji.
-type CtxEmoji struct {
-	ID       int64
-	Name     string
-	Animated bool
-}
-
-// APIName returns the emoji as Discord's API names it: "name:id" for custom emoji,
-// the character itself for Unicode emoji.
-func (e CtxEmoji) APIName() string {
-	if e.ID != 0 && e.Name != "" {
-		return fmt.Sprintf("%s:%d", e.Name, e.ID)
-	}
-	if e.Name != "" {
-		return e.Name
-	}
-	return fmt.Sprint(e.ID)
-}
+// CtxEmoji is discordgo's Emoji, with its MessageFormat and APIName methods.
+type CtxEmoji = discordgo.Emoji
 
 // MessageSend stands in for the *discordgo.MessageSend that YAGPDB's complexMessage and
 // complexMessageEdit build (both are CreateComplexMessage, context.go:113-114), and that

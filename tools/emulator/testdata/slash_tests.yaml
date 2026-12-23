@@ -24,7 +24,7 @@ tests:
       output_equals: |
         probe/probe sub="" args=12 cmdargs=11 first=probe
         string=hello int64=3 float64=0.5 bool=true
-        who=ptr 5 MockUser where=9 staff-log rank=111 Staff whom=111 *types.CtxRole flavor=mint level=int64 weight=float64
+        who=ptr 5 MockUser where=9 staff-log rank=111 Staff whom=111 *discordgo.Role flavor=mint level=int64 weight=float64
         message: id=0 author=42 member=42 channel=123456789012345678
         data: probe type=1 options=11 slash=true user=42
     assertions:
@@ -42,7 +42,7 @@ tests:
       output_contains: "args=9 cmdargs=8 first=probe"
     assertions:
       sent_messages:
-        - content_contains: "whom=5 *types.DiscordUser"
+        - content_contains: "whom=5 *discordgo.User"
 
   - name: "A subcommand: .SubCommand, its own options, an optional integer given; the ephemeral deferral is filled by the output"
     template: "templates/slash_subcommands.gohtml"
@@ -105,7 +105,7 @@ tests:
     context:
       interaction: { type: slash, options: { who: 6 } }
     expected:
-      output_equals: "*types.DiscordUser 6 not a member"
+      output_equals: "*discordgo.User 6 not a member"
 
   - name: "ephemeralResponse makes the printed reply private; sendResponse is the response, the output a followup"
     template_source: |

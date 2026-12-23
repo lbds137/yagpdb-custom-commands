@@ -254,8 +254,8 @@ func TestMessageByTrigger(t *testing.T) {
 	ctx = withChildren(roleCtx())
 	ctx.Reaction = &types.CtxReaction{MessageID: 55, ChannelID: ctx.ChannelID}
 	ctx.Messages = []types.CtxMessage{
-		{ID: 55, ChannelID: ctx.ChannelID + 1, Author: types.DiscordUser{ID: 6}, Content: "elsewhere"},
-		{ID: 55, ChannelID: ctx.ChannelID, Author: types.DiscordUser{ID: 5}, Content: "hi"},
+		{ID: 55, ChannelID: ctx.ChannelID + 1, Author: &types.DiscordUser{ID: 6}, Content: "elsewhere"},
+		{ID: 55, ChannelID: ctx.ChannelID, Author: &types.DiscordUser{ID: 5}, Content: "hi"},
 	}
 	out, err = run(t, ctx, src+`{{.ReactionMessage.ID}}`)
 	want = fmt.Sprintf("child %d [hi] %d | grandchild %d [hi]", u, ctx.ChannelID, u)
@@ -307,7 +307,7 @@ func TestReplyPings(t *testing.T) {
 	for _, c := range cases {
 		ctx := roleCtx()
 		ctx.Channels = map[int64]string{ctx.ChannelID: ctx.ChannelName, 42: "other"}
-		ctx.Messages = []types.CtxMessage{{ID: 77, ChannelID: ctx.ChannelID, Author: types.DiscordUser{ID: 6}}}
+		ctx.Messages = []types.CtxMessage{{ID: 77, ChannelID: ctx.ChannelID, Author: &types.DiscordUser{ID: 6}}}
 		ctx.MessageID = 55
 		if err := ctx.SetTriggerMessage(Trigger{Type: "Command", Text: "c"}, "-c"); err != nil {
 			t.Fatal(err)

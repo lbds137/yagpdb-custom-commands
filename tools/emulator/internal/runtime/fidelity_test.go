@@ -329,7 +329,7 @@ func TestMembersHaveNicksAndJoinTimes(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Without a join time a member joined 30 days (720 hours) ago; JoinedAt is a string, as in discordgo
-	if want := "My Nick|Me|Five|12|720|types.Timestamp"; out != want {
+	if want := "My Nick|Me|Five|12|720|discordgo.Timestamp"; out != want {
 		t.Errorf("got %q, want %q", out, want)
 	}
 }
