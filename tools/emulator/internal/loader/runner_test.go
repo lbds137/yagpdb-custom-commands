@@ -317,6 +317,57 @@ func TestLongDBCheckKeyIsCut(t *testing.T) {
 	}
 }
 
+// cutValueSrc stores a value over YAGPDB's 100000-byte limit, which can't be read back.
+const cutValueSrc = `{{dbSet 0 "cut" (printf "%s%20s" (printf "%099990d" 1) "")}}`
+
+// A db_checks entry on a value that can't be read back fails with the reason, for each check
+// that reads the value; not_exists fails with the stored text.
+func TestDBChecksOnAValueThatCantBeReadBack(t *testing.T) {
+	cases := []struct {
+		name  string
+		check DBCheck
+		want  string
+	}{
+		{"value_contains", DBCheck{Key: "cut", ValueContains: "1"},
+			"db entry [user=0, key=cut] can't be read back: unexpected EOF"},
+		{"value_equals", DBCheck{Key: "cut", ValueEquals: "x"},
+			"db entry [user=0, key=cut] can't be read back: unexpected EOF"},
+		{"not_exists", DBCheck{Key: "cut", NotExists: true},
+			"should not exist but has value: <can't be read back: unexpected EOF>"},
+	}
+	for _, c := range cases {
+		tc := &TestCase{
+			Name:           c.name,
+			TemplateSource: cutValueSrc,
+			Assertions:     Assertions{DBChecks: []DBCheck{c.check}},
+		}
+		tc.applyDefaults()
+		res := NewRunner(RunnerConfig{}).RunTest(tc)
+		if res.Error != nil || len(res.Failures) != 1 || !strings.Contains(res.Failures[0], c.want) {
+			t.Errorf("%s: got error %v, failures %q; want one containing %q",
+				c.name, res.Error, res.Failures, c.want)
+		}
+	}
+}
+
+// value_contains looks at a plain string as it is, quote included, and at a nested dict in
+// its JSON form, so both checks pass here.
+func TestDBValueContainsReadsStringsAndNestedDicts(t *testing.T) {
+	tc := &TestCase{
+		Name: "contains",
+		TemplateSource: `{{dbSet 0 "q" "say \"hi\""}}` +
+			`{{dbSet 0 "d" (sdict "in" (sdict "x" "deep"))}}`,
+		Assertions: Assertions{DBChecks: []DBCheck{
+			{Key: "q", ValueContains: `"hi"`},
+			{Key: "d", ValueContains: "deep"},
+		}},
+	}
+	tc.applyDefaults()
+	if res := NewRunner(RunnerConfig{}).RunTest(tc); res.Error != nil || len(res.Failures) != 0 {
+		t.Errorf("got %v, %q", res.Error, res.Failures)
+	}
+}
+
 // embed_contains and embed_title match any of a message's embeds, not just the first
 func TestEmbedChecksMatchAnyEmbed(t *testing.T) {
 	src := `{{sendMessage 9 (complexMessage "embed" (cslice (cembed "title" "first") (cembed "title" "second")))}}`

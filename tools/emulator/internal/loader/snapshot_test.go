@@ -287,3 +287,22 @@ func TestSnapshotHoldsComponents(t *testing.T) {
 		t.Errorf("second run should match the snapshot: %+v", res)
 	}
 }
+
+// A stored value that can't be read back snapshots as the reason, and the run still passes:
+// the row exists, as YAGPDB keeps it, and only reading it fails.
+func TestSnapshotOfAValueThatCantBeReadBack(t *testing.T) {
+	dir := t.TempDir()
+	src := `{{dbSet 0 "cut" (printf "%s%20s" (printf "%099990d" 1) "")}}hello`
+	r := NewRunner(RunnerConfig{BaseDir: dir})
+	if res := r.RunTest(snapshotTest(dir, src)); !res.Passed || !res.SnapshotWritten {
+		t.Fatalf("first run should pass and write: %+v", res)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "__snapshots__", "suite.snap.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// the snapshot is YAML, which doubles the apostrophe inside its single quotes
+	if want := "<can''t be read back: unexpected EOF>"; !strings.Contains(string(data), want) {
+		t.Errorf("snapshot missing %q:\n%s", want, data)
+	}
+}

@@ -4,7 +4,6 @@ package types
 import (
 	"errors"
 	"fmt"
-	"reflect"
 	"strconv"
 	"time"
 
@@ -21,91 +20,9 @@ type (
 	Slice = yagstd.Slice
 )
 
-// ForStorage returns a value as the mock database keeps it: a deep copy with the types
-// YAGPDB's msgpack round trip (v4, sdict/dict/cslice registered as extensions) gives back.
-// Changing the original afterwards doesn't change the database.
-//   - SDict, Dict and Slice (and pointers to them) stay those types
-//   - other maps stay plain maps (map[string]interface{} when every key is a string)
-//   - other slices and arrays become []interface{}
-//   - signed integers of every kind (time.Duration too) become int64, unsigned uint64
-//   - times come back in the local time zone
-//
-// Map keys are converted the same way, so a dict keyed by int is keyed by int64.
-func ForStorage(v interface{}) interface{} {
-	switch t := v.(type) {
-	case nil:
-		return nil
-	case SDict:
-		return copySDict(t, ForStorage)
-	case *SDict:
-		if t == nil {
-			return nil
-		}
-		return copySDict(*t, ForStorage)
-	case Dict:
-		return copyDict(t, ForStorage)
-	case *Dict:
-		if t == nil {
-			return nil
-		}
-		return copyDict(*t, ForStorage)
-	case Slice:
-		return copySlice(t, ForStorage)
-	case *Slice:
-		if t == nil {
-			return nil
-		}
-		return copySlice(*t, ForStorage)
-	case time.Time:
-		return t.Local()
-	case *time.Time:
-		if t == nil {
-			return nil
-		}
-		return t.Local()
-	}
-	rv := reflect.ValueOf(v)
-	switch rv.Kind() {
-	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		return rv.Int()
-	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
-		return rv.Uint()
-	case reflect.Map:
-		allStrings := true
-		for _, k := range rv.MapKeys() {
-			if k.Kind() != reflect.String && !(k.Kind() == reflect.Interface && k.Elem().Kind() == reflect.String) {
-				allStrings = false
-				break
-			}
-		}
-		if allStrings {
-			out := make(map[string]interface{}, rv.Len())
-			for it := rv.MapRange(); it.Next(); {
-				out[fmt.Sprint(it.Key().Interface())] = ForStorage(it.Value().Interface())
-			}
-			return out
-		}
-		out := make(map[interface{}]interface{}, rv.Len())
-		for it := rv.MapRange(); it.Next(); {
-			out[ForStorage(it.Key().Interface())] = ForStorage(it.Value().Interface())
-		}
-		return out
-	case reflect.Slice, reflect.Array:
-		if rv.Type().Elem().Kind() == reflect.Uint8 {
-			return v // []byte is stored as bytes
-		}
-		out := make([]interface{}, rv.Len())
-		for i := range out {
-			out[i] = ForStorage(rv.Index(i).Interface())
-		}
-		return out
-	}
-	return v
-}
-
-// FixtureForStorage stores a value from a YAML or JSON test fixture. Fixtures stand in
-// for data a command saved with sdict/dict, so their maps become SDicts, or Dicts when
-// a key isn't a string; the rest is ForStorage.
+// FixtureForStorage converts a value from a YAML or JSON test fixture to the container types
+// a command's stored value has: maps become SDicts (Dicts when a key isn't a string) and
+// lists become Slices, recursively. Anything else is returned as it is.
 func FixtureForStorage(v interface{}) interface{} {
 	switch t := v.(type) {
 	case map[string]interface{}:
@@ -113,7 +30,7 @@ func FixtureForStorage(v interface{}) interface{} {
 		for k, e := range t {
 			out[k] = FixtureForStorage(e)
 		}
-		return ForStorage(out)
+		return out
 	case map[interface{}]interface{}:
 		allStrings := true
 		for k := range t {
@@ -127,98 +44,21 @@ func FixtureForStorage(v interface{}) interface{} {
 			for k, e := range t {
 				out[k.(string)] = FixtureForStorage(e)
 			}
-			return ForStorage(out)
+			return out
 		}
 		out := make(Dict, len(t))
 		for k, e := range t {
 			out[k] = FixtureForStorage(e)
 		}
-		return ForStorage(out)
+		return out
 	case []interface{}:
 		out := make(Slice, len(t))
 		for i, e := range t {
 			out[i] = FixtureForStorage(e)
 		}
-		return ForStorage(out)
-	}
-	return ForStorage(v)
-}
-
-// ForTemplate returns a stored value the way YAGPDB's dbGet hands it to a template: a
-// fresh copy in which every sdict, dict and cslice is a pointer (*SDict, *Dict, *Slice)
-// and times are *time.Time, as msgpack's extension decoding produces them. Changing it
-// doesn't change the database until the template calls dbSet.
-func ForTemplate(v interface{}) interface{} {
-	switch t := v.(type) {
-	case SDict:
-		c := copySDict(t, ForTemplate)
-		return &c
-	case Dict:
-		c := copyDict(t, ForTemplate)
-		return &c
-	case Slice:
-		c := copySlice(t, ForTemplate)
-		return &c
-	case time.Time:
-		return &t
-	case map[string]interface{}:
-		out := make(map[string]interface{}, len(t))
-		for k, e := range t {
-			out[k] = ForTemplate(e)
-		}
-		return out
-	case map[interface{}]interface{}:
-		out := make(map[interface{}]interface{}, len(t))
-		for k, e := range t {
-			out[k] = ForTemplate(e)
-		}
-		return out
-	case []interface{}:
-		out := make([]interface{}, len(t))
-		for i, e := range t {
-			out[i] = ForTemplate(e)
-		}
 		return out
 	}
 	return v
-}
-
-func copySDict(in map[string]interface{}, conv func(interface{}) interface{}) SDict {
-	out := make(SDict, len(in))
-	for k, e := range in {
-		out[k] = conv(e)
-	}
-	return out
-}
-
-func copyDict(in Dict, conv func(interface{}) interface{}) Dict {
-	out := make(Dict, len(in))
-	for k, e := range in {
-		out[ForStorage(k)] = conv(e)
-	}
-	return out
-}
-
-func copySlice(in []interface{}, conv func(interface{}) interface{}) Slice {
-	out := make(Slice, len(in))
-	for i, e := range in {
-		out[i] = conv(e)
-	}
-	return out
-}
-
-// LightDBEntry represents a database entry, matching YAGPDB's LightDBEntry.
-type LightDBEntry struct {
-	ID        int64
-	GuildID   int64
-	UserID    int64
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	Key       string
-	Value     interface{}
-	ValueSize int
-	User      DiscordUser
-	ExpiresAt time.Time
 }
 
 // The types below that are aliases of discordgo's and dstate's (DiscordUser, CtxRole,

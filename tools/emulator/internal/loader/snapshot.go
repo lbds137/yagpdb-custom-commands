@@ -13,6 +13,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/lbds137/shamash/tools/emulator/internal/customcommands"
 	"github.com/lbds137/shamash/tools/emulator/internal/runtime"
 	"github.com/lbds137/shamash/tools/emulator/internal/state"
 	"github.com/lbds137/shamash/tools/emulator/internal/types"
@@ -144,17 +145,41 @@ func takeSnapshot(output string, ctx *runtime.ExecutionContext, db *state.MockDB
 		}
 		snap.InteractionResponses = append(snap.InteractionResponses, sr)
 	}
-	entries := db.GetAll()
-	sort.Slice(entries, func(i, j int) bool {
-		if entries[i].UserID != entries[j].UserID {
-			return entries[i].UserID < entries[j].UserID
+	rows := db.GetAll()
+	sort.Slice(rows, func(i, j int) bool {
+		if rows[i].UserID != rows[j].UserID {
+			return rows[i].UserID < rows[j].UserID
 		}
-		return entries[i].Key < entries[j].Key
+		return rows[i].Key < rows[j].Key
 	})
-	for _, e := range entries {
-		snap.DB = append(snap.DB, SnapshotEntry{UserID: e.UserID, Key: snapText(e.Key), Value: snapText(compactJSON(e.Value))})
+	for _, row := range rows {
+		snap.DB = append(snap.DB, SnapshotEntry{UserID: row.UserID, Key: snapText(row.Key), Value: snapText(snapshotValue(row))})
 	}
 	return snap
+}
+
+// snapshotValue is a row's value as a snapshot records it: compact JSON of the decoded value,
+// or the reason it can't be read back.
+func snapshotValue(row *customcommands.TemplatesUserDatabase) string {
+	entry, err := customcommands.ToLightDBEntry(row)
+	if err != nil {
+		return cantBeReadBack(err)
+	}
+	return compactJSON(entry.Value)
+}
+
+// storedText is a row's value for a check's message: readable JSON of the decoded value, or
+// the reason it can't be read back. Snapshot and message share the same reason text.
+func storedText(row *customcommands.TemplatesUserDatabase) string {
+	entry, err := customcommands.ToLightDBEntry(row)
+	if err != nil {
+		return cantBeReadBack(err)
+	}
+	return readableJSON(entry.Value)
+}
+
+func cantBeReadBack(err error) string {
+	return fmt.Sprintf("<can't be read back: %v>", err)
 }
 
 func snapshotMessages(messages []runtime.SentMessage) []SnapshotMessage {

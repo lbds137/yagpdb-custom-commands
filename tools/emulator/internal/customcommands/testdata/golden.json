@@ -1,0 +1,434 @@
+[
+  {
+    "Name": "nil",
+    "Msgpack": "c0",
+    "EncodeErr": "",
+    "Decoded": "nil",
+    "DecodeErr": "",
+    "JSON": "null",
+    "Size": 1
+  },
+  {
+    "Name": "nil_member",
+    "Msgpack": "c0",
+    "EncodeErr": "",
+    "Decoded": "nil",
+    "DecodeErr": "",
+    "JSON": "null",
+    "Size": 1
+  },
+  {
+    "Name": "bool",
+    "Msgpack": "c3",
+    "EncodeErr": "",
+    "Decoded": "bool(true)",
+    "DecodeErr": "",
+    "JSON": "true",
+    "Size": 1
+  },
+  {
+    "Name": "string",
+    "Msgpack": "a178",
+    "EncodeErr": "",
+    "Decoded": "string(\"x\")",
+    "DecodeErr": "",
+    "JSON": "\"x\"",
+    "Size": 2
+  },
+  {
+    "Name": "string_number",
+    "Msgpack": "a135",
+    "EncodeErr": "",
+    "Decoded": "string(\"5\")",
+    "DecodeErr": "",
+    "JSON": "\"5\"",
+    "Size": 2
+  },
+  {
+    "Name": "bytes",
+    "Msgpack": "c4026162",
+    "EncodeErr": "",
+    "Decoded": "[]byte(6162)",
+    "DecodeErr": "",
+    "JSON": "\"YWI=\"",
+    "Size": 4
+  },
+  {
+    "Name": "int",
+    "Msgpack": "d30000000000000005",
+    "EncodeErr": "",
+    "Decoded": "float64(5)",
+    "DecodeErr": "",
+    "JSON": "5",
+    "Size": 9
+  },
+  {
+    "Name": "int64",
+    "Msgpack": "d30000000000000005",
+    "EncodeErr": "",
+    "Decoded": "float64(5)",
+    "DecodeErr": "",
+    "JSON": "5",
+    "Size": 9
+  },
+  {
+    "Name": "int8",
+    "Msgpack": "d005",
+    "EncodeErr": "",
+    "Decoded": "float64(5)",
+    "DecodeErr": "",
+    "JSON": "5",
+    "Size": 2
+  },
+  {
+    "Name": "uint8",
+    "Msgpack": "cc05",
+    "EncodeErr": "",
+    "Decoded": "float64(5)",
+    "DecodeErr": "",
+    "JSON": "5",
+    "Size": 2
+  },
+  {
+    "Name": "uint64",
+    "Msgpack": "cf0000000000000005",
+    "EncodeErr": "",
+    "Decoded": "float64(5)",
+    "DecodeErr": "",
+    "JSON": "5",
+    "Size": 9
+  },
+  {
+    "Name": "float32",
+    "Msgpack": "ca3fc00000",
+    "EncodeErr": "",
+    "Decoded": "float64(1.5)",
+    "DecodeErr": "",
+    "JSON": "1.5",
+    "Size": 5
+  },
+  {
+    "Name": "float64",
+    "Msgpack": "cb4040400000000000",
+    "EncodeErr": "",
+    "Decoded": "float64(32.5)",
+    "DecodeErr": "",
+    "JSON": "32.5",
+    "Size": 9
+  },
+  {
+    "Name": "duration",
+    "Msgpack": "d30000000df8475800",
+    "EncodeErr": "",
+    "Decoded": "float64(6e+10)",
+    "DecodeErr": "",
+    "JSON": "60000000000",
+    "Size": 9
+  },
+  {
+    "Name": "month",
+    "Msgpack": "d30000000000000003",
+    "EncodeErr": "",
+    "Decoded": "float64(3)",
+    "DecodeErr": "",
+    "JSON": "3",
+    "Size": 9
+  },
+  {
+    "Name": "channel_type",
+    "Msgpack": "d3000000000000000f",
+    "EncodeErr": "",
+    "Decoded": "float64(15)",
+    "DecodeErr": "",
+    "JSON": "15",
+    "Size": 9
+  },
+  {
+    "Name": "timestamp",
+    "Msgpack": "b4323032362d30312d30325430333a30343a30355a",
+    "EncodeErr": "",
+    "Decoded": "string(\"2026-01-02T03:04:05Z\")",
+    "DecodeErr": "",
+    "JSON": "\"2026-01-02T03:04:05Z\"",
+    "Size": 21
+  },
+  {
+    "Name": "time",
+    "Msgpack": "d7ff00005dc0695735a5",
+    "EncodeErr": "",
+    "Decoded": "*time.Time(2026-01-02T03:04:05.000006Z)",
+    "DecodeErr": "",
+    "JSON": "\"2026-01-01T22:04:05.000006-05:00\"",
+    "Size": 10
+  },
+  {
+    "Name": "time_pointer",
+    "Msgpack": "d7ff00005dc0695735a5",
+    "EncodeErr": "",
+    "Decoded": "*time.Time(2026-01-02T03:04:05.000006Z)",
+    "DecodeErr": "",
+    "JSON": "\"2026-01-01T22:04:05.000006-05:00\"",
+    "Size": 10
+  },
+  {
+    "Name": "sdict",
+    "Msgpack": "c70c0181a161d30000000000000001",
+    "EncodeErr": "",
+    "Decoded": "*templates.SDict{string(\"a\"): int64(1)}",
+    "DecodeErr": "",
+    "JSON": "{\"a\":1}",
+    "Size": 15
+  },
+  {
+    "Name": "sdict_pointer",
+    "Msgpack": "c70c0181a161d30000000000000001",
+    "EncodeErr": "",
+    "Decoded": "*templates.SDict{string(\"a\"): int64(1)}",
+    "DecodeErr": "",
+    "JSON": "{\"a\":1}",
+    "Size": 15
+  },
+  {
+    "Name": "sdict_nested",
+    "Msgpack": "c7250181a161c71f0181a162c7190392d30000000000000001c70c0281d30000000000000002a178",
+    "EncodeErr": "",
+    "Decoded": "*templates.SDict{string(\"a\"): *templates.SDict{string(\"b\"): *templates.Slice[int64(1), *templates.Dict{int64(2): string(\"x\")}]}}",
+    "DecodeErr": "",
+    "JSON": "{\"a\":{\"b\":[1,{\"2\":\"x\"}]}}",
+    "Size": 40
+  },
+  {
+    "Name": "dict_int_key",
+    "Msgpack": "c70c0281d30000000000000001a178",
+    "EncodeErr": "",
+    "Decoded": "*templates.Dict{int64(1): string(\"x\")}",
+    "DecodeErr": "",
+    "JSON": "{\"1\":\"x\"}",
+    "Size": 15
+  },
+  {
+    "Name": "dict_string_key",
+    "Msgpack": "c70c0281a161d30000000000000001",
+    "EncodeErr": "",
+    "Decoded": "*templates.Dict{string(\"a\"): int64(1)}",
+    "DecodeErr": "",
+    "JSON": "{\"a\":1}",
+    "Size": 15
+  },
+  {
+    "Name": "cslice",
+    "Msgpack": "c7170394d30000000000000001a161c0d7ff00005dc0695735a5",
+    "EncodeErr": "",
+    "Decoded": "*templates.Slice[int64(1), string(\"a\"), nil, *time.Time(2026-01-02T03:04:05.000006Z)]",
+    "DecodeErr": "",
+    "JSON": "[1,\"a\",null,\"2026-01-01T22:04:05.000006-05:00\"]",
+    "Size": 26
+  },
+  {
+    "Name": "plain_map",
+    "Msgpack": "81a161d30000000000000001",
+    "EncodeErr": "",
+    "Decoded": "map[string]interface {}{string(\"a\"): int64(1)}",
+    "DecodeErr": "",
+    "JSON": "{\"a\":1}",
+    "Size": 12
+  },
+  {
+    "Name": "plain_map_mixed",
+    "Msgpack": "81d3000000000000000181a162d30000000000000002",
+    "EncodeErr": "",
+    "Decoded": "map[interface {}]interface {}{int64(1): map[string]interface {}{string(\"b\"): int64(2)}}",
+    "DecodeErr": "",
+    "JSON": "{\"1\":{\"b\":2}}",
+    "Size": 22
+  },
+  {
+    "Name": "map_string_string",
+    "Msgpack": "81a161a162",
+    "EncodeErr": "",
+    "Decoded": "map[string]interface {}{string(\"a\"): string(\"b\")}",
+    "DecodeErr": "",
+    "JSON": "{\"a\":\"b\"}",
+    "Size": 5
+  },
+  {
+    "Name": "sdict_plain_map",
+    "Msgpack": "c70f0181a16181a162d30000000000000001",
+    "EncodeErr": "",
+    "Decoded": "*templates.SDict{string(\"a\"): map[string]interface {}{string(\"b\"): int64(1)}}",
+    "DecodeErr": "",
+    "JSON": "{\"a\":{\"b\":1}}",
+    "Size": 18
+  },
+  {
+    "Name": "sdict_plain_int_map",
+    "Msgpack": "c7160181a16181d30000000000000001d30000000000000002",
+    "EncodeErr": "",
+    "Decoded": "*templates.SDict{string(\"a\"): map[interface {}]interface {}{int64(1): int64(2)}}",
+    "DecodeErr": "",
+    "JSON": "{\"a\":{\"1\":2}}",
+    "Size": 25
+  },
+  {
+    "Name": "cslice_plain_map",
+    "Msgpack": "c70d039181a162d30000000000000001",
+    "EncodeErr": "",
+    "Decoded": "*templates.Slice[map[string]interface {}{string(\"b\"): int64(1)}]",
+    "DecodeErr": "",
+    "JSON": "[{\"b\":1}]",
+    "Size": 16
+  },
+  {
+    "Name": "map_slice_key",
+    "Msgpack": "8191d30000000000000001d30000000000000001",
+    "EncodeErr": "",
+    "Decoded": "",
+    "DecodeErr": "panic decoding db entry: runtime error: hash of unhashable type []interface {}",
+    "JSON": "",
+    "Size": 20
+  },
+  {
+    "Name": "dict_dict_key",
+    "Msgpack": "c7170281c70a0391d30000000000000001d30000000000000001",
+    "EncodeErr": "",
+    "Decoded": "*templates.Dict{*templates.Slice[int64(1)]: int64(1)}",
+    "DecodeErr": "",
+    "JSON": "ERR json: error calling MarshalJSON for type *templates.Dict: cannot encode dict with key type *templates.Slice; only string and integer keys are supported",
+    "Size": 26
+  },
+  {
+    "Name": "int64_slice",
+    "Msgpack": "92d30000000000000001d30000000000000002",
+    "EncodeErr": "",
+    "Decoded": "[]interface {}[int64(1), int64(2)]",
+    "DecodeErr": "",
+    "JSON": "[1,2]",
+    "Size": 19
+  },
+  {
+    "Name": "string_slice",
+    "Msgpack": "91a161",
+    "EncodeErr": "",
+    "Decoded": "[]interface {}[string(\"a\")]",
+    "DecodeErr": "",
+    "JSON": "[\"a\"]",
+    "Size": 3
+  },
+  {
+    "Name": "array",
+    "Msgpack": "92d30000000000000001d30000000000000002",
+    "EncodeErr": "",
+    "Decoded": "[]interface {}[int64(1), int64(2)]",
+    "DecodeErr": "",
+    "JSON": "[1,2]",
+    "Size": 19
+  },
+  {
+    "Name": "user",
+    "Msgpack": "8ca24944d30000000000000005a8557365726e616d65a44d6f636baa476c6f62616c6e616d65a0a6417661746172a0a642616e6e6572a0ab42616e6e6572436f6c6f72a0a64c6f63616c65a0ad4469736372696d696e61746f72a130a3426f74c2a5466c616773d30000000000000000ab5075626c6963466c616773d30000000000000000ac5072696d6172794775696c64c0",
+    "EncodeErr": "",
+    "Decoded": "map[string]interface {}{string(\"Avatar\"): string(\"\"), string(\"Banner\"): string(\"\"), string(\"BannerColor\"): string(\"\"), string(\"Bot\"): bool(false), string(\"Discriminator\"): string(\"0\"), string(\"Flags\"): int64(0), string(\"Globalname\"): string(\"\"), string(\"ID\"): int64(5), string(\"Locale\"): string(\"\"), string(\"PrimaryGuild\"): nil, string(\"PublicFlags\"): int64(0), string(\"Username\"): string(\"Mock\")}",
+    "DecodeErr": "",
+    "JSON": "{\"Avatar\":\"\",\"Banner\":\"\",\"BannerColor\":\"\",\"Bot\":false,\"Discriminator\":\"0\",\"Flags\":0,\"Globalname\":\"\",\"ID\":5,\"Locale\":\"\",\"PrimaryGuild\":null,\"PublicFlags\":0,\"Username\":\"Mock\"}",
+    "Size": 147
+  },
+  {
+    "Name": "member",
+    "Msgpack": "8da74775696c644944d30000000000000001a84a6f696e65644174b4323032362d30312d30325430333a30343a30355aa44e69636ba14ea6417661746172a0a642616e6e6572a0a444656166c2a44d757465c2a4557365728ca24944d30000000000000005a8557365726e616d65a44d6f636baa476c6f62616c6e616d65a0a6417661746172a0a642616e6e6572a0ab42616e6e6572436f6c6f72a0a64c6f63616c65a0ad4469736372696d696e61746f72a130a3426f74c2a5466c616773d30000000000000000ab5075626c6963466c616773d30000000000000000ac5072696d6172794775696c64c0a5526f6c657391d30000000000000008ac5072656d69756d53696e6365c0a5466c616773d30000000000000000a750656e64696e67c2ba436f6d6d756e69636174696f6e44697361626c6564556e74696cc0",
+    "EncodeErr": "",
+    "Decoded": "map[string]interface {}{string(\"Avatar\"): string(\"\"), string(\"Banner\"): string(\"\"), string(\"CommunicationDisabledUntil\"): nil, string(\"Deaf\"): bool(false), string(\"Flags\"): int64(0), string(\"GuildID\"): int64(1), string(\"JoinedAt\"): string(\"2026-01-02T03:04:05Z\"), string(\"Mute\"): bool(false), string(\"Nick\"): string(\"N\"), string(\"Pending\"): bool(false), string(\"PremiumSince\"): nil, string(\"Roles\"): []interface {}[int64(8)], string(\"User\"): map[string]interface {}{string(\"Avatar\"): string(\"\"), string(\"Banner\"): string(\"\"), string(\"BannerColor\"): string(\"\"), string(\"Bot\"): bool(false), string(\"Discriminator\"): string(\"0\"), string(\"Flags\"): int64(0), string(\"Globalname\"): string(\"\"), string(\"ID\"): int64(5), string(\"Locale\"): string(\"\"), string(\"PrimaryGuild\"): nil, string(\"PublicFlags\"): int64(0), string(\"Username\"): string(\"Mock\")}}",
+    "DecodeErr": "",
+    "JSON": "{\"Avatar\":\"\",\"Banner\":\"\",\"CommunicationDisabledUntil\":null,\"Deaf\":false,\"Flags\":0,\"GuildID\":1,\"JoinedAt\":\"2026-01-02T03:04:05Z\",\"Mute\":false,\"Nick\":\"N\",\"Pending\":false,\"PremiumSince\":null,\"Roles\":[8],\"User\":{\"Avatar\":\"\",\"Banner\":\"\",\"BannerColor\":\"\",\"Bot\":false,\"Discriminator\":\"0\",\"Flags\":0,\"Globalname\":\"\",\"ID\":5,\"Locale\":\"\",\"PrimaryGuild\":null,\"PublicFlags\":0,\"Username\":\"Mock\"}}",
+    "Size": 317
+  },
+  {
+    "Name": "member_state",
+    "Msgpack": "84a4557365728ca24944d30000000000000005a8557365726e616d65a44d6f636baa476c6f62616c6e616d65a0a6417661746172a0a642616e6e6572a0ab42616e6e6572436f6c6f72a0a64c6f63616c65a0ad4469736372696d696e61746f72a130a3426f74c2a5466c616773d30000000000000000ab5075626c6963466c616773d30000000000000000ac5072696d6172794775696c64c0a74775696c644944d30000000000000001a64d656d62657289a84a6f696e65644174b4323032362d30312d30325430333a30343a30355aa5526f6c657391d30000000000000008a44e69636ba14ea6417661746172a0a642616e6e6572a0a750656e64696e67c2ac5072656d69756d53696e6365c0a5466c616773d30000000000000000ba436f6d6d756e69636174696f6e44697361626c6564556e74696cc0a850726573656e6365c0",
+    "EncodeErr": "",
+    "Decoded": "map[string]interface {}{string(\"GuildID\"): int64(1), string(\"Member\"): map[string]interface {}{string(\"Avatar\"): string(\"\"), string(\"Banner\"): string(\"\"), string(\"CommunicationDisabledUntil\"): nil, string(\"Flags\"): int64(0), string(\"JoinedAt\"): string(\"2026-01-02T03:04:05Z\"), string(\"Nick\"): string(\"N\"), string(\"Pending\"): bool(false), string(\"PremiumSince\"): nil, string(\"Roles\"): []interface {}[int64(8)]}, string(\"Presence\"): nil, string(\"User\"): map[string]interface {}{string(\"Avatar\"): string(\"\"), string(\"Banner\"): string(\"\"), string(\"BannerColor\"): string(\"\"), string(\"Bot\"): bool(false), string(\"Discriminator\"): string(\"0\"), string(\"Flags\"): int64(0), string(\"Globalname\"): string(\"\"), string(\"ID\"): int64(5), string(\"Locale\"): string(\"\"), string(\"PrimaryGuild\"): nil, string(\"PublicFlags\"): int64(0), string(\"Username\"): string(\"Mock\")}}",
+    "DecodeErr": "",
+    "JSON": "{\"GuildID\":1,\"Member\":{\"Avatar\":\"\",\"Banner\":\"\",\"CommunicationDisabledUntil\":null,\"Flags\":0,\"JoinedAt\":\"2026-01-02T03:04:05Z\",\"Nick\":\"N\",\"Pending\":false,\"PremiumSince\":null,\"Roles\":[8]},\"Presence\":null,\"User\":{\"Avatar\":\"\",\"Banner\":\"\",\"BannerColor\":\"\",\"Bot\":false,\"Discriminator\":\"0\",\"Flags\":0,\"Globalname\":\"\",\"ID\":5,\"Locale\":\"\",\"PrimaryGuild\":null,\"PublicFlags\":0,\"Username\":\"Mock\"}}",
+    "Size": 323
+  },
+  {
+    "Name": "message",
+    "Msgpack": "de001ca24944d30000000000000007a94368616e6e656c4944d30000000000000002a74775696c644944d30000000000000001a7436f6e74656e74a26869a954696d657374616d70d920323032362d30312d30325430333a30343a30352e3030303030302b30303a3030af45646974656454696d657374616d70a0ac4d656e74696f6e526f6c6573c0a3545453c2af4d656e74696f6e45766572796f6e65c2a6417574686f728ca24944d30000000000000005a8557365726e616d65a44d6f636baa476c6f62616c6e616d65a0a6417661746172a0a642616e6e6572a0ab42616e6e6572436f6c6f72a0a64c6f63616c65a0ad4469736372696d696e61746f72a130a3426f74c2a5466c616773d30000000000000000ab5075626c6963466c616773d30000000000000000ac5072696d6172794775696c64c0ab4174746163686d656e7473c0aa436f6d706f6e656e7473c0a6456d62656473918da355524ca0a454797065a0a55469746c65a154ab4465736372697074696f6ea0a954696d657374616d70a0a5436f6c6f72d30000000000000003a6466f6f746572c0a5496d616765c0a95468756d626e61696cc0a5566964656fc0a850726f7669646572c0a6417574686f72c0a64669656c64739183a44e616d65a16ea556616c7565a176a6496e6c696e65c3a84d656e74696f6e73c0a650696e6e6564c2a95265616374696f6e73c0a454797065d30000000000000000a9576562686f6f6b4944d30000000000000000a64d656d6265728da74775696c644944d30000000000000001a84a6f696e65644174b4323032362d30312d30325430333a30343a30355aa44e69636ba14ea6417661746172a0a642616e6e6572a0a444656166c2a44d757465c2a4557365728ca24944d30000000000000005a8557365726e616d65a44d6f636baa476c6f62616c6e616d65a0a6417661746172a0a642616e6e6572a0ab42616e6e6572436f6c6f72a0a64c6f63616c65a0ad4469736372696d696e61746f72a130a3426f74c2a5466c616773d30000000000000000ab5075626c6963466c616773d30000000000000000ac5072696d6172794775696c64c0a5526f6c657391d30000000000000008ac5072656d69756d53696e6365c0a5466c616773d30000000000000000a750656e64696e67c2ba436f6d6d756e69636174696f6e44697361626c6564556e74696cc0b04d6573736167655265666572656e6365c0b15265666572656e6365644d657373616765c0b04d657373616765536e617073686f7473c0ab496e746572616374696f6ec0a5466c616773d30000000000000000a84163746976697479c0ac537469636b65724974656d73c0ad4170706c69636174696f6e4944d30000000000000000b4526f6c65537562736372697074696f6e44617461c0",
+    "EncodeErr": "",
+    "Decoded": "map[string]interface {}{string(\"Activity\"): nil, string(\"ApplicationID\"): int64(0), string(\"Attachments\"): nil, string(\"Author\"): map[string]interface {}{string(\"Avatar\"): string(\"\"), string(\"Banner\"): string(\"\"), string(\"BannerColor\"): string(\"\"), string(\"Bot\"): bool(false), string(\"Discriminator\"): string(\"0\"), string(\"Flags\"): int64(0), string(\"Globalname\"): string(\"\"), string(\"ID\"): int64(5), string(\"Locale\"): string(\"\"), string(\"PrimaryGuild\"): nil, string(\"PublicFlags\"): int64(0), string(\"Username\"): string(\"Mock\")}, string(\"ChannelID\"): int64(2), string(\"Components\"): nil, string(\"Content\"): string(\"hi\"), string(\"EditedTimestamp\"): string(\"\"), string(\"Embeds\"): []interface {}[map[string]interface {}{string(\"Author\"): nil, string(\"Color\"): int64(3), string(\"Description\"): string(\"\"), string(\"Fields\"): []interface {}[map[string]interface {}{string(\"Inline\"): bool(true), string(\"Name\"): string(\"n\"), string(\"Value\"): string(\"v\")}], string(\"Footer\"): nil, string(\"Image\"): nil, string(\"Provider\"): nil, string(\"Thumbnail\"): nil, string(\"Timestamp\"): string(\"\"), string(\"Title\"): string(\"T\"), string(\"Type\"): string(\"\"), string(\"URL\"): string(\"\"), string(\"Video\"): nil}], string(\"Flags\"): int64(0), string(\"GuildID\"): int64(1), string(\"ID\"): int64(7), string(\"Interaction\"): nil, string(\"Member\"): map[string]interface {}{string(\"Avatar\"): string(\"\"), string(\"Banner\"): string(\"\"), string(\"CommunicationDisabledUntil\"): nil, string(\"Deaf\"): bool(false), string(\"Flags\"): int64(0), string(\"GuildID\"): int64(1), string(\"JoinedAt\"): string(\"2026-01-02T03:04:05Z\"), string(\"Mute\"): bool(false), string(\"Nick\"): string(\"N\"), string(\"Pending\"): bool(false), string(\"PremiumSince\"): nil, string(\"Roles\"): []interface {}[int64(8)], string(\"User\"): map[string]interface {}{string(\"Avatar\"): string(\"\"), string(\"Banner\"): string(\"\"), string(\"BannerColor\"): string(\"\"), string(\"Bot\"): bool(false), string(\"Discriminator\"): string(\"0\"), string(\"Flags\"): int64(0), string(\"Globalname\"): string(\"\"), string(\"ID\"): int64(5), string(\"Locale\"): string(\"\"), string(\"PrimaryGuild\"): nil, string(\"PublicFlags\"): int64(0), string(\"Username\"): string(\"Mock\")}}, string(\"MentionEveryone\"): bool(false), string(\"MentionRoles\"): nil, string(\"Mentions\"): nil, string(\"MessageReference\"): nil, string(\"MessageSnapshots\"): nil, string(\"Pinned\"): bool(false), string(\"Reactions\"): nil, string(\"ReferencedMessage\"): nil, string(\"RoleSubscriptionData\"): nil, string(\"StickerItems\"): nil, string(\"TTS\"): bool(false), string(\"Timestamp\"): string(\"2026-01-02T03:04:05.000000+00:00\"), string(\"Type\"): int64(0), string(\"WebhookID\"): int64(0)}",
+    "DecodeErr": "",
+    "JSON": "{\"Activity\":null,\"ApplicationID\":0,\"Attachments\":null,\"Author\":{\"Avatar\":\"\",\"Banner\":\"\",\"BannerColor\":\"\",\"Bot\":false,\"Discriminator\":\"0\",\"Flags\":0,\"Globalname\":\"\",\"ID\":5,\"Locale\":\"\",\"PrimaryGuild\":null,\"PublicFlags\":0,\"Username\":\"Mock\"},\"ChannelID\":2,\"Components\":null,\"Content\":\"hi\",\"EditedTimestamp\":\"\",\"Embeds\":[{\"Author\":null,\"Color\":3,\"Description\":\"\",\"Fields\":[{\"Inline\":true,\"Name\":\"n\",\"Value\":\"v\"}],\"Footer\":null,\"Image\":null,\"Provider\":null,\"Thumbnail\":null,\"Timestamp\":\"\",\"Title\":\"T\",\"Type\":\"\",\"URL\":\"\",\"Video\":null}],\"Flags\":0,\"GuildID\":1,\"ID\":7,\"Interaction\":null,\"Member\":{\"Avatar\":\"\",\"Banner\":\"\",\"CommunicationDisabledUntil\":null,\"Deaf\":false,\"Flags\":0,\"GuildID\":1,\"JoinedAt\":\"2026-01-02T03:04:05Z\",\"Mute\":false,\"Nick\":\"N\",\"Pending\":false,\"PremiumSince\":null,\"Roles\":[8],\"User\":{\"Avatar\":\"\",\"Banner\":\"\",\"BannerColor\":\"\",\"Bot\":false,\"Discriminator\":\"0\",\"Flags\":0,\"Globalname\":\"\",\"ID\":5,\"Locale\":\"\",\"PrimaryGuild\":null,\"PublicFlags\":0,\"Username\":\"Mock\"}},\"MentionEveryone\":false,\"MentionRoles\":null,\"Mentions\":null,\"MessageReference\":null,\"MessageSnapshots\":null,\"Pinned\":false,\"Reactions\":null,\"ReferencedMessage\":null,\"RoleSubscriptionData\":null,\"StickerItems\":null,\"TTS\":false,\"Timestamp\":\"2026-01-02T03:04:05.000000+00:00\",\"Type\":0,\"WebhookID\":0}",
+    "Size": 1026
+  },
+  {
+    "Name": "embed",
+    "Msgpack": "8da355524ca0a454797065a0a55469746c65a154ab4465736372697074696f6ea0a954696d657374616d70a0a5436f6c6f72d30000000000000003a6466f6f746572c0a5496d616765c0a95468756d626e61696cc0a5566964656fc0a850726f7669646572c0a6417574686f72c0a64669656c64739183a44e616d65a16ea556616c7565a176a6496e6c696e65c3",
+    "EncodeErr": "",
+    "Decoded": "map[string]interface {}{string(\"Author\"): nil, string(\"Color\"): int64(3), string(\"Description\"): string(\"\"), string(\"Fields\"): []interface {}[map[string]interface {}{string(\"Inline\"): bool(true), string(\"Name\"): string(\"n\"), string(\"Value\"): string(\"v\")}], string(\"Footer\"): nil, string(\"Image\"): nil, string(\"Provider\"): nil, string(\"Thumbnail\"): nil, string(\"Timestamp\"): string(\"\"), string(\"Title\"): string(\"T\"), string(\"Type\"): string(\"\"), string(\"URL\"): string(\"\"), string(\"Video\"): nil}",
+    "DecodeErr": "",
+    "JSON": "{\"Author\":null,\"Color\":3,\"Description\":\"\",\"Fields\":[{\"Inline\":true,\"Name\":\"n\",\"Value\":\"v\"}],\"Footer\":null,\"Image\":null,\"Provider\":null,\"Thumbnail\":null,\"Timestamp\":\"\",\"Title\":\"T\",\"Type\":\"\",\"URL\":\"\",\"Video\":null}",
+    "Size": 142
+  },
+  {
+    "Name": "entry",
+    "Msgpack": "8aa24944d30000000000000003a74775696c644944d30000000000000001a6557365724944d30000000000000005a9437265617465644174d7ff00005dc0695735a5a9557064617465644174d7ff00005dc0695735a5a34b6579a16ba556616c7565c70c0181a161d30000000000000001a956616c756553697a65d3000000000000000fa4557365728ca24944d30000000000000005a8557365726e616d65a0aa476c6f62616c6e616d65a0a6417661746172a0a642616e6e6572a0ab42616e6e6572436f6c6f72a0a64c6f63616c65a0ad4469736372696d696e61746f72a0a3426f74c2a5466c616773d30000000000000000ab5075626c6963466c616773d30000000000000000ac5072696d6172794775696c64c0a9457870697265734174c70cff00000000fffffff1886e0900",
+    "EncodeErr": "",
+    "Decoded": "map[string]interface {}{string(\"CreatedAt\"): *time.Time(2026-01-02T03:04:05.000006Z), string(\"ExpiresAt\"): *time.Time(0001-01-01T00:00:00Z), string(\"GuildID\"): int64(1), string(\"ID\"): int64(3), string(\"Key\"): string(\"k\"), string(\"UpdatedAt\"): *time.Time(2026-01-02T03:04:05.000006Z), string(\"User\"): map[string]interface {}{string(\"Avatar\"): string(\"\"), string(\"Banner\"): string(\"\"), string(\"BannerColor\"): string(\"\"), string(\"Bot\"): bool(false), string(\"Discriminator\"): string(\"\"), string(\"Flags\"): int64(0), string(\"Globalname\"): string(\"\"), string(\"ID\"): int64(5), string(\"Locale\"): string(\"\"), string(\"PrimaryGuild\"): nil, string(\"PublicFlags\"): int64(0), string(\"Username\"): string(\"\")}, string(\"UserID\"): int64(5), string(\"Value\"): *templates.SDict{string(\"a\"): int64(1)}, string(\"ValueSize\"): int64(15)}",
+    "DecodeErr": "",
+    "JSON": "{\"CreatedAt\":\"2026-01-01T22:04:05.000006-05:00\",\"ExpiresAt\":\"0001-01-01T00:00:00Z\",\"GuildID\":1,\"ID\":3,\"Key\":\"k\",\"UpdatedAt\":\"2026-01-01T22:04:05.000006-05:00\",\"User\":{\"Avatar\":\"\",\"Banner\":\"\",\"BannerColor\":\"\",\"Bot\":false,\"Discriminator\":\"\",\"Flags\":0,\"Globalname\":\"\",\"ID\":5,\"Locale\":\"\",\"PrimaryGuild\":null,\"PublicFlags\":0,\"Username\":\"\"},\"UserID\":5,\"Value\":{\"a\":1},\"ValueSize\":15}",
+    "Size": 304
+  },
+  {
+    "Name": "sdict_member",
+    "Msgpack": "c801400181a16d8da74775696c644944d30000000000000001a84a6f696e65644174b4323032362d30312d30325430333a30343a30355aa44e69636ba14ea6417661746172a0a642616e6e6572a0a444656166c2a44d757465c2a4557365728ca24944d30000000000000005a8557365726e616d65a44d6f636baa476c6f62616c6e616d65a0a6417661746172a0a642616e6e6572a0ab42616e6e6572436f6c6f72a0a64c6f63616c65a0ad4469736372696d696e61746f72a130a3426f74c2a5466c616773d30000000000000000ab5075626c6963466c616773d30000000000000000ac5072696d6172794775696c64c0a5526f6c657391d30000000000000008ac5072656d69756d53696e6365c0a5466c616773d30000000000000000a750656e64696e67c2ba436f6d6d756e69636174696f6e44697361626c6564556e74696cc0",
+    "EncodeErr": "",
+    "Decoded": "*templates.SDict{string(\"m\"): map[string]interface {}{string(\"Avatar\"): string(\"\"), string(\"Banner\"): string(\"\"), string(\"CommunicationDisabledUntil\"): nil, string(\"Deaf\"): bool(false), string(\"Flags\"): int64(0), string(\"GuildID\"): int64(1), string(\"JoinedAt\"): string(\"2026-01-02T03:04:05Z\"), string(\"Mute\"): bool(false), string(\"Nick\"): string(\"N\"), string(\"Pending\"): bool(false), string(\"PremiumSince\"): nil, string(\"Roles\"): []interface {}[int64(8)], string(\"User\"): map[string]interface {}{string(\"Avatar\"): string(\"\"), string(\"Banner\"): string(\"\"), string(\"BannerColor\"): string(\"\"), string(\"Bot\"): bool(false), string(\"Discriminator\"): string(\"0\"), string(\"Flags\"): int64(0), string(\"Globalname\"): string(\"\"), string(\"ID\"): int64(5), string(\"Locale\"): string(\"\"), string(\"PrimaryGuild\"): nil, string(\"PublicFlags\"): int64(0), string(\"Username\"): string(\"Mock\")}}}",
+    "DecodeErr": "",
+    "JSON": "{\"m\":{\"Avatar\":\"\",\"Banner\":\"\",\"CommunicationDisabledUntil\":null,\"Deaf\":false,\"Flags\":0,\"GuildID\":1,\"JoinedAt\":\"2026-01-02T03:04:05Z\",\"Mute\":false,\"Nick\":\"N\",\"Pending\":false,\"PremiumSince\":null,\"Roles\":[8],\"User\":{\"Avatar\":\"\",\"Banner\":\"\",\"BannerColor\":\"\",\"Bot\":false,\"Discriminator\":\"0\",\"Flags\":0,\"Globalname\":\"\",\"ID\":5,\"Locale\":\"\",\"PrimaryGuild\":null,\"PublicFlags\":0,\"Username\":\"Mock\"}}}",
+    "Size": 324
+  },
+  {
+    "Name": "func",
+    "Msgpack": "",
+    "EncodeErr": "msgpack: Encode(unsupported func())",
+    "Decoded": "",
+    "DecodeErr": "",
+    "JSON": "",
+    "Size": 0
+  },
+  {
+    "Name": "spaces_over",
+    "Msgpack": "",
+    "EncodeErr": "",
+    "Decoded": "",
+    "DecodeErr": "unexpected EOF",
+    "JSON": "",
+    "Size": 100000
+  },
+  {
+    "Name": "spaces_over_in_sdict",
+    "Msgpack": "",
+    "EncodeErr": "",
+    "Decoded": "",
+    "DecodeErr": "unexpected EOF",
+    "JSON": "",
+    "Size": 100000
+  },
+  {
+    "Name": "exact",
+    "Msgpack": "",
+    "EncodeErr": "",
+    "Decoded": "string of 100005",
+    "DecodeErr": "",
+    "JSON": "",
+    "Size": 100000
+  },
+  {
+    "Name": "over",
+    "Msgpack": "",
+    "EncodeErr": "short write",
+    "Decoded": "",
+    "DecodeErr": "",
+    "JSON": "",
+    "Size": 100000
+  }
+]

@@ -6,26 +6,25 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"reflect"
 	"sort"
 	"sync"
 	"time"
 
-	"github.com/lbds137/shamash/tools/emulator/internal/types"
+	"github.com/lbds137/shamash/tools/emulator/internal/customcommands"
 	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
 )
 
-// MockDB provides an in-memory implementation of YAGPDB's database. Like YAGPDB's
-// templates_user_database table, each entry has a raw value (entries[k].Value) and a
-// numeric column (valueNums[k]): dbSet writes both, dbIncr changes only value_num, and
-// reading an entry whose raw value is a number gives value_num.
+// MockDB provides an in-memory implementation of YAGPDB's database. It keeps each entry as
+// a row of YAGPDB's templates_user_database table: the msgpack bytes dbSet stored (ValueRaw)
+// and the numeric column (ValueNum). dbSet writes both, dbIncr changes only ValueNum. Nothing
+// here decodes a value: the caller does, with customcommands.ToLightDBEntry, as YAGPDB's
+// dbGet does.
 type MockDB struct {
-	mu        sync.RWMutex
-	entries   map[string]*types.LightDBEntry
-	valueNums map[string]float64
-	guildID   int64
-	nextID    int64
-	clock     func() time.Time // nil is the system clock
+	mu      sync.RWMutex
+	entries map[string]*customcommands.TemplatesUserDatabase
+	guildID int64
+	nextID  int64
+	clock   func() time.Time // nil is the system clock
 }
 
 // SetClock sets the clock entry times and expiry read (a test's fixed clock).
@@ -45,24 +44,13 @@ func (m *MockDB) now() time.Time {
 // NewMockDB creates a new mock database for the given guild.
 func NewMockDB(guildID int64) *MockDB {
 	return &MockDB{
-		entries:   make(map[string]*types.LightDBEntry),
-		valueNums: make(map[string]float64),
-		guildID:   guildID,
-		nextID:    1,
+		entries: make(map[string]*customcommands.TemplatesUserDatabase),
+		guildID: guildID,
+		nextID:  1,
 	}
 }
 
-// view is an entry as YAGPDB's ToLightDBEntry reads it: a raw number reads as value_num.
-func (m *MockDB) view(e *types.LightDBEntry) *types.LightDBEntry {
-	if !isNumber(e.Value) {
-		return e
-	}
-	c := *e
-	c.Value = m.valueNums[makeKey(e.UserID, e.Key)]
-	return &c
-}
-
-func expired(e *types.LightDBEntry, now time.Time) bool {
+func expired(e *customcommands.TemplatesUserDatabase, now time.Time) bool {
 	return !e.ExpiresAt.IsZero() && now.After(e.ExpiresAt)
 }
 
@@ -71,8 +59,8 @@ func makeKey(userID int64, key string) string {
 	return fmt.Sprintf("%d:%s", userID, key)
 }
 
-// Get retrieves a database entry, returning nil if not found or expired.
-func (m *MockDB) Get(userID int64, key string) *types.LightDBEntry {
+// Get retrieves a database row, returning nil if not found or expired.
+func (m *MockDB) Get(userID int64, key string) *customcommands.TemplatesUserDatabase {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
@@ -86,12 +74,12 @@ func (m *MockDB) Get(userID int64, key string) *types.LightDBEntry {
 		return nil
 	}
 
-	return m.view(entry)
+	return entry
 }
 
 // Set stores a value in the database. It fails, storing nothing, if the value doesn't
 // serialize within YAGPDB's limit.
-func (m *MockDB) Set(userID int64, key string, value interface{}) (*types.LightDBEntry, error) {
+func (m *MockDB) Set(userID int64, key string, value interface{}) (*customcommands.TemplatesUserDatabase, error) {
 	return m.SetWithExpiry(userID, key, value, 0)
 }
 
@@ -105,9 +93,10 @@ func (m *MockDB) SetCreatedAt(userID int64, key string, createdAt time.Time) {
 	}
 }
 
-// SetWithExpiry stores a value with an expiration time (in seconds, 0 = no expiry).
-func (m *MockDB) SetWithExpiry(userID int64, key string, value interface{}, ttlSeconds int) (*types.LightDBEntry, error) {
-	serialized, err := serializeValue(value)
+// SetWithExpiry stores a value with an expiration time (in seconds, 0 = no expiry). The
+// numeric column is the value as passed in, as YAGPDB's dbSet takes it.
+func (m *MockDB) SetWithExpiry(userID int64, key string, value interface{}, ttlSeconds int) (*customcommands.TemplatesUserDatabase, error) {
+	serialized, err := customcommands.SerializeValue(value)
 	if err != nil {
 		return nil, err
 	}
@@ -136,19 +125,15 @@ func (m *MockDB) SetWithExpiry(userID int64, key string, value interface{}, ttlS
 		createdAt = now
 	}
 
-	// Store a copy, as YAGPDB stores a serialized value, and value_num = ToFloat64(value)
-	convertedValue := types.ForStorage(value)
-	m.valueNums[compositeKey] = yagstd.ToFloat64(convertedValue)
-
-	entry := &types.LightDBEntry{
+	entry := &customcommands.TemplatesUserDatabase{
 		ID:        id,
 		GuildID:   m.guildID,
 		UserID:    userID,
 		CreatedAt: createdAt,
 		UpdatedAt: now,
 		Key:       key,
-		Value:     convertedValue,
-		ValueSize: len(serialized),
+		ValueRaw:  serialized,
+		ValueNum:  yagstd.ToFloat64(value),
 		ExpiresAt: expiresAt,
 	}
 
@@ -164,7 +149,6 @@ func (m *MockDB) Del(userID int64, key string) bool {
 	compositeKey := makeKey(userID, key)
 	if _, ok := m.entries[compositeKey]; ok {
 		delete(m.entries, compositeKey)
-		delete(m.valueNums, compositeKey)
 		return true
 	}
 	return false
@@ -178,7 +162,6 @@ func (m *MockDB) DelByID(userID int64, id int64) bool {
 	for compositeKey, entry := range m.entries {
 		if entry.ID == id && entry.UserID == userID {
 			delete(m.entries, compositeKey)
-			delete(m.valueNums, compositeKey)
 			return true
 		}
 	}
@@ -197,41 +180,44 @@ func (m *MockDB) Incr(userID int64, key string, amount float64) (float64, error)
 
 	existing, exists := m.entries[compositeKey]
 	if !exists {
-		m.entries[compositeKey] = &types.LightDBEntry{
+		serialized, err := customcommands.SerializeValue(amount)
+		if err != nil {
+			return 0, err
+		}
+		m.entries[compositeKey] = &customcommands.TemplatesUserDatabase{
 			ID:        m.nextID,
 			GuildID:   m.guildID,
 			UserID:    userID,
 			CreatedAt: now,
 			UpdatedAt: now,
 			Key:       key,
-			Value:     amount,
-			ValueSize: 9, // msgpack float64
+			ValueRaw:  serialized,
+			ValueNum:  amount,
 		}
 		m.nextID++
-		m.valueNums[compositeKey] = amount
 		return amount, nil
 	}
 
 	updated := *existing
 	updated.UpdatedAt = now
 	if expired(existing, now) {
-		m.valueNums[compositeKey] = amount
+		updated.ValueNum = amount
 		updated.CreatedAt = now
 		updated.ExpiresAt = time.Time{}
 	} else {
-		m.valueNums[compositeKey] += amount
+		updated.ValueNum += amount
 	}
 	m.entries[compositeKey] = &updated
-	return m.valueNums[compositeKey], nil
+	return updated.ValueNum, nil
 }
 
 // GetPattern retrieves entries matching a LIKE pattern, ordered by ID like YAGPDB
 // ("id asc", or "id desc" for dbGetPatternReverse).
-func (m *MockDB) GetPattern(userID int64, pattern string, limit, skip int, descending bool) ([]*types.LightDBEntry, error) {
+func (m *MockDB) GetPattern(userID int64, pattern string, limit, skip int, descending bool) ([]*customcommands.TemplatesUserDatabase, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	var results []*types.LightDBEntry
+	var results []*customcommands.TemplatesUserDatabase
 	now := m.now()
 
 	for _, entry := range m.entries {
@@ -244,7 +230,7 @@ func (m *MockDB) GetPattern(userID int64, pattern string, limit, skip int, desce
 		if ok, err := matchPattern(entry.Key, pattern); err != nil {
 			return nil, err
 		} else if ok {
-			results = append(results, m.view(entry))
+			results = append(results, entry)
 		}
 	}
 
@@ -260,11 +246,11 @@ func (m *MockDB) GetPattern(userID int64, pattern string, limit, skip int, desce
 // TopEntries returns entries of every user whose key matches the LIKE pattern, ordered
 // like YAGPDB's dbTopEntries ("value_num DESC, id DESC") or dbBottomEntries (ascending).
 // Non-numeric values count as 0, as they do in YAGPDB's value_num column.
-func (m *MockDB) TopEntries(pattern string, limit, skip int, ascending bool) ([]*types.LightDBEntry, error) {
+func (m *MockDB) TopEntries(pattern string, limit, skip int, ascending bool) ([]*customcommands.TemplatesUserDatabase, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	var results []*types.LightDBEntry
+	var results []*customcommands.TemplatesUserDatabase
 	now := m.now()
 	for _, entry := range m.entries {
 		if expired(entry, now) {
@@ -278,17 +264,13 @@ func (m *MockDB) TopEntries(pattern string, limit, skip int, ascending bool) ([]
 	}
 
 	m.sortByValueNum(results, ascending)
-	results = page(results, limit, skip)
-	for i, e := range results {
-		results[i] = m.view(e)
-	}
-	return results, nil
+	return page(results, limit, skip), nil
 }
 
 // sortByValueNum orders entries as "value_num DESC, id DESC", or ascending.
-func (m *MockDB) sortByValueNum(results []*types.LightDBEntry, ascending bool) {
+func (m *MockDB) sortByValueNum(results []*customcommands.TemplatesUserDatabase, ascending bool) {
 	sort.Slice(results, func(i, j int) bool {
-		if c := pgCompare(m.valueNum(results[i]), m.valueNum(results[j])); c != 0 {
+		if c := pgCompare(results[i].ValueNum, results[j].ValueNum); c != 0 {
 			return (c < 0) == ascending
 		}
 		return (results[i].ID < results[j].ID) == ascending
@@ -302,7 +284,7 @@ func (m *MockDB) Rank(userID *int64, pattern *string, ascending bool, targetUser
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	var results []*types.LightDBEntry
+	var results []*customcommands.TemplatesUserDatabase
 	now := m.now()
 	for _, entry := range m.entries {
 		if expired(entry, now) || (userID != nil && entry.UserID != *userID) {
@@ -330,7 +312,7 @@ func (m *MockDB) DelMultiple(userID *int64, pattern *string, ascending bool, lim
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	var results []*types.LightDBEntry
+	var results []*customcommands.TemplatesUserDatabase
 	for _, entry := range m.entries {
 		if userID != nil && entry.UserID != *userID {
 			continue
@@ -344,14 +326,12 @@ func (m *MockDB) DelMultiple(userID *int64, pattern *string, ascending bool, lim
 	m.sortByValueNum(results, ascending)
 	results = page(results, limit, skip)
 	for _, e := range results {
-		compositeKey := makeKey(e.UserID, e.Key)
-		delete(m.entries, compositeKey)
-		delete(m.valueNums, compositeKey)
+		delete(m.entries, makeKey(e.UserID, e.Key))
 	}
 	return int64(len(results)), nil
 }
 
-func page(results []*types.LightDBEntry, limit, skip int) []*types.LightDBEntry {
+func page(results []*customcommands.TemplatesUserDatabase, limit, skip int) []*customcommands.TemplatesUserDatabase {
 	if skip >= len(results) {
 		return nil
 	}
@@ -374,16 +354,6 @@ func pgCompare(a, b float64) int {
 		return -1
 	}
 	return cmp.Compare(a, b)
-}
-
-// valueNum is the entry's value_num column.
-func (m *MockDB) valueNum(e *types.LightDBEntry) float64 {
-	return m.valueNums[makeKey(e.UserID, e.Key)]
-}
-
-func isNumber(v interface{}) bool {
-	rv := reflect.ValueOf(v)
-	return rv.CanInt() || rv.CanUint() || rv.CanFloat()
 }
 
 // Count returns the number of entries matching optional criteria.
@@ -413,18 +383,18 @@ func (m *MockDB) Count(userID *int64, pattern *string) (int, error) {
 }
 
 // GetAll returns all non-expired entries (for debugging).
-func (m *MockDB) GetAll() []*types.LightDBEntry {
+func (m *MockDB) GetAll() []*customcommands.TemplatesUserDatabase {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	var results []*types.LightDBEntry
+	var results []*customcommands.TemplatesUserDatabase
 	now := m.now()
 
 	for _, entry := range m.entries {
 		if expired(entry, now) {
 			continue
 		}
-		results = append(results, m.view(entry))
+		results = append(results, entry)
 	}
 
 	return results
