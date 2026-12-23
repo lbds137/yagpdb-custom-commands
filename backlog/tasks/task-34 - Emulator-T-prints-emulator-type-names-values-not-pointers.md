@@ -1,10 +1,10 @@
 ---
 id: TASK-34
 title: 'Emulator: %T prints emulator type names, values not pointers'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-11-19T21:57:00Z'
-updated_date: '2026-12-23T04:47:00Z'
+updated_date: '2026-12-23T05:35:00Z'
 labels:
   - emulator
 dependencies: []
@@ -21,5 +21,5 @@ ordinal: 34000
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Users, members, roles, emoji and reactions: PR #79. Embeds: PR #80. Components, then Message: in progress (.claude/dispatch/emulator-types-plan.md).
+Done: users, members, roles, emoji and reactions PR #79; embeds PR #80; components PR #81; messages PR #82. Which message fields Discord fills is TASK-58.
 <!-- SECTION:NOTES:END -->
