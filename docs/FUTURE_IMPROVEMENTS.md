@@ -610,8 +610,8 @@ gets a failing test first.
   pointers already. Promote when a command calls such a method or prints one of them.
 - Channels: a declared channel has a type, parent, position, topic and NSFW flag, and no
   DMs (getMessage/editMessage refuse them); its `permission_overwrites` feed
-  getTargetPermissionsIn only (`.Channel.PermissionOverwrites` is still unreadable). A
-  test that declares no channels treats any channel ID as existing, with a `[channel]`
+  getTargetPermissionsIn and `.Channel.PermissionOverwrites`. A test that declares no
+  channels treats any channel ID as existing, with a `[channel]`
   warning per ID, and its .Guild.Channels is empty. sendTemplate ignores its channel
   (YAGPDB's sendTemplate errors "unknown channel"). Threads (a `guild.channels`
   entry of type 10/11/12): resolved by ChannelArg/getChannelOrThread and by name
@@ -621,14 +621,10 @@ gets a failing test first.
   in state" for one, the way GS.GetChannel (channels only) does (2026-09-27,
   tools/emulator/internal/runtime/channels_test.go's TestThreadNotInGuildState,
   TestGetChannelOrThreadResolvesAThread, TestSendMessageToThreadByID,
-  TestThreadNameLookupOrder). Not modelled: `getThread`'s live-Discord-API fallback for a
-  thread not already declared (getThread isn't implemented at all — no emulator function
-  calls it); `ChannelArgNoDMNoThread` (only vendor's `editChannelTopic` uses it, and the
-  emulator doesn't implement `editChannelTopic`); and a thread's own
-  ThreadMetadata/message-count/parent-forum-tag fields (a `guild.channels` thread entry
-  has the same type/parent/position/topic/NSFW shape as any other declared channel).
-  Promote the `getThread`/`editChannelTopic` gaps when a command calls either; promote the
-  thread-metadata gap when a command reads a thread's own metadata.
+  TestThreadNameLookupOrder). getThread finds an archived thread too
+  (`thread: { archived: true }`), which YAGPDB's state drops. No message count: YAGPDB's
+  CtxChannel has no such field. Not modelled: `ChannelArgNoDMNoThread`, which only
+  `editChannelTopic` uses.
 - Reactions: an emoji is refused only when it isn't a string ("<int Value>"); an unknown
   or misspelled emoji, which Discord refuses (10014), is recorded. Reacting to a message
   the emulator doesn't know is Discord's 10008 refusal, though the message may exist in

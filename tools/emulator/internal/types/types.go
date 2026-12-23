@@ -275,6 +275,20 @@ type ForumTag struct {
 	ID        int64
 	Name      string
 	Moderated bool
+	EmojiID   int64
+	EmojiName string
+}
+
+// ThreadMetadata is discordgo.ThreadMetadata: a thread's archive and lock state.
+type ThreadMetadata struct {
+	Archived bool
+	// AutoArchiveDuration is in minutes: 60, 1440, 4320 or 10080
+	AutoArchiveDuration int
+	// ArchiveTimestamp is when the archive status last changed, RFC 3339
+	ArchiveTimestamp string
+	Locked           bool
+	// Invitable is whether non-moderators can add members; only a private thread has it
+	Invitable bool
 }
 
 // CtxChannel represents a Discord channel context.
@@ -290,6 +304,14 @@ type CtxChannel struct {
 	IsThread  bool
 	IsForum   bool
 	Type      int // discordgo.ChannelType: 0 text, 2 voice, 4 category, 5 announcement, 15 forum
+	OwnerID   int64
+	Bitrate   int
+	Flags     int
+	// PermissionOverwrites are the channel's allow and deny bits, as vendor's CtxChannel
+	// holds them (pointers, as there)
+	PermissionOverwrites []*PermissionOverwrite
+	// ThreadMetadata is nil for a channel that isn't a thread
+	ThreadMetadata *ThreadMetadata
 	// AvailableTags are a forum channel's tags (a test's guild.channels declares them);
 	// AppliedTags are the ones a thread applied (createForumPost sets them), as vendor's
 	// CtxChannel carries both
@@ -310,12 +332,15 @@ type CtxGuild struct {
 	MemberCount int
 	Roles       []CtxRole
 	Channels    []ChannelState
+	// Threads are the server's declared threads in declaration order (vendor's
+	// GuildSet.Threads), which .Guild.Channels doesn't hold
+	Threads []ChannelState
 }
 
 // ChannelState is dstate.ChannelState, what YAGPDB's .Guild.Channels holds: unlike
 // .Channel's CtxChannel it has no IsThread or IsForum, so reading those is an error, as
-// in production, and IsPrivate is a method. Its thread, permission and forum fields
-// aren't modelled.
+// in production, and IsPrivate is a method. Only the forum's default reaction, sort order
+// and layout aren't modelled.
 type ChannelState struct {
 	ID               int64
 	GuildID          int64
@@ -331,6 +356,13 @@ type ChannelState struct {
 	RateLimitPerUser int
 	Flags            int
 	OwnerID          int64
+	ThreadMetadata   *ThreadMetadata
+	// PermissionOverwrites are values here, as dstate.ChannelState holds them
+	PermissionOverwrites []PermissionOverwrite
+	AvailableTags        []ForumTag
+	AppliedTags          []int64
+	// DefaultThreadRateLimitPerUser is a forum's slowmode for its new threads
+	DefaultThreadRateLimitPerUser int
 }
 
 // Mention is YAGPDB's CtxChannel.Mention, a pointer receiver as there.
@@ -353,10 +385,20 @@ func (c *ChannelState) Mention() (string, error) {
 	return "<#" + strconv.FormatInt(c.ID, 10) + ">", nil
 }
 
-// State is the channel as .Guild.Channels holds it.
+// State is the channel as .Guild.Channels holds it: every field the two share.
 func (c CtxChannel) State() ChannelState {
+	var overwrites []PermissionOverwrite
+	for _, ow := range c.PermissionOverwrites {
+		if ow != nil {
+			overwrites = append(overwrites, *ow)
+		}
+	}
 	return ChannelState{ID: c.ID, GuildID: c.GuildID, Name: c.Name, Topic: c.Topic,
-		Type: c.Type, NSFW: c.NSFW, Position: c.Position, ParentID: c.ParentID}
+		Type: c.Type, NSFW: c.NSFW, Position: c.Position, ParentID: c.ParentID,
+		Bitrate: c.Bitrate, Flags: c.Flags, OwnerID: c.OwnerID,
+		ThreadMetadata: c.ThreadMetadata, PermissionOverwrites: overwrites,
+		AvailableTags: c.AvailableTags, AppliedTags: c.AppliedTags,
+		DefaultThreadRateLimitPerUser: c.DefaultThreadRateLimitPerUser}
 }
 
 // GetRole returns a role by ID, or nil if not found.

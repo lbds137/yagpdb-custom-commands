@@ -389,6 +389,11 @@ func (ctx *ExecutionContext) BuildTemplateData() map[string]interface{} {
 	for _, id := range ctx.ChannelOrder {
 		guildChannels = append(guildChannels, ctx.channelState(id).State())
 	}
+	// .Guild.Threads: the declared threads, in declaration order (vendor's GuildSet.Threads)
+	guildThreads := make([]types.ChannelState, 0, len(ctx.ThreadOrder))
+	for _, id := range ctx.ThreadOrder {
+		guildThreads = append(guildThreads, ctx.channelState(id).State())
+	}
 
 	// With no roles declared, @everyone, as getRole has it
 	guildRoles := ctx.sortedRoles()
@@ -406,6 +411,7 @@ func (ctx *ExecutionContext) BuildTemplateData() map[string]interface{} {
 		OwnerID:  ownerID,
 		Roles:    guildRoles,
 		Channels: guildChannels,
+		Threads:  guildThreads,
 	}
 
 	message := ctx.message()
@@ -895,6 +901,13 @@ func (ctx *ExecutionContext) channelState(id int64) types.CtxChannel {
 	c, ok := ctx.ChannelDetails[id]
 	if !ok {
 		c = types.CtxChannel{ID: id, Name: ctx.channelName(id)}
+	}
+	// vendor's CtxChannelFromCS makes the overwrites a non-nil slice, empty when there are none
+	overwrites := ctx.ChannelOverwrites[id]
+	c.PermissionOverwrites = make([]*types.PermissionOverwrite, 0, len(overwrites))
+	for i := range overwrites {
+		ow := overwrites[i]
+		c.PermissionOverwrites = append(c.PermissionOverwrites, &ow)
 	}
 	c.GuildID = ctx.GuildID
 	c.IsForum = c.Type == channelTypeForum // as CtxChannelFromCS sets it
