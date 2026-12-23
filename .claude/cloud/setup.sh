@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cloud VM setup for the yagpdb-custom-commands repo (cloud suite adoption, TASK-49),
+# Cloud VM setup for the shamash repo (cloud suite adoption, TASK-49),
 # run once by .claude/cloud/step0.md. Checks the toolchain `make ci` needs (git, make,
 # go, node, python3), reports versions, and smoke-builds the emulator + yagmin CLIs.
 # No venv and no installs: every check is stdlib (Go, Node, Python) against a checkout.

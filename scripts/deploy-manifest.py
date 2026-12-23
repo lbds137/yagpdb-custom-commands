@@ -44,7 +44,7 @@ import os
 import subprocess
 import sys
 
-REPO = "lbds137/yagpdb-custom-commands"
+REPO = "lbds137/shamash"
 PANEL_JSON = "deploy/panel.json"
 # The panel's per-command size cap by server tier: MaxCCResponsesLength* in
 # vendor/yagpdb/customcommands/customcommands.go:955-958 (premium 20,000, free 10,000).
