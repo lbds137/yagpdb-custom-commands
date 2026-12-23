@@ -527,6 +527,16 @@ func TestSetInteractionContextMenu(t *testing.T) {
 		t.Errorf("an execCC child gets the clicked message: %+v", msg)
 	}
 
+	// A message without an author: the call succeeds, and the target user is the blank one
+	ctx = newMenuCtx()
+	ctx.Messages = append(ctx.Messages, types.CtxMessage{ID: 9, ChannelID: ctx.ChannelID, Content: "no author"})
+	if err := ctx.SetInteractionContextMenu(msgMenu, ContextMenuTarget{MessageID: 9}, DeferModeNone); err != nil {
+		t.Fatal(err)
+	}
+	if id := ctx.BuildTemplateData()["TargetUser"].(*types.DiscordUser).ID; id != 0 {
+		t.Errorf("TargetUser of a message without an author: ID %d, want 0", id)
+	}
+
 	// Errors
 	ctx = newMenuCtx()
 	if err := ctx.SetInteractionContextMenu(msgMenu, ContextMenuTarget{MessageID: 8}, DeferModeNone); err == nil ||

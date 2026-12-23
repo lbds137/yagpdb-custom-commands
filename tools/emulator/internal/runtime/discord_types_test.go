@@ -78,6 +78,16 @@ func TestDiscordValuesAreDiscordgos(t *testing.T) {
 	}
 }
 
+// .User and .Member.User are one pointer, as in YAGPDB: the member's user is the user itself,
+// not a copy, so a change through one shows through the other.
+func TestMemberUserIsTheUserPointer(t *testing.T) {
+	data := discordTypesCtx().BuildTemplateData()
+	member := data["Member"].(*types.CtxMember)
+	if data["User"] != interface{}(member.User) {
+		t.Errorf(".User and .Member.User are different pointers")
+	}
+}
+
 // TestDiscordTargetMemberIsDstateMemberState pins that .TargetMember after a user context
 // menu is dstate's MemberState, as YAGPDB's is.
 func TestDiscordTargetMemberIsDstateMemberState(t *testing.T) {

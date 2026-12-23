@@ -3,7 +3,8 @@
 // Only these blocks are copied: Emoji, Colors, Role, ActivityType, MemberFlags, Member and
 // MessageReaction, each with the methods the emulator's templates can reach. Left out: the
 // rest of the file, including Roles, the gojay decoders and the Discord structs the
-// emulator doesn't model. Whitespace in Colors is gofmt's.
+// emulator doesn't model. Whitespace in Colors is gofmt's. Member.BannerURL passes the
+// guild's ID where a user's belongs, as YAGPDB's does; it stays.
 
 package discordgo
 

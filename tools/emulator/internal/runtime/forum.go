@@ -60,7 +60,7 @@ func (e *Engine) createForumPost(channel, name, content interface{}, optional ..
 			return nil, errors.New("post content must be non-zero length")
 		}
 		msgData, _ = e.complexMessage("content", v)
-	case types.Embed, *types.MessageEmbed:
+	case *types.MessageEmbed:
 		msgData, _ = e.complexMessage("embed", v)
 	case *types.MessageSend:
 		msgData = v

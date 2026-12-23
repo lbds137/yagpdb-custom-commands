@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/lbds137/shamash/tools/emulator/internal/discordgo"
 	"github.com/lbds137/shamash/tools/emulator/internal/funcs"
 	"github.com/lbds137/shamash/tools/emulator/internal/types"
 	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
@@ -149,7 +150,7 @@ func (e *Engine) BuildFuncMap() template.FuncMap {
 		"createTicket": e.createTicket,
 
 		// Message builders (YAGPDB's build Discord structs)
-		"cembed":             e.cembed,
+		"cembed":             yagstd.CreateEmbed,
 		"complexMessage":     e.complexMessage,
 		"complexMessageEdit": e.complexMessage, // both CreateComplexMessage (context.go:113-114)
 		"sendTemplate":       e.sendTemplate,
@@ -319,38 +320,26 @@ func (e *Engine) sendMessageNoEscape(args ...interface{}) (string, error) {
 	return e.send("sendMessageNoEscape", false, args...)
 }
 
-// parseMessageInput is YAGPDB's (context_funcs.go:32-70): what the send, edit and
-// interaction response functions make of their message argument. An embed read back from
-// a message is a *MessageEmbed (discordgo's), cembed's result a types.Embed. A cmodal's
-// .Data is an *InteractionResponseData, whose ToMessageSend (discordgo interactions.go:
-// 600-612) keeps its content, embeds, components and allowed mentions (none set: nobody
-// pinged; its flags a template can't set). YAGPDB's *ComponentBuilder case isn't here:
-// the emulator has no componentBuilder, so such a value can't reach this.
+// parseMessageInput is YAGPDB's (context_funcs.go:32-75): what the send, edit and
+// interaction response functions make of their message argument. An embed is a
+// *MessageEmbed, whether cembed built it or a message read back holds it. A cmodal's .Data
+// is an *InteractionResponseData, whose embeds, content and components are kept as they
+// are (its allowed mentions too, if set; nobody is pinged by a modal's data). YAGPDB's
+// *ComponentBuilder case isn't here: the emulator has no componentBuilder, so such a value
+// can't reach this.
 func parseMessageInput(msg interface{}) *types.MessageSend {
 	msgSend := &types.MessageSend{AllowedMentions: usersOnly()}
 
 	switch typedMsg := msg.(type) {
-	case types.Embed:
-		msgSend.Embeds = []interface{}{typedMsg}
 	case *types.MessageEmbed:
-		msgSend.Embeds = []interface{}{embedOrNil(typedMsg)}
+		msgSend.Embeds = []*types.MessageEmbed{typedMsg}
 	case []*types.MessageEmbed:
-		if typedMsg != nil {
-			msgSend.Embeds = make([]interface{}, 0, len(typedMsg))
-		}
-		for _, embed := range typedMsg {
-			msgSend.Embeds = append(msgSend.Embeds, embedOrNil(embed))
-		}
+		msgSend.Embeds = typedMsg
 	case *types.MessageSend:
 		msgSend = typedMsg
 	case *types.InteractionResponseData:
 		msgSend = &types.MessageSend{Content: typedMsg.Content, Components: typedMsg.Components}
-		if typedMsg.Embeds != nil {
-			msgSend.Embeds = make([]interface{}, 0, len(typedMsg.Embeds))
-		}
-		for _, embed := range typedMsg.Embeds {
-			msgSend.Embeds = append(msgSend.Embeds, embedOrNil(embed))
-		}
+		msgSend.Embeds = typedMsg.Embeds
 		if typedMsg.AllowedMentions != nil {
 			msgSend.AllowedMentions = *typedMsg.AllowedMentions
 		}
@@ -359,12 +348,12 @@ func parseMessageInput(msg interface{}) *types.MessageSend {
 	}
 
 	if !msgSend.ComponentsV2 && len(msgSend.Embeds) > 0 {
-		// only keep valid embeds (YAGPDB also drops GetMarshalNil ones, which no template
-		// function makes)
-		var embeds []interface{}
-		for _, embed := range msgSend.Embeds {
-			if embed != nil {
-				embeds = append(embeds, embed)
+		// only keep valid embeds: a nil one, or one a template marked to marshal as nil
+		// (MarshalNil), is dropped, as YAGPDB does
+		var embeds []*types.MessageEmbed
+		for _, e := range msgSend.Embeds {
+			if e != nil && !e.GetMarshalNil() {
+				embeds = append(embeds, e)
 			}
 		}
 		msgSend.Embeds = embeds
@@ -373,13 +362,15 @@ func parseMessageInput(msg interface{}) *types.MessageSend {
 	return msgSend
 }
 
-// embedOrNil converts a discordgo-shaped embed to an Embed, keeping a nil one an untyped
-// nil (a typed nil in an interface{} is not == nil) so parseMessageInput drops it.
-func embedOrNil(embed *types.MessageEmbed) interface{} {
-	if embed == nil {
-		return nil
+// sentEmbeds is the embeds a message holds once sent: discordgo's validation (empty ones are
+// dropped), then a copy of each, since a template can still change its own (MarshalNil).
+func sentEmbeds(embeds []*types.MessageEmbed) []*types.MessageEmbed {
+	var out []*types.MessageEmbed
+	for _, e := range discordgo.ValidateComplexMessageEmbeds(embeds) {
+		c := *e
+		out = append(out, &c)
 	}
-	return types.EmbedMap(embed)
+	return out
 }
 
 // send is YAGPDB's tmplSendMessage; filterSpecialMentions keeps roles and @everyone from
@@ -557,7 +548,7 @@ func (e *Engine) editMessageAs(fn string, channel, msgID, msg interface{}) (stri
 			fmt.Sprintf("message %d is by user %d", id, target.Author.ID))
 	}
 
-	content, embeds := change.Content, types.EmbedMaps(target.Embeds)
+	content, embeds := change.Content, target.Embeds
 	if change.Embeds != nil {
 		embeds = change.Embeds
 	}
@@ -572,7 +563,8 @@ func (e *Engine) editMessageAs(fn string, channel, msgID, msg interface{}) (stri
 	if refused, err := e.ctx.checkComponents(fn, components); refused {
 		return "", err
 	}
-	target.Content, target.Embeds = content, types.EmbedStructs(embeds)
+	embeds = sentEmbeds(embeds)
+	target.Content, target.Embeds = content, embeds
 	target.Components = components
 	target.EditedTimestamp = types.NewTimestamp(e.ctx.Now()) // Discord sets it on every edit
 	edited := SentMessage{ID: id, ChannelID: channelID, Content: content, Embeds: embeds,
@@ -601,7 +593,7 @@ func (e *Engine) getMessage(channel, msgID interface{}) *types.CtxMessage {
 func copyMessage(m *types.CtxMessage) *types.CtxMessage {
 	fetched := *m
 	fetched.Attachments = append([]interface{}(nil), m.Attachments...)
-	fetched.Embeds = types.EmbedStructs(types.EmbedMaps(m.Embeds)) // new embeds, not shared ones
+	fetched.Embeds = sentEmbeds(m.Embeds) // new embeds, not shared ones
 	fetched.Components = types.CloneComponents(m.Components)
 	return &fetched
 }
@@ -775,7 +767,7 @@ func (e *Engine) getThread(channel interface{}) (*types.CtxChannel, error) {
 	if isChannel || id == e.ctx.ChannelID {
 		return nil, fmt.Errorf("invalid thread id %d", id)
 	}
-	if len(e.ctx.Channels) > 0 || len(e.ctx.Threads) > 0 || len(e.ctx.ChannelDetails) > 0 {
+	if e.ctx.declaresChannels() {
 		return nil, fmt.Errorf("failed to get thread %d", id)
 	}
 	if !e.mockChannels[id] {
@@ -792,35 +784,6 @@ func (e *Engine) getThread(channel interface{}) (*types.CtxChannel, error) {
 }
 
 // Embed/message building
-
-// cembed follows YAGPDB's CreateEmbed: one sdict (or map) as the embed, or key/value
-// pairs under sdict's rules, converted to a Discord embed (wrong value types are errors).
-func (e *Engine) cembed(args ...interface{}) (types.Embed, error) {
-	if len(args) < 1 {
-		return types.Embed{}, nil
-	}
-	return toEmbed(args...)
-}
-
-func toEmbed(args ...interface{}) (types.Embed, error) {
-	switch t := args[0].(type) {
-	case types.Embed:
-		return t, nil
-	case *types.MessageEmbed: // CreateEmbed returns a *discordgo.MessageEmbed as it is
-		return types.EmbedMap(t), nil
-	case types.SDict:
-		return types.BuildEmbed(t)
-	case *types.SDict:
-		return types.BuildEmbed(*t)
-	case map[string]interface{}:
-		return types.BuildEmbed(t)
-	}
-	d, err := yagstd.StringKeyDictionary(args...)
-	if err != nil {
-		return nil, err
-	}
-	return types.BuildEmbed(d)
-}
 
 // builderPairs is YAGPDB's CreateComponentBuilder (general.go:117-175) as
 // CreateComplexMessage reads it: one map's entries (in map order, as there), or the
@@ -881,21 +844,21 @@ func (e *Engine) complexMessage(args ...interface{}) (*types.MessageSend, error)
 			if val == nil {
 				continue
 			}
-			msg.Embeds = make([]interface{}, 0)
+			msg.Embeds = make([]*types.MessageEmbed, 0)
 			rv := reflect.ValueOf(val)
 			for rv.Kind() == reflect.Pointer {
 				rv = rv.Elem()
 			}
 			if rv.Kind() == reflect.Slice {
 				for j := 0; j < rv.Len() && j < 10; j++ {
-					embed, err := toEmbed(rv.Index(j).Interface())
+					embed, err := yagstd.CreateEmbed(rv.Index(j).Interface())
 					if err != nil {
 						return nil, err
 					}
 					msg.Embeds = append(msg.Embeds, embed)
 				}
 			} else {
-				embed, err := toEmbed(val)
+				embed, err := yagstd.CreateEmbed(val)
 				if err != nil {
 					return nil, err
 				}

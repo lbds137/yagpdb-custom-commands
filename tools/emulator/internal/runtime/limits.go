@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -462,7 +463,7 @@ const (
 // error (context_funcs.go), so a rejected DM is silently not delivered. Outside strict
 // mode a breach is a warning and the message is recorded anyway, except that inside
 // {{try}} sendMessage's error is returned for the {{catch}}.
-func (ctx *ExecutionContext) checkSend(fn, content string, embeds []interface{}, notEmpty, silent bool) (bool, error) {
+func (ctx *ExecutionContext) checkSend(fn, content string, embeds []*types.MessageEmbed, notEmpty, silent bool) (bool, error) {
 	problems := sendProblems(content, embeds, notEmpty)
 	if len(problems) == 0 {
 		return true, nil
@@ -502,13 +503,13 @@ const msgEmpty = "the message is empty"
 
 // sendProblems lists what Discord would reject in a message. notEmpty is set when the
 // message has a file, components or anything else that counts as content.
-func sendProblems(content string, embeds []interface{}, notEmpty bool) []string {
+func sendProblems(content string, embeds []*types.MessageEmbed, notEmpty bool) []string {
 	var problems []string
 	// discordgo drops empty embeds (ValidateComplexMessageEmbeds), and Discord refuses a
 	// message with nothing left (50006 "Cannot send an empty message").
 	empty := strings.TrimSpace(content) == "" && !notEmpty
 	for _, e := range embeds {
-		if embed, ok := e.(types.Embed); ok && len(embed) > 0 {
+		if embedHasContent(e) {
 			empty = false
 		}
 	}
@@ -525,32 +526,28 @@ func sendProblems(content string, embeds []interface{}, notEmpty bool) []string 
 	over("content", content, maxContentRunes)
 
 	total := 0
-	for i, raw := range embeds {
-		embed, ok := raw.(types.Embed)
-		if !ok {
+	for i, embed := range embeds {
+		if embed == nil {
 			continue
 		}
 		prefix := fmt.Sprintf("embed %d ", i+1)
-		str := func(m map[string]interface{}, key string) string {
-			s, _ := m[key].(string)
-			return s
+		total += over(prefix+"title", embed.Title, maxEmbedTitle)
+		total += over(prefix+"description", embed.Description, maxEmbedDescription)
+		if embed.Footer != nil {
+			total += over(prefix+"footer text", embed.Footer.Text, maxEmbedFooter)
 		}
-		total += over(prefix+"title", str(embed, "title"), maxEmbedTitle)
-		total += over(prefix+"description", str(embed, "description"), maxEmbedDescription)
-		if footer, ok := embed["footer"].(map[string]interface{}); ok {
-			total += over(prefix+"footer text", str(footer, "text"), maxEmbedFooter)
+		if embed.Author != nil {
+			total += over(prefix+"author name", embed.Author.Name, maxEmbedAuthor)
 		}
-		if author, ok := embed["author"].(map[string]interface{}); ok {
-			total += over(prefix+"author name", str(author, "name"), maxEmbedAuthor)
+		if len(embed.Fields) > maxEmbedFields {
+			problems = append(problems, fmt.Sprintf("%shas %d fields (max %d)", prefix, len(embed.Fields), maxEmbedFields))
 		}
-		fields, _ := embed["fields"].([]interface{})
-		if len(fields) > maxEmbedFields {
-			problems = append(problems, fmt.Sprintf("%shas %d fields (max %d)", prefix, len(fields), maxEmbedFields))
-		}
-		for j, raw := range fields {
-			field, _ := raw.(map[string]interface{})
+		for j, field := range embed.Fields {
 			fp := fmt.Sprintf("%sfield %d ", prefix, j+1)
-			name, value := str(field, "name"), str(field, "value")
+			var name, value string
+			if field != nil {
+				name, value = field.Name, field.Value
+			}
 			// Discord requires both and trims them first, so whitespace alone is empty
 			// (a zero-width space is the usual blank).
 			if strings.TrimSpace(name) == "" {
@@ -567,4 +564,14 @@ func sendProblems(content string, embeds []interface{}, notEmpty bool) []string 
 		problems = append(problems, fmt.Sprintf("the embeds total %d characters (max %d)", total, maxEmbedTotal))
 	}
 	return problems
+}
+
+// embedHasContent says whether an embed counts as content: its JSON isn't {}, so one with
+// only a "fields" of none is empty. A nil embed has none.
+func embedHasContent(e *types.MessageEmbed) bool {
+	if e == nil {
+		return false
+	}
+	data, err := json.Marshal(e)
+	return err == nil && string(data) != "{}"
 }

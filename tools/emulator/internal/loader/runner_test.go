@@ -665,7 +665,6 @@ func TestCheckChannelEdits(t *testing.T) {
 		{[]ChannelEditCheck{{}}, "expected 1 channel edits, got 2"},
 		{[]ChannelEditCheck{{Field: "name"}, {Value: str("hi")}}, "channel edit 1 doesn't match"},
 		{[]ChannelEditCheck{{ChannelID: 9, Field: "name", Value: str("old")}, {}}, "channel edit 0 doesn't match"},
-		{[]ChannelEditCheck{{Field: "nickname"}, {}}, `field is "nickname"`},
 	}
 	for i, c := range cases {
 		failures := strings.Join(checkChannelEdits(got, &c.checks), "\n")
@@ -686,6 +685,21 @@ func TestCheckChannelEdits(t *testing.T) {
 	tc.Assertions.ChannelEdits = &[]ChannelEditCheck{}
 	if res := r.RunTest(tc); res.Error != nil || len(res.Failures) != 1 || !strings.Contains(res.Failures[0], "expected 0 channel edits, got 1") {
 		t.Errorf("an edit the test didn't expect fails: %v, %q", res.Error, res.Failures)
+	}
+}
+
+// A channel_edits check names a name or topic change, so any other field is refused at load
+func TestChannelEditFieldIsValidatedAtLoad(t *testing.T) {
+	dir := t.TempDir()
+	suite := "name: \"edits\"\ntests:\n  - name: \"a bad field\"\n    template_source: \"x\"\n" +
+		"    assertions:\n      channel_edits:\n        - field: nickname\n"
+	path := filepath.Join(dir, "bad_edit_tests.yaml")
+	if err := os.WriteFile(path, []byte(suite), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want := `channel_edits 0: field is "nickname"; it takes name or topic`
+	if _, err := LoadTestFile(path); err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("want %q refused at load, got %v", want, err)
 	}
 }
 

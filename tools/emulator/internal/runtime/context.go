@@ -21,7 +21,7 @@ type SentMessage struct {
 	ID        int64
 	ChannelID int64
 	Content   string
-	Embeds    []interface{}
+	Embeds    []*types.MessageEmbed
 	// Components are the message's action rows of buttons and menus, as complexMessage
 	// built them (custom IDs prefixed and numbered)
 	Components []types.TopLevelComponent
@@ -375,10 +375,10 @@ func (ctx *ExecutionContext) Seed(seed int64) {
 
 // BuildTemplateData creates the data map passed to template execution (the "dot").
 func (ctx *ExecutionContext) BuildTemplateData() map[string]interface{} {
-	// Build user object
-	user := ctx.User(ctx.UserID)
-
-	member := ctx.member(ctx.UserID)
+	// .User and .Member.User are one pointer, as in YAGPDB (its context.go:367-369)
+	ms := ctx.memberState(ctx.UserID)
+	user := &ms.User
+	member := ms.DgoMember()
 
 	// Build channel object
 	channel := ctx.channelState(ctx.ChannelID)
@@ -597,8 +597,9 @@ func (ctx *ExecutionContext) HasRole(roleID int64) bool {
 // RecordSentMessage records a message sent during execution. Messages the bot sends to a
 // channel can be fetched with getMessage, as on Discord, with all their embeds and
 // components; it returns their ID.
-func (ctx *ExecutionContext) RecordSentMessage(channelID int64, content string, embeds []interface{},
+func (ctx *ExecutionContext) RecordSentMessage(channelID int64, content string, embeds []*types.MessageEmbed,
 	components []types.TopLevelComponent, pings Pings) int64 {
+	embeds = sentEmbeds(embeds)
 	*ctx.sentMessageIDs()++
 	id := firstSentMessageID + *ctx.sentIDs
 	ctx.SentMessages = append(ctx.SentMessages, SentMessage{
@@ -619,7 +620,7 @@ func (ctx *ExecutionContext) RecordSentMessage(channelID int64, content string, 
 		Components: components,
 		Timestamp:  types.NewTimestamp(ctx.Now()),
 	}
-	msg.Embeds = types.EmbedStructs(embeds)
+	msg.Embeds = embeds
 	if channelID != 0 { // a DM isn't in the server's channels
 		ctx.Messages = append(ctx.Messages, msg)
 	}
@@ -639,6 +640,29 @@ func (ctx *ExecutionContext) nextThreadID() int64 {
 	n := ctx.createdThreadCount()
 	*n++
 	return firstThreadID + *n - 1
+}
+
+// declaresChannels says whether the test declares any channel or thread: a thread the run
+// created itself doesn't count.
+func (ctx *ExecutionContext) declaresChannels() bool {
+	if len(ctx.Channels) > 0 {
+		return true
+	}
+	created := *ctx.createdThreadCount()
+	madeByRun := func(id int64) bool {
+		return id >= firstThreadID && id < firstThreadID+created
+	}
+	for id := range ctx.Threads {
+		if !madeByRun(id) {
+			return true
+		}
+	}
+	for id := range ctx.ChannelDetails {
+		if !madeByRun(id) {
+			return true
+		}
+	}
+	return false
 }
 
 // createdThreadCount is the count of threads created so far, shared with execCC children so

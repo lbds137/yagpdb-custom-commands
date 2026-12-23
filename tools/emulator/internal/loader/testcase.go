@@ -13,6 +13,7 @@ import (
 
 	"github.com/lbds137/shamash/tools/emulator/internal/runtime"
 	"github.com/lbds137/shamash/tools/emulator/internal/types"
+	yagstd "github.com/lbds137/shamash/tools/emulator/internal/yagstd"
 )
 
 // TestCase represents a single test definition.
@@ -140,11 +141,11 @@ func (e *TestEmbed) UnmarshalYAML(node *yaml.Node) error {
 	if err := checkEmbedKeys(dict, embedKeys, ""); err != nil {
 		return fmt.Errorf("line %d: embeds: %v", node.Line, err)
 	}
-	embed, err := types.BuildEmbed(dict)
+	embed, err := yagstd.CreateEmbed(dict)
 	if err != nil {
 		return fmt.Errorf("line %d: embeds: %v", node.Line, err)
 	}
-	e.MessageEmbed = types.EmbedStruct(embed)
+	e.MessageEmbed = embed
 	return nil
 }
 
@@ -866,9 +867,20 @@ func (tc *TestCase) validateContext() error {
 	return nil
 }
 
-// validateChannels rejects a thread: block on a channel that isn't a thread, and an archive
-// duration Discord doesn't allow.
+// validateChannels rejects a thread: block on a channel that isn't a thread, an archive
+// duration Discord doesn't allow, and a channel_edits field other than name or topic (the
+// runtime records only those, so a check on another field could never pass).
 func (tc *TestCase) validateChannels() error {
+	if tc.Assertions.ChannelEdits != nil {
+		for i, c := range *tc.Assertions.ChannelEdits {
+			switch c.Field {
+			case "", "name", "topic":
+			default:
+				return fmt.Errorf("test %q: channel_edits %d: field is %q; it takes name or topic",
+					tc.Name, i, c.Field)
+			}
+		}
+	}
 	for _, ch := range tc.Context.Guild.Channels {
 		if ch.Thread == nil {
 			continue

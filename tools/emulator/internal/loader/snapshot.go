@@ -15,6 +15,7 @@ import (
 
 	"github.com/lbds137/shamash/tools/emulator/internal/runtime"
 	"github.com/lbds137/shamash/tools/emulator/internal/state"
+	"github.com/lbds137/shamash/tools/emulator/internal/types"
 )
 
 // Snapshot records what a test run produced: its output and side effects.
@@ -136,7 +137,7 @@ func takeSnapshot(output string, ctx *runtime.ExecutionContext, db *state.MockDB
 			sr.Delay = r.Delay.String()
 		}
 		for _, e := range r.Embeds {
-			sr.Embeds = append(sr.Embeds, snapText(readableJSON(e)))
+			sr.Embeds = append(sr.Embeds, snapText(embedJSON(e)))
 		}
 		for _, c := range r.Components {
 			sr.Components = append(sr.Components, snapText(readableJSON(c)))
@@ -162,7 +163,7 @@ func snapshotMessages(messages []runtime.SentMessage) []SnapshotMessage {
 		sm := SnapshotMessage{ChannelID: msg.ChannelID, Content: snapText(msg.Content),
 			SentAfterSeconds: msg.SentAfterSeconds, Ephemeral: msg.Ephemeral}
 		for _, e := range msg.Embeds {
-			sm.Embeds = append(sm.Embeds, snapText(readableJSON(e)))
+			sm.Embeds = append(sm.Embeds, snapText(embedJSON(e)))
 		}
 		for _, c := range msg.Components {
 			sm.Components = append(sm.Components, snapText(readableJSON(c)))
@@ -178,6 +179,21 @@ func compactJSON(v interface{}) string {
 		return fmt.Sprintf("<cannot encode as JSON: %v>", err)
 	}
 	return string(data)
+}
+
+// embedJSON is an embed as readableJSON writes it, but with its keys sorted: the embed is
+// read back through a map, because MarshalJSON writes its fields in struct order and
+// escapes "<" in a description, which a snapshot and embed_contains should show as written.
+func embedJSON(e *types.MessageEmbed) string {
+	data, err := json.Marshal(e)
+	if err != nil {
+		return fmt.Sprintf("<cannot encode as JSON: %v>", err)
+	}
+	var m map[string]interface{}
+	if err := json.Unmarshal(data, &m); err != nil {
+		return fmt.Sprintf("<cannot encode as JSON: %v>", err)
+	}
+	return readableJSON(m)
 }
 
 // readableJSON is indented JSON without HTML escaping, so mentions stay "<@id>".
