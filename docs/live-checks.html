@@ -351,7 +351,7 @@
 
   <section>
     <details open>
-      <summary>/cipher <span class="where">Gay Night House only &middot; live 10-11</span><span class="chip" data-chip-for="cipher">0/6</span></summary>
+      <summary>/cipher <span class="where">Gay Night House only &middot; live 10-11</span><span class="chip" data-chip-for="cipher">0/7</span></summary>
       <div class="secbody">
         <p class="hint">The Vigen&egrave;re toy: encode posts publicly, decode and crack reply privately (&ldquo;Only you can see this&rdquo;). Steps 4&ndash;6 use ready-made inputs from the 2009 Java runs (regenerable from cipher-experiments-2009 if ever needed).</p>
         <ol class="steps">
@@ -364,6 +364,12 @@
             <div class="ct"><div class="ctbar"><code class="ctext" data-ct="step5"></code><button type="button" class="copy" data-copy="step5">Copy</button></div><p class="ctmeta">2009 NewCipher output &middot; <span class="ctlen" data-ctlen="step5"></span> &middot; should decode to: Meet me at the night house at nine</p></div></label></li>
           <li><label class="step"><input type="checkbox" data-step="cipher-6"><code>/cipher oldcipher text:&lt;this ciphertext&gt;</code>, both lines with the line break kept: a private &ldquo;OldCipher plaintext&rdquo; embed showing the original back &mdash; &ldquo;The night house keeps its lamps lit / for every guest who finds the door.&rdquo; Two or more lines on purpose: the decode's line-count metric needs real newlines, and a slash option may flatten pasted newlines &mdash; if the lines come back garbled, that is the finding (note whether the paste kept its newlines).
             <div class="ct"><div class="ctbar"><code class="ctext" data-ct="step6"></code><button type="button" class="copy" data-copy="step6">Copy</button></div><p class="ctmeta">2009 OldCipher console run &middot; <span class="ctlen" data-ctlen="step6"></span> &middot; two lines, keep the line break</p></div></label></li>
+          <li><label class="step"><input type="checkbox" data-step="cipher-7">The zero-width round trip: does Discord keep invisible characters? This decides whether the hide/reveal cipher can be built. The test text looks like <code>zw1zw2zw3zw4runend</code> but has invisible characters between the visible ones. Tick this when both boxes below have a result, whatever it says: a lost character is a finding, not a failure.</label>
+            <div class="ct"><div class="ctbar"><code class="ctext" data-ct="step7"></code><button type="button" class="copy" data-copy="step7">Copy</button></div><p class="ctmeta">U+200B, U+200C, U+200D and U+2060, once each and then mixed in a run &middot; <span class="ctlen" data-ctlen="step7"></span></p></div>
+            <label class="note"><span>A. Send the test text as a normal message, copy that message, paste it here</span><textarea data-note="cipher-zw-message" data-zw></textarea></label>
+            <p class="hint" data-zw-result="cipher-zw-message" role="status"></p>
+            <label class="note"><span>B. Run <code>/cipher decode key:A text:&lt;the test text&gt;</code> (key A changes nothing; the answer is private), copy the answer's text, paste it here</span><textarea data-note="cipher-zw-slash" data-zw></textarea></label>
+            <p class="hint" data-zw-result="cipher-zw-slash" role="status"></p></li>
         </ol>
         <label class="note"><span>Notes &mdash; for step 5, which control code points survived the round trip</span><textarea data-note="cipher"></textarea></label>
       </div>
@@ -397,7 +403,10 @@
   var CT = {
     step4: "4YÎ\\µ 8{f¥",
     step5: "`s\u0096Ì\u0012o\u008d=\u0089Ã<Àv´;Ælg\u008bu$\u008atj³}2\u009a\u0098p\u0089_Ä\u0081",
-    step6: "Vcs daymo vuozj wxxpn gan gxnay gwk \nizq kxkbw iatxk hiw stroz lzn eoov. "
+    step6: "Vcs daymo vuozj wxxpn gan gxnay gwk \nizq kxkbw iatxk hiw stroz lzn eoov. ",
+    step7: "zw1\u200Bzw2\u200Czw3\u200Dzw4\u2060run" +
+      "\u200B\u200B\u200C\u200C\u200D\u200D\u2060\u2060" +
+      "\u200B\u200C\u200D\u2060\u200B\u200C\u200D\u2060end"
   };
   // Ticks and notes live on the Deck (one doc, checks/state). Saves send only
   // the changed keys, so two open devices never overwrite each other's ticks.
@@ -451,6 +460,36 @@
     $("input[data-step], textarea[data-note]").forEach(function (el) { el.disabled = !on; });
   }
 
+  // The zero-width round trip (step cipher-7): compares pasted text with CT.step7.
+  var ZW = ["\u200B", "\u200C", "\u200D", "\u2060"];
+  var ZW_NAMES = ["U+200B", "U+200C", "U+200D", "U+2060"];
+
+  function zwResult(text) {
+    if (!text) return "";
+    var re = /zw1([^]*?)zw2([^]*?)zw3([^]*?)zw4([^]*?)run([^]*?)end/;
+    var got = re.exec(text);
+    if (!got) return "Test text not found: paste the whole thing, from zw1 to end.";
+    var want = re.exec(CT.step7);
+    if (got[0] === want[0]) return "All four survived, and so did the run.";
+    var count = function (s, ch) { return s.split(ch).length - 1; };
+    var parts = ZW.map(function (ch, i) {
+      var single = got[i + 1] === ch ? "kept"
+        : got[i + 1] === "" ? "lost" : "changed";
+      return ZW_NAMES[i] + " " + single + " (run: " + count(got[5], ch) +
+        " of " + count(want[5], ch) + ")";
+    });
+    return "Not intact. " + parts.join("; ") + ".";
+  }
+
+  function renderZw() {
+    $("textarea[data-zw]").forEach(function (t) {
+      var id = t.getAttribute("data-note");
+      var out = document.querySelector('[data-zw-result="' + id + '"]');
+      var text = zwResult(t.value);
+      if (out && out.textContent !== text) out.textContent = text;
+    });
+  }
+
   function render() {
     $("input[data-step]").forEach(function (b) {
       var on = ticks[b.getAttribute("data-step")] === true;
@@ -462,6 +501,7 @@
       if (t === document.activeElement) return;
       t.value = notes[t.getAttribute("data-note")] || "";
     });
+    renderZw();
     recount();
   }
 
@@ -587,6 +627,7 @@
       }
       pending.notes[id] = t.value;
       recompute();
+      renderZw();
       scheduleSave();
     });
     // render() leaves the focused box alone; catch up on another device's edit on blur.
